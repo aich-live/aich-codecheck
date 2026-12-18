@@ -89,9 +89,15 @@ def timber_grid() -> None:
             u = abs(force)/30000/f/(ft if force < 0 else fc)
             compare(rows['parallel'],u=u)
             compare(rows['combined'],u=(u if force < 0 else u*u)+9.4/(fm*f))
-            compare(rows['buckling'],kcy=ref.timber_column(3000,300,fc,e,glued),
-                    kcz=ref.timber_column(1500,100,fc,e,glued))
-            compare(rows['lateral'],kcrit=ref.timber_beam(100,300,length,fm,e))
+            ky = ref.timber_column(3000,300,fc,e,glued)
+            kz = ref.timber_column(1500,100,fc,e,glued)
+            c = max(force,0)/30000/f/fc
+            combined = max(c/ky+9.4/(fm*f), c/kz+7.6/(fm*f))
+            compare(rows['buckling'],kcy=ky,kcz=kz,u=combined)
+            k = ref.timber_beam(100,300,length,fm,e)
+            bending = 8/(fm*f*k)
+            lateral = max(bending,bending**2+c/kz) if force > 0 else bending
+            compare(rows['lateral'],kcrit=k,u=lateral)
 
 
 if __name__ == '__main__':

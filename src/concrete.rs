@@ -1,4 +1,4 @@
-// Normal-strength rectangular sections with width symmetry.
+// Normal-strength rectangular sections with discrete bars.
 // Vertical links, uniaxial shear and braced column curvature.
 use super::*;
 use libm::{cbrt, pow, sqrt};
@@ -52,9 +52,11 @@ impl Concrete {
                 2. * x.abs() < self.b && 2. * y.abs() < self.h,
                 "bar outside section",
             )?;
-            require(self.bars.contains(&[-x, y, s]), "width symmetry required")?;
-            if self.column.is_some() || a.mz != 0. || a.my == 0. && a.n != 0. {
-                require(self.bars.contains(&[x, -y, s]), "depth symmetry required")?;
+            if self.column.is_some() || (a.my == 0. && a.mz == 0. && a.n != 0.) {
+                require(
+                    self.bars.contains(&[-x, y, s]) && self.bars.contains(&[x, -y, s]),
+                    "symmetric bars required for column or pure axial check",
+                )?;
             }
             area += s;
             if y < 0. {
@@ -143,12 +145,25 @@ impl Concrete {
         )
     }
     pub(super) fn run(&self, a: &Action, g: &Annex, r: &mut Rows) -> Result {
-        if a.my < 0. {
+        if a.my < 0. || a.mz < 0. {
             let mut reflected = self.clone();
             for bar in &mut reflected.bars {
-                bar[1] = -bar[1];
+                if a.my < 0. {
+                    bar[1] = -bar[1];
+                }
+                if a.mz < 0. {
+                    bar[0] = -bar[0];
+                }
             }
-            return reflected.run(&Action { my: -a.my, ..*a }, g, r);
+            return reflected.run(
+                &Action {
+                    my: a.my.abs(),
+                    mz: a.mz.abs(),
+                    ..*a
+                },
+                g,
+                r,
+            );
         }
         positive(&[self.b, self.h, self.d, self.fck, self.fyk])?;
         require(

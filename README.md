@@ -12,7 +12,7 @@ The checks use first-generation EN 1993-1-1, EN 1992-1-1 and EN 1995-1-1 clause 
 
 Use N, mm, N mm and MPa throughout. Supply one member and a nonempty list of concurrent action
 sets in station order. Positive n means compression. Omitted actions are zero. Each record accepts
-n, vy, vz, my, mz and t. Nonzero torsion requires separate verification and returns an error.
+n, vy, vz, my, mz and t. Only closed steel sections accept torsion.
 The envelope does not combine independent extrema. Include member design maxima for stability.
 
 ```sh
@@ -55,9 +55,22 @@ Optional net is [net area, ultimate stress] for tensile fracture.
 Use I for I/H, Rhs for rectangular or square hollow sections and Chs with dt for diameter/thickness.
 Flange and web inputs are clear flat width/thickness ratios. Flanges use compression limits.
 Webs use bending limits for pure major bending and conservative compression limits otherwise.
-Class 4 requires an external effective section calculation. Check shear buckling separately.
+For class 4 I/H and RHS supply `"plates":{"tf":10,"tw":5}` in mm. Use sharp-corner gross
+properties consistent with the plate ratios. EN 1993-1-5 (4.2–4.3) uses uniform compression
+on all plates as a conservative envelope. Removed strips lie at free edges or internal plate centres.
+Effective area and elastic moduli enter resistance. Elastic critical loads use gross stiffness.
+Check shear buckling and plate interaction separately. Class 4 CHS is unsupported.
 
-Section resistance uses elastic linear interaction. High shear reduces the entire section
+For class 1/2 provide plastic moduli and capped web fraction, for example
+`"plastic":{"wy":460000,"wz":110000,"a":0.4}` for I/H. RHS also requires `af`, the capped flange
+fraction from (6.40). For CHS use equal moduli and omit fractions. CHS uses a linear axial
+reduction with resultant bending. Member stability remains elastic. Plastic checks require
+shear utilisation at most 0.5 and zero torque. For elastic RHS or CHS supply the torsion
+modulus `wt` in mm³ for free uniform torsion. Use twice the median enclosed area times the
+minimum wall thickness in the thin-wall approximation. Torque, shear and normal stress
+utilisations are added conservatively. Restrained warping is excluded.
+
+The default section check uses elastic linear interaction. High shear reduces the entire section
 conservatively. Supply design moment factors cmy, cmz, cmlt under method A or B for the elastic
 interaction equations. Use A for circular sections. Select Restrained for full lateral restraint.
 For General or Rolled supply alpha and critical, for example
@@ -72,7 +85,10 @@ The rolled method uses the unmodified reduction without a moment-gradient bonus.
 
 Use b, h, effective depth d, fck up to 50 and fyk. Bars are [width coordinate, depth coordinate,
 area] relative to the centroid. Positive my compresses the positive depth face.
-Use width symmetry and, for axial force, reverse or biaxial bending and columns, depth symmetry.
+Beam bending permits unequal bar areas and positions. Positive mz compresses the positive
+width face. Use both symmetries for columns and pure axial loading. Supply d for the active
+tension face and use separate inputs where reverse loading changes that depth. Beam minimum
+steel and shear use the depth face opposite compression. Check transverse detailing independently.
 The solver clips the compression block, subtracts concrete at embedded bars and balances axial force
 and moment direction by nested bisection. Discrete bar crossings can prevent equilibrium.
 Shear acts along depth only. Assume anchored tension steel. Omit links for concrete resistance
@@ -94,6 +110,7 @@ quasi-permanent factor psi2 and the permitted final displacement limit.
 
 ## Verification
 
+See [numerical validation](docs/validation.md) for coverage, worked results and exclusions.
 Run `bash tools/verify.sh` with the binding tools installed. The release tests pin FNV-1a hashes
 of complete JSON reports. Both adapters compare their output with the native executable.
 Load sweeps hold axial force fixed because compression can increase concrete bending resistance.

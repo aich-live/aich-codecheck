@@ -32,7 +32,7 @@ fn polygon(b: f64, h: f64, distance: impl Fn(Point) -> f64) -> [f64; 3] {
 impl Concrete {
     fn forces(&self, angle: f64, depth: f64, fc: f64, fs: f64) -> [f64; 3] {
         let (x, y) = (sin(angle), cos(angle));
-        let top = (x * self.b + y * self.h) / 2.;
+        let top = (x.abs() * self.b + y.abs() * self.h) / 2.;
         let d = |[u, v]: Point| top - u * x - v * y;
         let mut f = polygon(self.b / 2., self.h / 2., |p| 0.8 * depth - d(p)).map(|q| q * fc);
         let strain = if depth <= 2. * top {
@@ -50,8 +50,20 @@ impl Concrete {
         }
         f
     }
+    fn directions(&self, a: &Action) -> [f64; 2] {
+        use std::f64::consts::FRAC_PI_2;
+        let symmetric = self
+            .bars
+            .iter()
+            .all(|&[x, y, s]| self.bars.contains(&[-x, y, s]) && self.bars.contains(&[x, -y, s]));
+        if symmetric {
+            return [0., FRAC_PI_2];
+        }
+        let direction = libm::atan2(a.mz, a.my);
+        [direction - FRAC_PI_2, direction + FRAC_PI_2]
+    }
     pub(super) fn capacity(&self, a: &Action, fc: f64, fs: f64, r: &mut Rows) -> Result {
-        let mut range = [0., std::f64::consts::FRAC_PI_2];
+        let mut range = self.directions(a);
         let mut f = [0.; 3];
         let mut depth = 0.;
         let mut angle = 0.;

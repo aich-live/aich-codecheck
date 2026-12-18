@@ -8,6 +8,11 @@ from checks import compare, member, report
 
 
 def inclined() -> None:
+    for areas in [(500,500,500,500),(520,680,370,490)]:
+        block(areas)
+
+
+def block(areas: tuple[int,int,int,int]) -> None:
     # Integrate the cut rectangle by subtracting translated right triangles.
     for angle in (.2, .55, .85, 1.25):
         x, y = sin(angle), cos(angle)
@@ -20,7 +25,9 @@ def inclined() -> None:
                 my += force*(250-dy-t/(3*y))
                 mz += force*(150-dx-t/(3*x))
             m = member('concrete')
-            for u, v, area in [(-100,-200,500),(100,-200,500),(-100,200,500),(100,200,500)]:
+            bars = [(u,v,s) for (u,v),s in zip([(-100,-200),(100,-200),(-100,200),(100,200)],areas)]
+            m.update(bars=bars)
+            for u, v, area in bars:
                 distance = x*(150-u)+y*(250-v)
                 stress = max(-500/1.15,min(500/1.15,700*(1-distance/depth)))
                 force = area*(stress-20*(distance <= .8*depth))
@@ -54,7 +61,10 @@ def plates() -> None:
             compare(rows['axial'],nr=235*effective)
             flange_width = b-(2 if i else 1)*df
             inertia = (flange_width*(h**3-(h-2*tf)**3)+(1 if i else 2)*tw*((web*tw)**3-dw**3))/12
-            compare(rows['bending'],myrd=470*inertia/h)
+            flange_cube = (b-2*df)**3 if i else b**3-df**3
+            web_cube = tw**3 if i else b**3-inside**3
+            minor = (2*tf*flange_cube+(web*tw-dw)*web_cube)/12
+            compare(rows['bending'],myrd=470*inertia/h,mzrd=470*minor/b)
 
 
 def plastic() -> None:

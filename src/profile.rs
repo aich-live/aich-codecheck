@@ -83,6 +83,11 @@ impl Steel {
             (width - b).abs() <= 1e-6 * b && (web * tw + 2. * tf - h).abs() <= 1e-6 * h,
             "plate dimensions disagree with gross properties",
         )?;
+        let gross = 2. * b * tf + webs * web * tw * tw;
+        require(
+            (gross - self.area).abs() <= 1e-6 * gross,
+            "inconsistent gross area",
+        )?;
         let df = removed(flange, tf, self.fy, out);
         let dw = removed(web, tw, self.fy, false);
         let af = if out { 4. * tf * df } else { 2. * tf * df };

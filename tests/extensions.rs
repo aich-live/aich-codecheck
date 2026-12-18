@@ -16,15 +16,30 @@ fn thin_plates() {
     for shape in ["I", "Rhs"] {
         let mut v = steel();
         v["member"]["shape"] = json!({(shape):{"flange":8,"web":60}});
-        v["member"]["wy"] = json!(250000);
-        v["member"]["wz"] = json!(8000000. / if shape == "I" { 165. } else { 90. });
+        let (b, webs) = if shape == "I" {
+            (165_f64, 1.)
+        } else {
+            (90_f64, 2.)
+        };
+        let area = 20. * b + 1500. * webs;
+        let iy = (b * 320_f64.powi(3) - (b - 5. * webs) * 300_f64.powi(3)) / 12.;
+        let core = if shape == "I" {
+            125.
+        } else {
+            b.powi(3) - 80_f64.powi(3)
+        };
+        let iz = (20. * b.powi(3) + 300. * core) / 12.;
+        v["member"]["area"] = json!(area);
+        v["member"]["iy"] = json!(iy);
+        v["member"]["iz"] = json!(iz);
+        v["member"]["wy"] = json!(iy / 160.);
+        v["member"]["wz"] = json!(2. * iz / b);
         v["member"]["plates"] = json!({"tf":10,"tw":5});
         v["actions"] = json!([{"n":50000,"my":2000000}]);
         let out = solve(v);
         let lambda = 60. / 56.8;
         let loss = 1500. * (1. - (lambda - 0.22) / (lambda * lambda));
-        let webs = if shape == "I" { 1. } else { 2. };
-        assert!((out.checks[0].values["nr"] - (4000. - webs * loss) * 235.).abs() < 1e-6);
+        assert!((out.checks[0].values["nr"] - (area - webs * loss) * 235.).abs() < 1e-6);
     }
 }
 
@@ -56,4 +71,34 @@ fn reverse_face() {
     v["member"]["bars"] = json!([[0, 200, 500], [0, -200, 1200]]);
     v["actions"][0]["my"] = json!(50000000);
     assert_eq!(first.utilisation, solve(v).utilisation);
+}
+
+#[test]
+fn asymmetric_biaxial_reflection() {
+    let mut v: Value =
+        serde_json::from_str(include_str!("../docs/examples/concrete.json")).unwrap();
+    v["member"]["bars"] = json!([
+        [-100, -200, 520],
+        [100, -200, 680],
+        [-100, 200, 370],
+        [100, 200, 490]
+    ]);
+    v["actions"] = json!([{"my":42000000,"mz":-9000000,"n":250000}]);
+    let first = solve(v.clone());
+    v["actions"][0]["mz"] = json!(9000000);
+    v["member"]["bars"] = json!([
+        [100, -200, 520],
+        [-100, -200, 680],
+        [100, 200, 370],
+        [-100, 200, 490]
+    ]);
+    let second = solve(v);
+    let capacity = |r: &Report| {
+        r.checks
+            .iter()
+            .find(|row| row.name == "strain compatibility")
+            .unwrap()
+            .utilisation
+    };
+    assert_eq!(capacity(&first), capacity(&second));
 }
