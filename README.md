@@ -58,7 +58,8 @@ Webs use bending limits for pure major bending and conservative compression limi
 For class 4 I/H and RHS supply `"plates":{"tf":10,"tw":5}` in mm. Use sharp-corner gross
 properties consistent with the plate ratios. EN 1993-1-5 (4.2–4.3) uses uniform compression
 on all plates as a conservative envelope. Removed strips lie at free edges or internal plate centres.
-Effective area and elastic moduli enter resistance. Elastic critical loads use gross stiffness.
+Compression uses effective area. Tension uses gross area subject to net fracture.
+Bending uses effective moduli. Elastic critical loads use gross stiffness.
 Check shear buckling and plate interaction separately. Class 4 CHS is unsupported.
 
 For class 1/2 provide plastic moduli and capped web fraction, for example
@@ -67,18 +68,22 @@ fraction from (6.40). For CHS use equal moduli and omit fractions. CHS uses a li
 reduction with resultant bending. Member stability remains elastic. Plastic checks require
 shear utilisation at most 0.5 and zero torque. For elastic RHS or CHS supply the torsion
 modulus `wt` in mm³ for free uniform torsion. Use twice the median enclosed area times the
-minimum wall thickness in the thin-wall approximation. Torque, shear and normal stress
-utilisations are added conservatively. Restrained warping is excluded.
+minimum wall thickness in the thin-wall approximation. Torque reduces shear resistance under (6.28).
+For the elastic stress check supply shear areas consistent with peak wall stress.
+The check combines normal stress with the sum of shear stress magnitudes. Restrained warping is excluded.
 
+The bending row reports the larger axis ratio. The combined row includes both axes.
 The default section check uses elastic linear interaction. High shear reduces the entire section
-conservatively. Supply design moment factors cmy, cmz, cmlt under method A or B for the elastic
+conservatively. A positive demand with exhausted residual resistance reports the largest
+finite floating-point ratio. Supply design moment factors cmy, cmz, cmlt under method A or B for the elastic
 interaction equations. Use A for circular sections. Select Restrained for full lateral restraint.
 For General or Rolled supply alpha and critical, for example
 `{"General":{"alpha":0.34,"critical":{"Input":120000000}}}`.
 Computed accepts length, lateral and warping factors k and kw, torsion constant it, warping
 constant iw and load. Use UniformMoment or {"Distributed":0} or {"Midpoint":0}.
 The number is the signed load height, positive for destabilising loading. Transverse cases
-assume fork supports. The elastic critical moment assumes double symmetry, E = 210000 and G = 81000.
+assume fork supports and use SN003a Table 3.2. The elastic critical moment assumes double symmetry,
+E = 210000 and G = 81000.
 The rolled method uses the unmodified reduction without a moment-gradient bonus.
 
 ### Concrete
@@ -91,7 +96,8 @@ tension face and use separate inputs where reverse loading changes that depth. B
 steel and shear use the depth face opposite compression. Check transverse detailing independently.
 The solver clips the compression block, subtracts concrete at embedded bars and balances axial force
 and moment direction by nested bisection. Discrete bar crossings can prevent equilibrium.
-Shear acts along depth only. Assume anchored tension steel. Omit links for concrete resistance
+Concrete is non-prestressed with αcw = 1. Shear acts along depth only. Assume anchored tension
+steel. Omit links for concrete resistance
 or give vertical area_per_mm and strut cotangent cot. Check detailing independently.
 
 Column inputs are lengths in y,z order, effective creep ratio creep, signed end moment ratio rm
@@ -104,13 +110,15 @@ steel stress. Apply any additional partition or long-span restrictions separatel
 
 Use b ≤ h, effective lengths ly, lz, effective_lt, service 1–3 and duration Permanent, Long,
 Medium, Short or Instant. Supported grades are C16, C24, C30, GL24h, GL28h and GL32h.
-Strengths and stiffness are in [material data](src/timber.rs). Size and system factors are unity.
+[Material data](src/timber.rs) use EN 338:2016 for solid timber and EN 14080:2013 for glulam.
+Shear uses the resultant of the two orthogonal stresses. Size and system factors are unity.
 Optional deflection takes nonnegative instantaneous permanent and variable displacements,
 quasi-permanent factor psi2 and the permitted final displacement limit.
 
 ## Verification
 
-See [numerical validation](docs/validation.md) for coverage, worked results and exclusions.
+See [independent adjudication](docs/adjudication.md) and [numerical validation](docs/validation.md)
+for coverage, worked results and exclusions.
 Run `bash tools/verify.sh` with the binding tools installed. The release tests pin FNV-1a hashes
 of complete JSON reports. Both adapters compare their output with the native executable.
 Load sweeps hold axial force fixed because compression can increase concrete bending resistance.

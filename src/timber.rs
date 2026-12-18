@@ -40,14 +40,15 @@ pub enum Duration {
     Short,
     Instant,
 }
+// Solid classes per EN 338:2016 and homogeneous glulam per EN 14080:2013.
 impl Grade {
     fn strengths(&self) -> [f64; 6] {
         match self {
-            Self::C16 => [16., 10., 17., 3.2, 5400., 0.2],
-            Self::C24 => [24., 14., 21., 4., 7400., 0.2],
-            Self::C30 => [30., 18., 23., 4., 8000., 0.2],
+            Self::C16 => [16., 8.5, 17., 3.2, 5400., 0.2],
+            Self::C24 => [24., 14.5, 21., 4., 7400., 0.2],
+            Self::C30 => [30., 19., 24., 4., 8000., 0.2],
             Self::GL24h => [24., 19.2, 24., 3.5, 9600., 0.1],
-            Self::GL28h => [28., 22.4, 28., 3.5, 10500., 0.1],
+            Self::GL28h => [28., 22.3, 28., 3.5, 10500., 0.1],
             Self::GL32h => [32., 25.6, 32., 3.5, 11800., 0.1],
         }
     }
@@ -118,15 +119,15 @@ impl Timber {
         let [fm, ft, fc, fv, _, _] = self.grade.strengths();
         let area = b * h;
         let v = area * fv * f * g.kcr / 1.5;
-        r.add(
-            "shear",
-            "EN1995-1-1 6.1.7",
-            (a.vy.abs() + a.vz.abs()) / v,
-            &[("vrd", v)],
-        )?;
+        self.shear(a, v, r)?;
         let n = area * f * if a.n < 0. { ft } else { fc };
         let u = a.n.abs() / n;
-        r.add("parallel", "EN1995-1-1 6.1.2 / 6.1.4", u, &[("nrd", n)])?;
+        let axial_clause = if a.n < 0. {
+            "EN1995-1-1 6.1.2"
+        } else {
+            "EN1995-1-1 6.1.4"
+        };
+        r.add("parallel", axial_clause, u, &[("nrd", n)])?;
         let m = area * fm * f / 6.;
         let y = a.my.abs() / (m * h);
         let z = a.mz.abs() / (m * b);
@@ -141,11 +142,23 @@ impl Timber {
         let axial = if a.n < 0. { u } else { u * u };
         r.add(
             "combined",
-            "EN1995-1-1 6.2.3 / 6.2.4",
+            if a.n < 0. {
+                "EN1995-1-1 6.2.3"
+            } else {
+                "EN1995-1-1 6.2.4"
+            },
             axial + by.max(bz),
             &[("axial", axial)],
         )?;
         self.stability(a, r, [u, y, by, bz])
+    }
+    fn shear(&self, a: &Action, v: f64, r: &mut Rows) -> Result {
+        r.add(
+            "shear",
+            "EN1995-1-1 6.1.7",
+            libm::hypot(a.vy, a.vz) / v,
+            &[("vrd", v)],
+        )
     }
     fn stability(&self, a: &Action, r: &mut Rows, values: [f64; 4]) -> Result {
         let [u, y, by, bz] = values;

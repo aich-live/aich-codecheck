@@ -145,49 +145,6 @@ impl Steel {
         )?;
         Ok(x)
     }
-    fn section(&self, a: &Action, g: &Annex, r: &mut Rows) -> Result {
-        let c = self.shape.classify(self.fy, a)?;
-        let f = self.fy / g.m0;
-        let mut nr = self.area * f;
-        if a.n < 0. {
-            if let Some([area, fu]) = self.net {
-                positive(&[area, fu])?;
-                require(area <= self.area, "net area exceeds gross area")?;
-                nr = nr.min(0.9 * area * fu / g.m2);
-            }
-        }
-        let n = a.n.abs() / nr;
-        let clause = if a.n < 0. {
-            "EN1993-1-1 6.2.3"
-        } else {
-            "EN1993-1-1 6.2.4"
-        };
-        r.add("axial", clause, n, &[("class", c.into()), ("nr", nr)])?;
-        let (u, w, m) = self.moments(a, f, c, r)?;
-        let vy = self.avy * f / sqrt(3.);
-        let vz = self.avz * f / sqrt(3.);
-        let v = a.vy.abs() / vy + a.vz.abs() / vz;
-        r.add("shear", "EN1993-1-1 6.2.6", v, &[("vy", vy), ("vz", vz)])?;
-        let t = self.torque(a, f, r)?;
-        let excess = (2. * (v + t) - 1.).max(0.);
-        let rho = excess * excess;
-        r.add(
-            "combined",
-            "EN1993-1-1 6.2.9 / 6.2.10",
-            match &self.plastic {
-                Some(p) => {
-                    require(
-                        t == 0. && v <= 0.5,
-                        "torsion or high shear requires elastic check",
-                    )?;
-                    p.interaction(&self.shape, n, u, w)?
-                }
-                None if t > 0. => n + m + v + t,
-                None => n + m + rho,
-            },
-            &[("rho", rho)],
-        )
-    }
     pub(super) fn run(&self, a: &Action, g: &Annex, r: &mut Rows) -> Result {
         positive(&[
             self.area, self.iy, self.iz, self.wy, self.wz, self.avy, self.avz, self.fy,
@@ -195,7 +152,11 @@ impl Steel {
         positive(&self.lengths)?;
         positive(&self.alpha)?;
         if self.shape.classify(self.fy, a)? == 4 {
-            return self.effective()?.evaluate(a, g, r);
+            let mut section = self.effective()?;
+            if a.n < 0. {
+                section.area = self.area;
+            }
+            return section.evaluate(a, g, r);
         }
         self.evaluate(a, g, r)
     }

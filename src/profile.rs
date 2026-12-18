@@ -4,6 +4,78 @@ use crate::steel::{Shape, Steel};
 use crate::*;
 use libm::{pow, sqrt};
 
+impl Steel {
+    pub(super) fn section(&self, a: &Action, g: &Annex, r: &mut Rows) -> Result {
+        let c = self.shape.classify(self.fy, a)?;
+        let f = self.fy / g.m0;
+        let mut nr = self.area * f;
+        if a.n < 0. {
+            if let Some([area, fu]) = self.net {
+                positive(&[area, fu])?;
+                require(area <= self.area, "net area exceeds gross area")?;
+                nr = nr.min(0.9 * area * fu / g.m2);
+            }
+        }
+        let n = a.n.abs() / nr;
+        let clause = if a.n < 0. {
+            "EN1993-1-1 6.2.3"
+        } else {
+            "EN1993-1-1 6.2.4"
+        };
+        r.add("axial", clause, n, &[("class", c.into()), ("nr", nr)])?;
+        let (u, w) = self.moments(a, f, c, r)?;
+        let vy = self.avy * f / sqrt(3.);
+        let vz = self.avz * f / sqrt(3.);
+        let v = a.vy.abs() / vy + a.vz.abs() / vz;
+        r.add("shear", "EN1993-1-1 6.2.6", v, &[("vy", vy), ("vz", vz)])?;
+        let t = self.torque(a, f, r)?;
+        if let Some(p) = &self.plastic {
+            require(
+                t == 0. && v <= 0.5,
+                "torsion or high shear requires elastic check",
+            )?;
+            let ratio = a.n.abs() / (self.area * f);
+            let interaction = p.interaction(&self.shape, ratio, u, w)?;
+            return r.add("combined", "EN1993-1-1 6.2.9.1", interaction, &[]);
+        }
+        Self::elastic(n + u + w, v, t, a.n, r)
+    }
+
+    fn elastic(normal: f64, v: f64, t: f64, force: f64, r: &mut Rows) -> Result {
+        let shear = if t > 0. {
+            let stress = libm::hypot(normal, v + t);
+            r.add("elastic stress", "EN1993-1-1 (6.1)", stress, &[])?;
+            let reduced = residual_ratio(v, t);
+            r.add(
+                "shear with torsion",
+                "EN1993-1-1 (6.28)",
+                reduced,
+                &[("t", t)],
+            )?;
+            reduced
+        } else {
+            v
+        };
+        if shear <= 0.5 {
+            return r.add("combined", "EN1993-1-1 6.2.9", normal, &[]);
+        }
+        r.add("axial and bending", "EN1993-1-1 6.2.9", normal, &[])?;
+        let excess = 2. * shear.min(1.) - 1.;
+        let rho = excess * excess;
+        let clause = if force == 0. {
+            "EN1993-1-1 6.2.8"
+        } else {
+            "EN1993-1-1 6.2.10"
+        };
+        r.add(
+            "combined",
+            clause,
+            residual_ratio(normal, rho),
+            &[("rho", rho)],
+        )
+    }
+}
+
 #[derive(Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Plates {
@@ -20,10 +92,22 @@ pub struct Plastic {
     af: Option<f64>,
 }
 
+// Saturate a positive demand on zero residual resistance for finite JSON output.
+pub(super) fn residual_ratio(demand: f64, used: f64) -> f64 {
+    if demand == 0. {
+        0.
+    } else if used < 1. {
+        demand / (1. - used)
+    } else {
+        f64::MAX
+    }
+}
+
 impl Plastic {
     pub(super) fn interaction(&self, shape: &Shape, n: f64, y: f64, z: f64) -> Result<f64> {
         if matches!(shape, Shape::Chs { .. }) {
-            return Ok(n + libm::hypot(y, z));
+            let m = libm::hypot(y, z);
+            return Ok(residual_ratio(m, n));
         }
         let a = self.a.ok_or("web fraction required")?;
         positive(&[a])?;
@@ -120,13 +204,7 @@ impl Steel {
 }
 
 impl Steel {
-    pub(super) fn moments(
-        &self,
-        a: &Action,
-        f: f64,
-        c: u8,
-        r: &mut Rows,
-    ) -> Result<(f64, f64, f64)> {
+    pub(super) fn moments(&self, a: &Action, f: f64, c: u8, r: &mut Rows) -> Result<(f64, f64)> {
         let (y, z) = match &self.plastic {
             Some(p) => {
                 require(c <= 2, "requires compact section")?;
@@ -137,17 +215,12 @@ impl Steel {
         };
         let u = a.my.abs() / y;
         let w = a.mz.abs() / z;
-        let m = if self.plastic.is_some() {
-            u.max(w)
-        } else {
-            u + w
-        };
         r.add(
             "bending",
             "EN1993-1-1 6.2.5",
-            m,
+            u.max(w),
             &[("myrd", y), ("mzrd", z)],
         )?;
-        Ok((u, w, m))
+        Ok((u, w))
     }
 }

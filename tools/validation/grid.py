@@ -30,9 +30,12 @@ def steel_grid() -> None:
             rows = report(m, n=n, my=my, mz=-mz, vz=ratio*1500*235/sqrt(3))
             cy, cz, y, z = ref.steel(length, alpha, n, my, mz, method, lt, mode != 'Restrained')
             compare(rows['axial'], u=n/940000, **{'class': 1 if flange == 8 else 2 if flange == 10 else 3})
-            compare(rows['bending'], u=2*ratio)
+            compare(rows['bending'], u=ratio)
             compare(rows['shear'], u=ratio)
-            compare(rows['combined'], u=n/940000+2*ratio+max(0.,2*ratio-1)**2)
+            normal = n/940000+2*ratio
+            if ratio > .5:
+                compare(rows['axial and bending'], u=normal)
+            compare(rows['combined'], u=normal/(1-max(0.,2*ratio-1)**2))
             compare(rows['flexural'], chi_y=cy, chi_z=cz)
             compare(rows['interaction y'], u=y)
             compare(rows['interaction z'], u=z)
@@ -76,7 +79,7 @@ def timber_grid() -> None:
         glued = grade.startswith('G')
         f, kd = ref.timber(service,duration,glued)
         fm = int(grade.strip('CGLh'))
-        fc = fm if glued else {16:17,24:21,30:23}[fm]
+        fc = fm if glued else {16:17,24:21,30:24}[fm]
         e = [5400,7400,8000,9600,10500,11800][grades.index(grade)]
         for force in (-50000, 0, 50000):
             rows = report(m,n=force,my=12e6,mz=1e6,vz=10000)
@@ -85,7 +88,7 @@ def timber_grid() -> None:
             compare(rows['bending'],myrd=1.5e6*fm*f,mzrd=.5e6*fm*f)
             fv = 3.5 if glued else 3.2 if fm == 16 else 4.
             compare(rows['shear'],vrd=13400*fv*f)
-            ft = .8*fm if glued else {16:10,24:14,30:18}[fm]
+            ft = [8.5,14.5,19,19.2,22.3,25.6][grades.index(grade)]
             u = abs(force)/30000/f/(ft if force < 0 else fc)
             compare(rows['parallel'],u=u)
             compare(rows['combined'],u=(u if force < 0 else u*u)+9.4/(fm*f))

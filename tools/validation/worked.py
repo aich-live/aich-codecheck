@@ -68,6 +68,12 @@ def timber() -> None:
             match('T2',rows['bending']['values']['myrd']/1e6,6.23,.005)
             continue
         value = rows['combined']['utilisation']
+        if i == 8:
+            # Check the current grade directly, then restore the published axial term.
+            stress = abs(n)*1000*1.3/(b*h*.8)
+            bending = 6*my*1e6*1.3/(b*h*h*24*.8)
+            match('T9-2016',value,stress/14.5+bending,1e-8)
+            value += stress*(1/14-1/14.5)
         match(f'T{i+1}',value,expected,.005)
     for i,(g,q,expected,tol) in enumerate([(5.5,9.63,21.8,.05),(3.246,2.519,8.963,.005)]):
         m = member('timber')

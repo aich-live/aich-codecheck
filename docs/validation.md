@@ -18,7 +18,7 @@ rejects nonfinite results or errors over 1e-8. Published cases use separate tole
 
 ## Grid
 
-All 25,008 comparisons passed. No discrepancy exceeded the tolerance on either side.
+All 25,368 comparisons passed. No discrepancy exceeded the tolerance on either side.
 The maximum scaled difference was 1.14e-14. Published results matched in 12 of 13 steel
 checks, 10 of 10 concrete checks and 11 of 11 timber checks. Counts group checks by report
 clause. The axial compression row includes classification (5.5, S10). Effective section
@@ -42,17 +42,21 @@ checks under EN 1993-1-5 §4.4 contribute six axial and twelve bending compariso
 | EN1993-1-1 6.2.5 | 1092 | 3.8e-16 | 5 |
 | EN1993-1-1 6.2.6 | 1080 | 0 | 4 |
 | EN1993-1-1 6.2.7 | 6 | 1.11e-16 | 0 |
-| EN1993-1-1 6.2.9 / 6.2.10 | 1100 | 9.24e-16 | 0 |
+| EN1993-1-1 6.2.9 | 1080 | 1.32e-16 | 0 |
+| EN1993-1-1 6.2.9.1 | 20 | 9.24e-16 | 0 |
+| EN1993-1-1 6.2.10 | 360 | 1.68e-16 | 0 |
 | EN1993-1-1 6.3.1 | 2160 | 2.22e-16 | 0 |
 | EN1993-1-1 6.3.2 | 1458 | 2.78e-16 | 0 |
 | EN1995-1-1 2.2.3 / 7.2 | 1080 | 1.53e-16 | 2 |
 | EN1995-1-1 2.4.1 | 1080 | 1.11e-16 | 0 |
-| EN1995-1-1 6.1.2 / 6.1.4 | 1080 | 5.55e-17 | 0 |
+| EN1995-1-1 6.1.2 | 360 | 5.55e-17 | 0 |
+| EN1995-1-1 6.1.4 | 720 | 2.78e-17 | 0 |
 | EN1995-1-1 6.1.6 | 2160 | 1.79e-16 | 7 |
 | EN1995-1-1 6.1.7 | 1080 | 2.94e-16 | 0 |
-| EN1995-1-1 6.2.3 / 6.2.4 | 1080 | 2.22e-16 | 2 |
+| EN1995-1-1 6.2.3 | 360 | 3.71e-16 | 1 |
+| EN1995-1-1 6.2.4 | 720 | 2.22e-16 | 1 |
 | EN1995-1-1 6.3.2 | 3240 | 3.33e-16 | 0 |
-| EN1995-1-1 6.3.3 | 2160 | 8.72e-16 | 0 |
+| EN1995-1-1 6.3.3 | 2160 | 8.73e-16 | 0 |
 
 ## Coverage and limits
 
@@ -140,6 +144,7 @@ C24 with a material factor of 1.3. Use the printed modification factor to select
 T1–T7 check major bending, T8–T9 check combined loading. T10–T11 check final displacement
 at service class 2 with a quasi-permanent factor of 0.3. Allow 0.005 for utilisation and
 capacity, 0.05 mm for T10 and 0.005 mm for T11 including intermediate rounding.
+T9 uses the edition adjustment described in [adjudication](adjudication.md).
 
 | ID | Source | Inputs b × h, M, modification or displacement pair | Published |
 |---|---|---|---:|
