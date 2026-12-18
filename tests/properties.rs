@@ -93,3 +93,47 @@ fn elastic_transitions() {
         }
     }
 }
+
+#[test]
+fn square_axes() {
+    for kind in ["steel", "timber"] {
+        let mut v = sample(kind);
+        let m = &mut v["member"];
+        if kind == "steel" {
+            m["shape"] = json!({"Rhs":{"flange":24,"web":24}});
+            m["iy"] = m["iz"].clone();
+            m["wy"] = m["wz"].clone();
+            m["avy"] = m["avz"].clone();
+            m["alpha"] = json!([0.34, 0.34]);
+            m["method"] = json!({"A":{"cmy":1,"cmz":1,"cmlt":1}});
+        } else {
+            m["h"] = json!(100);
+            m["ly"] = m["lz"].clone();
+            m["effective_lt"] = json!(100);
+        }
+        for i in 1..=12 {
+            let moment = 1e6 * f64::from(i);
+            v["actions"] = json!([{"my":moment,"mz":800000,"vy":12000,"vz":2000}]);
+            let base = solve(&v).utilisation;
+            v["actions"] = json!([{"mz":moment,"my":800000,"vz":12000,"vy":2000}]);
+            near(solve(&v).utilisation, base);
+        }
+    }
+}
+
+#[test]
+fn signed_torque() {
+    let mut v = sample("steel");
+    v["member"]["shape"] = json!({"Rhs":{"flange":24,"web":30}});
+    v["member"]["wt"] = json!(175000);
+    let mut prior = 0.;
+    for i in 0..=20 {
+        let t = 2e6 * f64::from(i);
+        v["actions"] = json!([{"t":t,"vz":35000}]);
+        let u = solve(&v).utilisation;
+        assert!(u >= prior);
+        v["actions"][0]["t"] = json!(-t);
+        near(u, solve(&v).utilisation);
+        prior = u;
+    }
+}

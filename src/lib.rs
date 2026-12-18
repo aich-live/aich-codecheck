@@ -127,8 +127,7 @@ impl Rows<'_> {
         Ok(())
     }
 }
-pub fn check(input: &Input) -> Result<Report> {
-    let g = &input.annex;
+fn validate(g: &Annex) -> Result {
     positive(&[
         g.m0,
         g.m1,
@@ -143,7 +142,11 @@ pub fn check(input: &Input) -> Result<Report> {
         g.kcr,
         g.cot_max,
         g.crdc,
-    ])?;
+    ])
+}
+pub fn check(input: &Input) -> Result<Report> {
+    let g = &input.annex;
+    validate(g)?;
     let mut checks = vec![];
     for (station, a) in input.actions.iter().enumerate() {
         require(

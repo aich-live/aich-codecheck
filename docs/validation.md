@@ -1,0 +1,175 @@
+# Member check validation
+
+First-generation EN 1992-1-1, EN 1993-1-1 and EN 1995-1-1. Run `bash tools/verify.sh` at the
+repository root. To repeat just the numerical checks in the installed environment, run
+`python tools/validation/grid.py` and `python tools/validation/worked.py`.
+
+## Method
+
+The scalar reference uses only the standard library. The driver calls the compiled binding.
+The initial reference predates inspection of the core. Subsequent integration checks, including
+inclined blocks and additional hollow profiles, were written with the implementation visible.
+This limits independence. The inclined block test uses translated triangle integrals and known
+neutral axes to generate loads for the inverse solver. It does not use polygon clipping.
+
+Count one scalar comparison per expected value, including repeated conditions. The maximum is
+the absolute error divided by the larger of one and the absolute reference value. The gate
+rejects nonfinite results or errors over 1e-8. Published cases use separate tolerances.
+
+## Grid
+
+All 25,008 comparisons passed. No discrepancy exceeded the tolerance on either side.
+The maximum scaled difference was 1.14e-14. Published results matched in 12 of 13 steel
+checks, 10 of 10 concrete checks and 11 of 11 timber checks. Counts group checks by report
+clause. The axial compression row includes classification (5.5, S10). Effective section
+checks under EN 1993-1-5 §4.4 contribute six axial and twelve bending comparisons.
+
+| Clause | Comparisons | Maximum | Published matches |
+|---|---:|---:|---:|
+| EN1992-1-1 (5.13N,5.33) | 3 | 1.83e-16 | 0 |
+| EN1992-1-1 (6.2a,b) | 119 | 3.15e-16 | 7 |
+| EN1992-1-1 (6.8,6.9) | 168 | 1.74e-16 | 2 |
+| EN1992-1-1 (7.16) | 119 | 2.32e-16 | 0 |
+| EN1992-1-1 (9.5N) | 84 | 5.55e-17 | 1 |
+| EN1992-1-1 3.1.7 / 6.1 | 156 | 1.14e-14 | 0 |
+| EN1992-1-1 6.1 | 3 | 1.68e-16 | 0 |
+| EN1992-1-1 9.2.1.1 | 168 | 3.98e-16 | 0 |
+| EN1992-1-1 9.5.2 | 3 | 0 | 0 |
+| EN1993-1-1 (6.61) | 1080 | 1.33e-15 | 0 |
+| EN1993-1-1 (6.62) | 1080 | 4.44e-16 | 0 |
+| EN1993-1-1 6.2.3 | 3 | 0 | 0 |
+| EN1993-1-1 5.5 / 6.2.4 | 2166 | 1.79e-16 | 3 |
+| EN1993-1-1 6.2.5 | 1092 | 3.8e-16 | 5 |
+| EN1993-1-1 6.2.6 | 1080 | 0 | 4 |
+| EN1993-1-1 6.2.7 | 6 | 1.11e-16 | 0 |
+| EN1993-1-1 6.2.9 / 6.2.10 | 1100 | 9.24e-16 | 0 |
+| EN1993-1-1 6.3.1 | 2160 | 2.22e-16 | 0 |
+| EN1993-1-1 6.3.2 | 1458 | 2.78e-16 | 0 |
+| EN1995-1-1 2.2.3 / 7.2 | 1080 | 1.53e-16 | 2 |
+| EN1995-1-1 2.4.1 | 1080 | 1.11e-16 | 0 |
+| EN1995-1-1 6.1.2 / 6.1.4 | 1080 | 5.55e-17 | 0 |
+| EN1995-1-1 6.1.6 | 2160 | 1.79e-16 | 7 |
+| EN1995-1-1 6.1.7 | 1080 | 2.94e-16 | 0 |
+| EN1995-1-1 6.2.3 / 6.2.4 | 1080 | 2.22e-16 | 2 |
+| EN1995-1-1 6.3.2 | 3240 | 3.33e-16 | 0 |
+| EN1995-1-1 6.3.3 | 2160 | 8.72e-16 | 0 |
+
+## Coverage and limits
+
+- Steel uses lengths 0.5–9 m, all five imperfection curves, restrained and both lateral
+  curves, both elastic interaction methods, net fracture and shear above half capacity.
+  The section extensions use (6.36–41), uniform compression widths (4.2–3) and elastic
+  uniform torque. Plate reduction on both faces can overestimate the loss in bending.
+  Check local shear buckling, warping restraint and effective lengths independently.
+- Concrete uses C20–C50, tension steel ratios around 0.02, minimum and maximum detailing
+  limits, vertical links and nominal curvature. The assumed active depth is fixed per input.
+  Unequal bars are supported in beam bending. Pure axial loads and columns require symmetry.
+  Loss of equilibrium at a discrete bar crossing can lead to rejection. The forward block
+  grid covers partial compression only. It cannot establish uniqueness of equilibrium.
+- Timber covers six grades, three service classes, five durations and both axial signs.
+  The material constants are inputs to the calculations. Validate the grade assignment separately.
+- The property suite checks single-action rays, mirrored loads, square axes, similar sections
+  at equal stress and elastic transitions. It does not assert global monotonicity under
+  combined loading. Compression can increase bending resistance. The interface accepts one
+  unit convention. Scaling tests apply where fixed dimensional constants do not intervene.
+- No exhaustive independent derivation is claimed for all branches. In particular, the deep
+  compression strain transition, all column threshold combinations, non-unit restraint
+  factors and every classification boundary have not had an independent numerical review.
+  Published matches are concentrated in section checks. They do not establish the accuracy
+  of the stability solver or certify a design.
+
+## Published component checks
+
+Case IDs map to the inputs and tolerances in [the executable cases](../tools/validation/worked.py).
+Each case compares the indicated quantity in isolation. Several checks or load cases may come from
+one design. Unused fields come from the example JSON files. No whole-building result is inferred.
+Dimensions use mm, stresses MPa, forces kN and moments kN m unless stated otherwise.
+Source locators refer to printed pages or example numbers.
+
+### Steel
+
+[P364][p] examples 2, 3, 4, 6, 8 and 11 use a section factor of one.
+[Steel calculations][s] supply the classification and axial examples.
+Use half a final displayed digit for rounding. Classes require equality.
+
+| ID | Source | Clause | Inputs | Published |
+|---|---|---|---|---:|
+| S1 | P364 2 | 6.2.6 | Av 5723.6, fy 275 | 909 |
+| S2 | P364 3 | 6.2.6 | Av 4093.57, fy 275 | 650 |
+| S3 | P364 6 | 6.2.6 | Av 3049.6, fy 265 | 467 |
+| S4 | P364 8 | 6.2.6 | Av 5485, fy 275 | 870.9 |
+| S5 | P364 2 | 6.2.5 | Wpl 2360 cm³, fy 275 | 649 |
+| S6 | P364 3 | 6.2.5 | Wpl 1470 cm³, fy 275 | 404 |
+| S7 | P364 4 | 6.2.5 | Wpl 1830 cm³, fy 275 | 503 |
+| S8 | P364 6 | 6.2.5 | Wpl 1220 cm³, fy 265 | 323 |
+| S9 | P364 11 | 6.2.5 | Wpl 497 cm³, fy 275 | 136.7 |
+| S10 | p.19 | 5.5 | I, 62.5/12.7, 219/7.2, fy 275, bending | 1 |
+| S11 | p.19 | 5.5 | same, compression | 2 |
+| S12 | p.15 | 6.2.4 | A 6630, fy 355 | 2353.65 |
+| S13 | p.16 | 6.2.4 | A 4710, fy 275 | 1295.25 |
+
+S11 is excluded. Rounding ε to 0.92 gives a normalized web ratio of 33.06.
+Using sqrt(235/275) gives 32.90 and class 1. The regression preserves full precision.
+The elastic Annex B cross coefficient in the baseline already agrees with B.1.
+Both interaction equations are checked for restrained and unrestrained members.
+
+### Concrete
+
+C1–C7 use (6.2a,b) with zero normal stress. Use the published longitudinal ratio directly.
+Allow one unit in the last displayed digit of the intermediate size factor k for truncation,
+propagated linearly to the resistance, plus final rounding. C7 compares stress. C8 checks
+minimum vertical reinforcement per metre. C9–C10 invert (6.8) at the printed design stress
+and angle. They check link demand only. The source uses different strut assumptions.
+
+| ID | Source | Inputs b, d, fck, ratio or link data | Published | Absolute allowance |
+|---|---|---|---:|---:|
+| C1 | [Rib][c1] | 150, 211, 30, .0107 | 23.815 | .014 |
+| C2 | [Beam][c2] | 230, 399, 25, .00438 | 41.767 | .026 |
+| C3 | [Slab][c3] | 1000, 119, 25, .003798 | 60.476 | .001 |
+| C4 | [Rib][c4] | 150, 209, 30, .0072 | 20.639 | .106 |
+| C5 | [Beam][c5] | 400, 543, 35, .02 | 172.511 | .109 |
+| C6 | [Beam][c6] | 300, 693, 25, .0165 | 132 | 1.37 |
+| C7 | [Stair][c7] | 1000, 169, 30, .0044556 | .569 MPa | .001 |
+| C8 | [p.8][c8] | 250, 350, 30, fyk 500 | 219.09 mm²/m | .005 |
+| C9 | [6.4][ec] | 200, 750, 30, cot 1.8, fyd 391, V 600 | 1.263 mm²/mm | .001 |
+| C10 | [6.4b][ec] | 200, 750, 30, cot 1.8, fyd 435, V 600 | 1.135 mm²/mm | .001 |
+
+### Timber
+
+C24 with a material factor of 1.3. Use the printed modification factor to select duration.
+T1–T7 check major bending, T8–T9 check combined loading. T10–T11 check final displacement
+at service class 2 with a quasi-permanent factor of 0.3. Allow 0.005 for utilisation and
+capacity, 0.05 mm for T10 and 0.005 mm for T11 including intermediate rounding.
+
+| ID | Source | Inputs b × h, M, modification or displacement pair | Published |
+|---|---|---|---:|
+| T1 | [p.3][t] | 100 × 150, 3.98, .8 | .72 |
+| T2 | [p.6][t] | 100 × 150, 3.98, .9 | 6.23 kN m capacity |
+| T3 | [LC1][tb] | 80 × 240, 3.66, .6 | .43 |
+| T4 | [LC3][tb] | 80 × 240, 10, .8 | .88 |
+| T5 | [LC5][tb] | 80 × 240, 7.75, 1.1 | .50 |
+| T6 | [Secondary][tf] | 120 × 240, 11.88, .8 | .70 |
+| T7 | [Primary][tf] | 160 × 280, 28.06, .8 | .91 |
+| T8 | [Rafter][tc] | 100 × 160, 3.27, .8, N 23.2 | .53 |
+| T9 | [Chord][tr] | 100 × 160, .53, .8, N −101.47 | .82 |
+| T10 | [p.5][t] | 5.50, 9.63 | 21.8 mm |
+| T11 | [Beam][td] | 3.246, 2.519 | 8.963 mm |
+
+[p]: https://steelconstruction.info/upload/Wiki-Files/5/50/Sci_p364.pdf
+[s]: https://www.vcmaster.com/documents/Templates-PDF-Files/BS-EN-1993.pdf
+[c1]: https://structville.com/2020/03/structural-design-of-ribbed-slabs.html
+[c2]: https://structville.com/page/37?cat=-1%2F1000
+[c3]: https://structville.com/2020/11/design-of-reinforced-concrete-slabs.html
+[c4]: https://structville.com/2019/04/use-of-polystyrene-in-ribbed-slabs.html
+[c5]:
+ https://structville.com/2017/07/comparison-of-shear-design-procedures-according-to-ec2-and-bs-8110-11997.html
+[c6]: https://structville.com/design-of-rc-beams-for-heavy-shear-load
+[c7]: https://structville.com/2016/08/design-of-reinforced-concrete-staircase-according-to-eurocode-2.html
+[c8]: https://www.vcmaster.com/documents/Templates-PDF-Files/BS-EN-1992.pdf
+[ec]: https://www.theconcreteinitiative.eu/images/ECP_Documents/Eurocode2_WorkedExamples.pdf
+[t]: https://www.vcmaster.com/documents/Templates-PDF-Files/BS-EN-1995.pdf
+[tb]: https://www.structuralbasics.com/how-to-dimension-a-timber-beam/
+[tf]: https://www.structuralbasics.com/flat-roof-beam-design/
+[tc]: https://www.structuralbasics.com/collar-beam-design/
+[tr]: https://www.structuralbasics.com/timber-truss-roof/
+[td]: https://structville.com/2020/04/structural-design-of-timber-beams.html
