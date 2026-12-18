@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 mod block;
 mod classification;
 pub mod concrete;
+mod profile;
 pub mod steel;
 pub mod timber;
 
@@ -145,9 +146,14 @@ pub fn check(input: &Input) -> Result<Report> {
     ])?;
     let mut checks = vec![];
     for (station, a) in input.actions.iter().enumerate() {
-        require(a.t == 0., "torsion requires separate verification")?;
         require(
-            [a.n, a.vy, a.vz, a.my, a.mz].iter().all(|x| x.is_finite()),
+            a.t == 0. || matches!(input.member, Member::Steel(_)),
+            "torsion requires separate verification",
+        )?;
+        require(
+            [a.n, a.vy, a.vz, a.my, a.mz, a.t]
+                .iter()
+                .all(|x| x.is_finite()),
             "invalid action",
         )?;
         let r = &mut Rows {

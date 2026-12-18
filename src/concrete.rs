@@ -1,8 +1,8 @@
-// Normal-strength rectangular sections with symmetric reinforcement.
+// Normal-strength rectangular sections with width symmetry.
 // Vertical links, uniaxial shear and braced column curvature.
 use super::*;
 use libm::{cbrt, pow, sqrt};
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Concrete {
     pub b: f64,
@@ -15,7 +15,7 @@ pub struct Concrete {
     pub column: Option<Column>,
     pub span: Option<Span>,
 }
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Column {
     pub lengths: [f64; 2],
@@ -23,13 +23,13 @@ pub struct Column {
     pub rm: f64,
     pub dz: f64,
 }
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Links {
     pub area_per_mm: f64,
     pub cot: f64,
 }
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Span {
     pub length: f64,
@@ -53,7 +53,7 @@ impl Concrete {
                 "bar outside section",
             )?;
             require(self.bars.contains(&[-x, y, s]), "width symmetry required")?;
-            if self.column.is_some() || a.mz != 0. || a.my < 0. || a.n != 0. {
+            if self.column.is_some() || a.mz != 0. || a.my == 0. && a.n != 0. {
                 require(self.bars.contains(&[x, -y, s]), "depth symmetry required")?;
             }
             area += s;
@@ -143,6 +143,13 @@ impl Concrete {
         )
     }
     pub(super) fn run(&self, a: &Action, g: &Annex, r: &mut Rows) -> Result {
+        if a.my < 0. {
+            let mut reflected = self.clone();
+            for bar in &mut reflected.bars {
+                bar[1] = -bar[1];
+            }
+            return reflected.run(&Action { my: -a.my, ..*a }, g, r);
+        }
         positive(&[self.b, self.h, self.d, self.fck, self.fyk])?;
         require(
             self.fck <= 50. && self.d < self.h && a.vy == 0.,

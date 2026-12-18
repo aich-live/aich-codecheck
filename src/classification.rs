@@ -1,5 +1,5 @@
 // Plate proportions for elastic steel design.
-// Reject sections requiring effective widths.
+// Shell buckling is outside the plate model.
 use super::*;
 use crate::steel::Shape;
 use libm::sqrt;
@@ -38,7 +38,10 @@ impl Shape {
                 class(flange / e, limits).max(class(web / e, web_limits))
             }
         };
-        require(out < 4, "class 4 requires effective properties")?;
+        require(
+            out < 4 || !matches!(self, Self::Chs { .. }),
+            "class 4 requires effective properties",
+        )?;
         Ok(out)
     }
 }

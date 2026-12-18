@@ -3,10 +3,13 @@
 use super::*;
 use libm::sqrt;
 use std::f64::consts::PI;
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Steel {
     pub shape: Shape,
+    pub plates: Option<profile::Plates>,
+    pub plastic: Option<profile::Plastic>,
+    pub wt: Option<f64>,
     pub area: f64,
     pub iy: f64,
     pub iz: f64,
@@ -21,27 +24,27 @@ pub struct Steel {
     pub lateral: Lateral,
     pub method: Method,
 }
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum Shape {
     I { flange: f64, web: f64 },
     Rhs { flange: f64, web: f64 },
     Chs { dt: f64 },
 }
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum Method {
     A { cmy: f64, cmz: f64, cmlt: f64 },
     B { cmy: f64, cmz: f64, cmlt: f64 },
 }
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum Lateral {
     Restrained,
     General { critical: Critical, alpha: f64 },
     Rolled { critical: Critical, alpha: f64 },
 }
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum Critical {
     Input(f64),
@@ -54,7 +57,7 @@ pub enum Critical {
         load: Load,
     },
 }
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 pub enum Load {
     UniformMoment,
     Distributed(f64),
@@ -160,25 +163,24 @@ impl Steel {
             "EN1993-1-1 6.2.4"
         };
         r.add("axial", clause, n, &[("class", c.into()), ("nr", nr)])?;
-        let y = self.wy * f;
-        let z = self.wz * f;
-        let m = a.my.abs() / y + a.mz.abs() / z;
-        r.add(
-            "bending",
-            "EN1993-1-1 6.2.5",
-            m,
-            &[("myrd", y), ("mzrd", z)],
-        )?;
+        let (u, w, m) = self.moments(a, f, c, r)?;
         let vy = self.avy * f / sqrt(3.);
         let vz = self.avz * f / sqrt(3.);
         let v = a.vy.abs() / vy + a.vz.abs() / vz;
         r.add("shear", "EN1993-1-1 6.2.6", v, &[("vy", vy), ("vz", vz)])?;
-        let excess = (2. * v - 1.).max(0.);
+        let t = self.torque(a, f, r)?;
+        let excess = (2. * (v + t) - 1.).max(0.);
         let rho = excess * excess;
         r.add(
             "combined",
             "EN1993-1-1 6.2.9 / 6.2.10",
-            n + m + rho,
+            match &self.plastic {
+                Some(p) => {
+                    require(v <= 0.5, "high shear requires elastic check")?;
+                    p.interaction(n, u, w)?
+                }
+                None => n + m + rho.max(t),
+            },
             &[("rho", rho)],
         )
     }
@@ -188,9 +190,15 @@ impl Steel {
         ])?;
         positive(&self.lengths)?;
         positive(&self.alpha)?;
+        if self.shape.classify(self.fy, a)? == 4 {
+            return self.effective()?.evaluate(a, g, r);
+        }
+        self.evaluate(a, g, r)
+    }
+    fn evaluate(&self, a: &Action, g: &Annex, r: &mut Rows) -> Result {
         self.section(a, g, r)?;
         let lt = self.lateral(g, r, a.my.abs())?;
-        if a.n < 0. {
+        if a.n < 0. || (self.plastic.is_some() && a.n == 0.) {
             return Ok(());
         }
         self.interaction(a, g, r, lt)
