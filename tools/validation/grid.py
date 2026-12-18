@@ -1,35 +1,12 @@
 """Compare individual report quantities against the scalar reference.
 Run inside the verification environment after building the binding.
 """
-import json
 from itertools import product
-from math import isfinite, sqrt
-from pathlib import Path
-from typing import Any
+from math import sqrt
 
-import aich_codecheck
 import reference as ref
-
-Model = dict[str, Any]
-stats: dict[str, list[float]] = {}
-
-
-def member(name: str) -> Model:
-    return json.loads(Path(f"docs/examples/{name}.json").read_text())["member"]
-
-
-def report(m: Model, **actions: float) -> Model:
-    request = json.dumps(dict(member=m, actions=[actions]))
-    return {row['name']: row for row in json.loads(aich_codecheck.check(request))['checks']}
-
-
-def compare(row: Model, **expected: float) -> None:
-    for key, target in expected.items():
-        found = row['utilisation'] if key == 'u' else row['values'][key]
-        error = abs(found-target)/max(1., abs(target))
-        if not isfinite(error) or error > 1e-8:
-            raise ValueError((row, key, target, error))
-        stats.setdefault(row['clause'], []).append(error)
+import sections
+from checks import compare, member, report, stats
 
 
 def steel_grid() -> None:
@@ -38,7 +15,7 @@ def steel_grid() -> None:
             (500, 2400, 6000, 9000), (.13, .21, .34, .49, .76), 'AB',
             ('Restrained', 'General', 'Rolled'), (8, 10, 13)):
         m.update(lengths=[length]*2, alpha=[alpha]*2, method={method: dict(cmy=.9, cmz=.8, cmlt=1)})
-        m['shape']['I']['flange'] = flange
+        m['shape'] = dict(I=dict(flange=flange,web=33))
         m['lateral'] = mode
         lt = 1.
         if mode != 'Restrained':
@@ -118,6 +95,11 @@ def timber_grid() -> None:
 
 
 if __name__ == '__main__':
+    sections.plates()
+    sections.extra()
+    sections.hollow()
+    sections.plastic()
+    sections.inclined()
     steel_grid()
     concrete_grid()
     timber_grid()

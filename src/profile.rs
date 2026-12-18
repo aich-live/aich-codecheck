@@ -16,20 +16,36 @@ pub struct Plates {
 pub struct Plastic {
     pub wy: f64,
     pub wz: f64,
-    a: f64,
+    a: Option<f64>,
+    af: Option<f64>,
 }
 
 impl Plastic {
-    pub(super) fn interaction(&self, n: f64, y: f64, z: f64) -> Result<f64> {
-        positive(&[self.wy, self.wz, self.a])?;
-        require(self.a <= 0.5, "invalid web fraction")?;
+    pub(super) fn interaction(&self, shape: &Shape, n: f64, y: f64, z: f64) -> Result<f64> {
+        if matches!(shape, Shape::Chs { .. }) {
+            return Ok(n + libm::hypot(y, z));
+        }
+        let a = self.a.ok_or("web fraction required")?;
+        positive(&[a])?;
+        require(a <= 0.5, "invalid web fraction")?;
+        let (af, exponent) = if matches!(shape, Shape::Rhs { .. }) {
+            let fraction = self.af.ok_or("flange fraction required")?;
+            require(fraction > 0. && fraction <= 0.5, "invalid flange fraction")?;
+            (fraction, 1.66 / (1. - 1.13 * n * n).max(1.66 / 6.))
+        } else {
+            (0., 2.)
+        };
         if n >= 1. {
             return Ok(n + y + z);
         }
-        let ry = ((1. - n) / (1. - self.a / 2.)).min(1.);
-        let excess = (n - self.a).max(0.) / (1. - self.a);
-        let rz = 1. - excess * excess;
-        Ok(pow(y / ry, 2.) + pow(z / rz, (5. * n).max(1.)))
+        let reduced = |fraction: f64| ((1. - n) / (1. - fraction / 2.)).min(1.);
+        let (rz, beta) = if af > 0. {
+            (reduced(af), exponent)
+        } else {
+            let excess = (n - a).max(0.) / (1. - a);
+            (1. - excess * excess, (5. * n).max(1.))
+        };
+        Ok(pow(y / reduced(a), exponent) + pow(z / rz, beta))
     }
 }
 
@@ -108,10 +124,7 @@ impl Steel {
     ) -> Result<(f64, f64, f64)> {
         let (y, z) = match &self.plastic {
             Some(p) => {
-                require(
-                    c <= 2 && matches!(self.shape, Shape::I { .. }),
-                    "requires compact I section",
-                )?;
+                require(c <= 2, "requires compact section")?;
                 positive(&[p.wy, p.wz])?;
                 (p.wy * f, p.wz * f)
             }

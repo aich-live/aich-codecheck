@@ -17,3 +17,5 @@ maturin develop --locked --release -m python/Cargo.toml
 python -m unittest discover -s python -v
 npm --prefix wasm run build
 npm --prefix wasm test
+python tools/validation/grid.py
+python tools/validation/worked.py

@@ -176,10 +176,14 @@ impl Steel {
             "EN1993-1-1 6.2.9 / 6.2.10",
             match &self.plastic {
                 Some(p) => {
-                    require(v <= 0.5, "high shear requires elastic check")?;
-                    p.interaction(n, u, w)?
+                    require(
+                        t == 0. && v <= 0.5,
+                        "torsion or high shear requires elastic check",
+                    )?;
+                    p.interaction(&self.shape, n, u, w)?
                 }
-                None => n + m + rho.max(t),
+                None if t > 0. => n + m + v + t,
+                None => n + m + rho,
             },
             &[("rho", rho)],
         )

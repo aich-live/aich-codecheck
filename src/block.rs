@@ -69,6 +69,7 @@ impl Concrete {
             (f[0] - a.n).abs() < 1e-6 * fc * self.b * self.h,
             "axial equilibrium unavailable",
         )?;
+        require(f[1] * a.my + f[2] * a.mz > 0., "opposing moment resultant")?;
         let m = libm::hypot(f[1], f[2]);
         positive(&[m])?;
         require(
