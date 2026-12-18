@@ -1,0 +1,7 @@
+{
+  "member": {
+    "code":"timber","b":100,"h":300,"ly":3000,"lz":1500,"effective_lt":1500,
+    "grade":"C24","service":1,"duration":"Medium"
+  },
+  "actions":[{"my":12000000}]
+}

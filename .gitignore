@@ -2,3 +2,6 @@ target/
 node_modules/
 *.whl
 __pycache__/
+
+/wasm/pkg/
+/.venv/

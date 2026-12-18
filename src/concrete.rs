@@ -1,0 +1,231 @@
+// Normal-strength rectangular sections with symmetric reinforcement.
+// Vertical links, uniaxial shear and braced column curvature.
+use super::*;
+use libm::{cbrt, pow, sqrt};
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Concrete {
+    pub b: f64,
+    pub h: f64,
+    pub d: f64,
+    pub fck: f64,
+    pub fyk: f64,
+    pub bars: Vec<[f64; 3]>,
+    pub links: Option<Links>,
+    pub column: Option<Column>,
+    pub span: Option<Span>,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Column {
+    pub lengths: [f64; 2],
+    pub creep: f64,
+    pub rm: f64,
+    pub dz: f64,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Links {
+    pub area_per_mm: f64,
+    pub cot: f64,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Span {
+    pub length: f64,
+    pub k: f64,
+    pub required: f64,
+    pub compression: f64,
+    pub stress: f64,
+}
+impl Concrete {
+    fn reinforcement(&self, a: &Action, fs: f64, r: &mut Rows) -> Result<f64> {
+        let mut area = 0.;
+        let mut tension = 0.;
+        for (i, &[x, y, s]) in self.bars.iter().enumerate() {
+            require(
+                !self.bars[..i].iter().any(|p| p[0] == x && p[1] == y),
+                "duplicate bar",
+            )?;
+            positive(&[s])?;
+            require(
+                2. * x.abs() < self.b && 2. * y.abs() < self.h,
+                "bar outside section",
+            )?;
+            require(self.bars.contains(&[-x, y, s]), "width symmetry required")?;
+            if self.column.is_some() || a.mz != 0. || a.my < 0. || a.n != 0. {
+                require(self.bars.contains(&[x, -y, s]), "depth symmetry required")?;
+            }
+            area += s;
+            if y < 0. {
+                tension += s
+            }
+        }
+        positive(&[tension])?;
+        let ac = self.b * self.h;
+        let (min, provided, clause) = if self.column.is_some() {
+            ((0.1 * a.n / fs).max(0.002 * ac), area, "EN1992-1-1 9.5.2")
+        } else {
+            let fct = 0.3 * pow(self.fck, 2. / 3.);
+            (
+                (0.26 * fct / self.fyk).max(0.0013) * self.b * self.d,
+                tension,
+                "EN1992-1-1 9.2.1.1",
+            )
+        };
+        let max = 0.04 * ac;
+        r.add(
+            "reinforcement",
+            clause,
+            (min / provided).max(provided / max),
+            &[("min", min), ("max", max), ("area", provided)],
+        )?;
+        Ok(area)
+    }
+    fn shear(&self, a: &Action, g: &Annex, fs: f64, fc: f64, r: &mut Rows) -> Result {
+        let k = (1. + sqrt(200. / self.d)).min(2.);
+        let steel: f64 = self.bars.iter().filter(|p| p[1] < 0.).map(|p| p[2]).sum();
+        let rho = (steel / (self.b * self.d)).min(0.02);
+        let sigma = (a.n / (self.b * self.h)).min(0.2 * fc);
+        let v = g.crdc / g.gamma_c * k * cbrt(100. * rho * self.fck);
+        let min = 0.035 * k * sqrt(k * self.fck);
+        let vc = (v.max(min) + 0.15 * sigma) * self.b * self.d;
+        let Some(l) = &self.links else {
+            positive(&[vc])?;
+            return r.add(
+                "shear",
+                "EN1992-1-1 (6.2a,b)",
+                a.vz.abs() / vc,
+                &[("vrc", vc), ("rho", rho), ("k", k)],
+            );
+        };
+        positive(&[l.area_per_mm])?;
+        require((1.0..=g.cot_max).contains(&l.cot), "invalid strut angle")?;
+        let z = 0.9 * self.d;
+        let vs = l.area_per_mm * z * fs * l.cot;
+        let vmax = self.b * z * 0.6 * (1. - self.fck / 250.) * fc / (l.cot + 1. / l.cot);
+        let required = 0.08 * sqrt(self.fck) * self.b / self.fyk;
+        r.add(
+            "minimum links",
+            "EN1992-1-1 (9.5N)",
+            required / l.area_per_mm,
+            &[("required", required)],
+        )?;
+        r.add(
+            "linked shear",
+            "EN1992-1-1 (6.8,6.9)",
+            a.vz.abs() / vs.min(vmax),
+            &[("vs", vs), ("vmax", vmax)],
+        )
+    }
+    fn span(&self, s: &Span, r: &mut Rows) -> Result {
+        positive(&[s.length, s.k, s.required, s.stress])?;
+        require(
+            s.compression >= 0. && s.compression < s.required,
+            "invalid compression steel",
+        )?;
+        let f = sqrt(self.fck);
+        let base = 0.001 * f;
+        let rho = s.required / (self.b * self.d);
+        let p = s.compression / (self.b * self.d);
+        let limit = if rho <= base {
+            11. + 1.5 * f * base / rho + 3.2 * f * pow(base / rho - 1., 1.5)
+        } else {
+            11. + 1.5 * f * base / (rho - p) + f * sqrt(p / base) / 12.
+        } * s.k
+            * 310.
+            / s.stress;
+        r.add(
+            "span depth",
+            "EN1992-1-1 (7.16)",
+            s.length / self.d / limit,
+            &[("limit", limit), ("rho", rho)],
+        )
+    }
+    pub(super) fn run(&self, a: &Action, g: &Annex, r: &mut Rows) -> Result {
+        positive(&[self.b, self.h, self.d, self.fck, self.fyk])?;
+        require(
+            self.fck <= 50. && self.d < self.h && a.vy == 0.,
+            "requires normal strength, d<h and vy=0",
+        )?;
+        let fc = g.alpha_cc * self.fck / g.gamma_c;
+        let fs = self.fyk / g.gamma_s;
+        let area = self.reinforcement(a, fs, r)?;
+        self.shear(a, g, fs, fc, r)?;
+        if let Some(s) = &self.span {
+            self.span(s, r)?
+        }
+        let ac = self.b * self.h;
+        let nr = if a.n < 0. {
+            area * fs
+        } else {
+            (ac - area) * fc + area * fs.min(400.)
+        };
+        positive(&[nr])?;
+        r.add("axial", "EN1992-1-1 6.1", a.n.abs() / nr, &[("nr", nr)])?;
+        self.bending(a, fc, fs, area, nr, r)
+    }
+    fn bending(&self, a: &Action, fc: f64, fs: f64, area: f64, nr: f64, r: &mut Rows) -> Result {
+        let ac = self.b * self.h;
+        let mut load = Action {
+            my: a.my.abs(),
+            mz: a.mz.abs(),
+            n: a.n,
+            ..Default::default()
+        };
+        if let Some(c) = &self.column {
+            positive(&[c.dz])?;
+            positive(&c.lengths)?;
+            require(
+                c.dz < self.b && c.creep >= 0. && (-1.0..=1.).contains(&c.rm),
+                "invalid column",
+            )?;
+            if a.n > 0. {
+                let n = a.n / (ac * fc);
+                let w = area * fs / (ac * fc);
+                load.my = c.moment([self.h, self.d, self.fck, fs, n, w], 0, a.n, load.my, r)?;
+                load.mz = c.moment([self.b, c.dz, self.fck, fs, n, w], 1, a.n, load.mz, r)?;
+            }
+        }
+        require(
+            a.n.abs() != nr || load.my + load.mz == 0.,
+            "no residual bending capacity",
+        )?;
+        if load.my + load.mz > 0. && a.n.abs() < nr {
+            self.capacity(&load, fc, fs, r)?
+        }
+        Ok(())
+    }
+}
+impl Column {
+    fn moment(&self, data: [f64; 6], i: usize, force: f64, m: f64, r: &mut Rows) -> Result<f64> {
+        let [h, d, fck, fs, n, w] = data;
+        let length = self.lengths[i];
+        let lambda = length * sqrt(12.) / h;
+        let limit = 20. * sqrt(1. + 2. * w) * (1.7 - self.rm) / ((1. + 0.2 * self.creep) * sqrt(n));
+        let kr = ((1. + w - n) / (1. + w - 0.4)).clamp(0., 1.);
+        let kphi = (1. + (0.35 + fck / 200. - lambda / 150.) * self.creep).max(1.);
+        let curvature = kr * kphi * fs / (200000. * 0.45 * d);
+        let second = if lambda > limit {
+            force * curvature * length * length / 10.
+        } else {
+            0.
+        };
+        let total = (m + second).max(force * 20_f64.max(h / 30.));
+        let name = if i == 0 { "curvature y" } else { "curvature z" };
+        r.add(
+            name,
+            "EN1992-1-1 (5.13N,5.33)",
+            0.,
+            &[
+                ("lambda", lambda),
+                ("limit", limit),
+                ("kr", kr),
+                ("kphi", kphi),
+                ("second", second),
+                ("total", total),
+            ],
+        )?;
+        Ok(total)
+    }
+}

@@ -1,0 +1,13 @@
+# Stable extension ABI.
+# Thin JSON adapter.
+[package]
+name = "aich-codecheck-python"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+[lib]
+name = "aich_codecheck"
+crate-type = ["cdylib"]
+[dependencies]
+core_checks = { package = "aich-codecheck", path = ".." }
+pyo3 = { version = "0.24", default-features = false, features = ["abi3-py39", "extension-module","macros"] }

@@ -1,0 +1,34 @@
+"""Compare the extension with the release driver.
+Run from the workspace root after installing the wheel.
+"""
+from pathlib import Path
+import os
+import subprocess
+import sys
+import unittest
+
+import aich_codecheck
+
+
+class Binding(unittest.TestCase):
+    def compare(self, name: str) -> None:
+        source = Path(f"docs/examples/{name}.json").read_text(encoding="utf8")
+        suffix = ".exe" if sys.platform == "win32" else ""
+        root = Path(os.environ.get("CARGO_TARGET_DIR", "target"))
+        expected = subprocess.check_output(
+            [root / f"release/aich-codecheck{suffix}"], input=source, text=True
+        ).strip()
+        self.assertEqual(expected, aich_codecheck.check(source))
+
+    def test_steel(self) -> None:
+        self.compare("steel")
+
+    def test_concrete(self) -> None:
+        self.compare("concrete")
+
+    def test_timber(self) -> None:
+        self.compare("timber")
+
+    def test_invalid(self) -> None:
+        with self.assertRaises(ValueError):
+            aich_codecheck.check("{}")

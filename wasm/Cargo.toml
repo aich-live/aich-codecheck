@@ -1,0 +1,12 @@
+# Browser and server module.
+# Built with generated JavaScript bindings.
+[package]
+name = "aich-codecheck-wasm"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+[lib]
+crate-type = ["cdylib"]
+[dependencies]
+aich-codecheck = { path = ".." }
+wasm-bindgen = "=0.2.105"

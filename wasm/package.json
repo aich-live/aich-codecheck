@@ -1,0 +1,12 @@
+{
+  "name": "aich-codecheck",
+  "version": "0.1.0",
+  "license": "MIT OR Apache-2.0",
+  "type": "module",
+  "exports": {".": {"types": "./pkg/check.d.ts", "default": "./pkg/check.js"}},
+  "files": ["pkg"],
+  "scripts": {
+    "build": "cargo build --locked --release --target wasm32-unknown-unknown && node build.js",
+    "test": "node --test test.js"
+  }
+}

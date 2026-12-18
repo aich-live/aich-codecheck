@@ -1,0 +1,9 @@
+{
+  "member": {
+    "code":"steel","shape":{"I":{"flange":9,"web":33}},
+    "area":4000,"iy":40000000,"iz":4000000,"wy":400000,"wz":80000,
+    "avy":2000,"avz":1500,"fy":235,"lengths":[3000,3000],"alpha":[0.21,0.34],
+    "lateral":"Restrained","method":{"B":{"cmy":1,"cmz":1,"cmlt":1}}
+  },
+  "actions":[{"n":-470000}]
+}
