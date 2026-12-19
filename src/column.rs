@@ -32,7 +32,11 @@ impl Column {
             .map_or(1., |l| (2. / sqrt(l / 1000.)).clamp(2. / 3., 1.));
         let theta = ah / 200.;
         let ei = if imperfect { theta * length / 2. } else { 0. };
-        let m02 = (m + force * ei).max(force * 20_f64.max(h / 30.));
+        let m02 = if imperfect {
+            (m + force * ei).max(force * 20_f64.max(h / 30.))
+        } else {
+            m
+        };
         let m01 = self.rm * m02;
         let m0e = (0.6 * m02 + 0.4 * m01).max(0.4 * m02);
         let total = (m0e + second).max(m02).max(m01 + 0.5 * second);

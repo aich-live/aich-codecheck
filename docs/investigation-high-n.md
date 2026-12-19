@@ -2,9 +2,9 @@ KB consulted: no relevant column example found.
 
 # High axial load in conc_col_high_n
 
-CONFIRMED on 5827677. The CLI passed at 0.85850. Changing only the demand gives
-1.12056, consistent with the unchanged independent rectangular model. Applying the
-corner reduction as well gives 1.47904. Both corrections matter.
+CONFIRMED on e669fd4. Both planes received the minimum in each trial. This gave
+1.479 at 2400 kN and 1.130 for the house at 400 kN. The corrected ratios are
+1.285 and 1.024 respectively.
 
 ## Nominal curvature
 
@@ -18,8 +18,8 @@ For effective depths 350 and 250, calculate
 
 to get 26.096 and 33.983 kNm. The isolated member imperfection is 4000/400 = 10 mm,
 adding 24 kNm on the selected axis. Try each direction separately and retain
-the larger strain utilisation (§5.8.9(2)). Both trials here reach the same minimum
-on both axes. The library takes rm as the signed ratio M01/M02.
+the larger strain utilisation (§5.8.9(2)). Only the selected axis receives the minimum.
+The orthogonal plane uses M02 = |M| and retains its own M2. The library takes rm as the signed ratio M01/M02.
 
     M02 = max(|M| + N ei, N max(h/30, 20 mm))
     M01 = rm M02
@@ -27,42 +27,55 @@ on both axes. The library takes rm as the signed ratio M01/M02.
     MEd = max(M0e + M2, M02, M01 + 0.5 M2)
 
 The [Concrete Centre braced-column guide][guide] gives the envelope.
-[Lecture 8, page 16][lecture] shows the equivalent moment and a separate minimum
-on the final demand. Attribution of the first-order floor to that lecture is REFUTED.
-The library adopts the conservative first-order floor for §6.1(4).
+The Concrete Centre, [Concise Eurocode 2][concise], CCIP-005, p. 35, places
+minimum eccentricity after the imperfection in M02 and before adding M2.
+The floor above applies to the selected plane only.
 
+[concise]: https://www.concretecentre.com/Resources/Publications/Concise-Eurocode-2.aspx
 [guide]: https://www.concretecentre.com/TCC/media/TCCMediaLibrary/Events/Online%20course/CCIP_EC2_Bridges.pdf#page=49
-[lecture]: https://www.concretecentre.com/TCC/media/TCCMediaLibrary/Presentations/Lecture-8-Columns-jb-9-Nov-16.pdf#page=16
 
 ## Equilibrium
 
-Here rm = 1, so M01 = M02 = M0e = 48 kNm. Demands are 74.096 and 81.983 kNm.
-The old convention with simultaneous imperfections gave 65.096 and 57.983 kNm.
-
-The inclined front tapers to the compressed corner. Take 18 MPa for concrete
-including the concrete displaced by bars (§3.1.7(3)). At angle 1.160032 rad and
-depth 405.963 mm the section balances 2400 kN with moments 50.097 and 55.430 kNm.
-Each demand divided by the corresponding resistance gives 1.479 within rounding.
-Uniform compression still permits 20 MPa and steel at 400 MPa, giving 3146.12 kN.
-The separate axial utilisation of 0.763 cannot establish bending resistance.
+At rm = 1, the first-order pairs in kNm are (48, 0) and (15, 48).
+Adding curvature gives (74.096, 33.983) and (41.096, 81.983). The second governs.
+An inclined partial block uses 18 MPa including concrete displaced by bars.
+Independent rectangular fibres give 1.285 and parabola–rectangle fibres give 1.063.
+Uniform compression permits 20 MPa and steel at 400 MPa, giving 3146.12 kN.
 
 ## House columns
 
 C24, 200 × 200 mm, four H12 bars at ±65 mm in each coordinate, fyk 500 MPa,
 both effective depths 165 mm and lengths 2700 mm, creep 1, rm 1, My 5 kNm,
-Mz zero, default annex. The issue leaves cover and creep unspecified.
-Run the house_column test with output enabled to reproduce the governing ratios.
+Mz zero, default annex. Run the house_column test with output enabled.
 
-| N (kN) | 5827677 | Both fixes | Outcome |
-|---:|---:|---:|---|
-| 300 | 0.727 | 0.914 | pass → pass |
-| 400 | 0.844 | 1.130 | pass → fail |
-| 500 | 0.967 | 1.460 | pass → fail |
-| 600 | 1.225 | 2.099 | fail → fail |
-| 700 | 1.944 | 5.183 | fail → fail |
-| 800 | 14.557 | no equilibrium | fail → fail |
-| 900 | 1.106 | 1.106 | fail → fail |
+| N (kN) | e669fd4 | Corrected | Audit parabola–rectangle |
+|---:|---:|---:|---:|
+| 300 | 0.914 | 0.844 | 0.806 |
+| 400 | 1.130 | 1.024 | 0.972 |
+| 500 | 1.460 | 1.259 | 1.165 |
+| 600 | 2.099 | 1.716 | 1.474 |
+| 700 | 5.183 | 3.903 | 2.218 |
+| 800 | No equilibrium | 11.563 | 10.651 |
+| 900 | 1.106 | Axial limit | Above squash |
 
-At 800 kN the reduced block cannot balance N and the solver reports its failure
-sentinel. At 900 kN the axial limit is exceeded and the solver skips bending.
-The last ratio therefore measures axial overload only.
+At 400 kN the governing first-order pair is (5, 8) kNm. Both planes add 7.436 kNm.
+The two stress laws give different pass decisions here. The rectangular block governs
+the library result.
+
+## Full compression and reporting
+
+The stress step from 0.9 fcd to fcd at full coverage leaves a gap in axial force.
+Interpolating at one depth holds moment resistance constant for symmetric sections
+while curvature demand falls. In the house sweep this lowered utilisation from
+7.83 at 730 kN to 7.27 at 780 kN. Instead the interaction diagram uses a secant
+from the last partial block (depth 1.25 projected spans) to a full block at twice
+the projected span. Interpolate force, moments and reported depth together. This
+is a numerical approximation for the transition. The endpoint is a modelling choice.
+At 800 kN it gives a ratio 8.6% above the independent fibre result.
+The full branch uses unreduced stress and approaches the axial row's squash load.
+
+Keep N fixed to report the fraction of available bending resistance used at that
+load. Scaling N and M together would answer a different load-path question.
+At or above 813.72 kN for this column, bending resistance is zero. The governing
+`axial limit` row represents unbounded utilisation with the maximum finite float.
+The separate axial row still reports N/nr (1.106 at 900 kN).

@@ -39,18 +39,14 @@ In conc_linked_cot2.5 stations 1–3, unity gives 0.67808 throughout versus
 0.58963, 0.56790 and 0.90410. The last difference would be unsafe if the variable
 branch applied. Do not use this model for prestressed members.
 
-**D10 — first-order floor resolved.** The reference remains unchanged. The library
-now applies the minimum to M02 on both axes, tests imperfections in separate planes
-and takes the governing braced-column envelope. The validator checks both M02 values
-against the independent first-order calculation, removing the imperfection on the
-unselected axis subject to the same minimum. For rm = 1 it also checks the totals.
-See [high axial load](investigation-high-n.md) for sources and the house-column sweep.
-
-The independent rectangular calculation retains full stress, simultaneous imperfections
-and its original M02 + M2 demand. Differences in final utilisation persist when the
-§3.1.7(3) corner reduction or the end-moment envelope changes the result.
-At 2400 kN the old block gives 1.121 with corrected demand. The reduced block gives
-1.479. Independent parabola–rectangle integration gives 1.241 at the same demand.
+**D10 — first-order floor resolved.** The governing trial applies the imperfection
+and minimum together on one plane. The validator checks that plane against the
+independent first-order reference and the other against the applied moment.
+Both retain their curvature terms. The original paired rectangular reference
+still uses simultaneous imperfections and full stress. At 2400 kN its ratio is
+1.121. With separate trials the inclined partial block gives 1.285 and independent
+parabola–rectangle fibres give 1.063. See [high axial load](investigation-high-n.md)
+for sources, the compression transition and the house sweep.
 
 ## Steel
 

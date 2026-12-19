@@ -24,7 +24,7 @@ count only in the last column. Maxima use paired values only.
 | `EN1992-1-1 (6.8,6.9)` | 13 | 2.260e-01 | 2.260e-01 | 3 |
 | `EN1992-1-1 (7.16)` | 4 | 1.110e-16 | 1.110e-16 | 0 |
 | `EN1992-1-1 (9.5N)` | 13 | 0.000e+00 | 0.000e+00 | 0 |
-| `EN1992-1-1 3.1.7 / 6.1` | 58 | 3.585e-01 | 2.424e-01 | 12 |
+| `EN1992-1-1 3.1.7 / 6.1` | 58 | 1.641e-01 | 1.277e-01 | 12 |
 | `EN1992-1-1 6.1` | 58 | 0.000e+00 | 0.000e+00 | 0 |
 | `EN1992-1-1 9.2.1.1` | 46 | 5.551e-17 | 5.551e-17 | 0 |
 | `EN1992-1-1 9.5.2` | 12 | 0.000e+00 | 0.000e+00 | 0 |
@@ -57,11 +57,11 @@ count only in the last column. Maxima use paired values only.
 | **Total** | **1831** | | | **111** |
 
 See the [adjudication](../../docs/adjudication.md) for remaining differences.
-D10 is closed for first-order eccentricity. The CLI now floors M02 before adding
-curvature. All tested column planes satisfy the floor comparison. The original
+D10 is closed for first-order eccentricity. The CLI floors M02 on the imperfect
+plane only, before adding curvature. All tested column planes satisfy the floor comparison. The original
 Python reference still applies both imperfections, uses M02 + M2 and retains full
 block stress. The library tests one imperfection at a time, uses the braced envelope
-and reduces stress for inclined compression. Twelve paired strain utilisations differ,
+and reduces stress for inclined partial blocks. Twelve paired strain utilisations differ,
 including eight stations in the conc_col series. These differences remain visible.
 
 ### Independent stress integration
@@ -78,8 +78,21 @@ run separately from the paired totals above.
 | conc_col_high_n | 1.241069 |
 | House, 500 kN | 1.355796 |
 
-For high N the unreduced rectangular reference gives 1.120562 and the corrected CLI
-gives 1.479041. See [calculations and house cases](../../docs/investigation-high-n.md).
+The original high-N rectangular reference gives 1.120562 with simultaneous minima.
+For separate trials, `fibre.py` integrates a 60 × 60 grid at hand-calculated demands.
+The fibre results agree with strip integration within 0.2%. Rust regression targets
+use the audit's rectangular fibres with 0.01 absolute tolerance for grid boundaries.
+
+| Load | Governing My, Mz (kNm) | Parabola–rectangle | CLI rectangular |
+|---|---|---:|---:|
+| House 400 kN | 12.436, 15.436 | 0.97153 | 1.024 |
+| House 500 kN | 12.167, 17.167 | 1.16540 | 1.259 |
+| House 800 kN | 6.250, 17.250 | 10.65071 | 11.563 |
+| conc_col_high_n 2400 kN | 41.096, 81.983 | 1.06308 | 1.285 |
+
+The house at 400 kN passes under the parabola–rectangle law and fails under the
+library block. See [calculations and house cases](../../docs/investigation-high-n.md)
+for the transition approximation and axial limit.
 
 ---
 

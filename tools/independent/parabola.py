@@ -4,6 +4,7 @@ Integrate strips parallel to the neutral axis, in mm, N and MPa.
 
 from math import cos, pi, sin, sqrt
 
+from fibre import compare_fibres
 from ref_concrete import EC2, ECU3, ES, check_concrete
 
 
@@ -75,6 +76,7 @@ def compare_columns(cases):
     samples = {case["id"]: case["payload"] for case in cases
                if case["id"] in ("conc_col_high_n", "conc_col_slender_bi_q1", "conc_col_slender_bi_q3")}
     assert len(samples) == 3
+    compare_fibres(house, samples["conc_col_high_n"]["member"], utilisation)
     samples["house"] = dict(member=house, actions=[dict(n=500000, my=5000000)])
     for name, payload in samples.items():
         rows = check_concrete(payload)["checks"]

@@ -159,10 +159,13 @@ EN 1992-1-1 §5.2(5)–(7) gives θi = αh/200 with αm = 1. Optional physical h
 sets αh = clamp(2/√(height/1000), 2/3, 1). Omission uses αh = 1.
 Check the adverse imperfection Nθi·l0/2 in each plane separately (§5.8.9(2)).
 The reported rows belong to the trial with higher strain utilisation. Only that trial's
-imperfect plane has nonzero ei. Both axes use M02 = max(|M| + N ei, N max(h/30, 20 mm))
-with the dimension in the bending plane and M01 = rm M02. The [moment envelope](docs/investigation-high-n.md)
-includes nominal curvature (§5.8.8). An inclined compression front uses 0.9 η fcd (§3.1.7(3))
-for the block and displaced concrete. Face-parallel compression retains η fcd.
+imperfect plane has nonzero ei and uses M02 = max(|M| + N ei, N max(h/30, 20 mm))
+with the dimension in the bending plane. The other plane retains M02 = |M|.
+Both use M01 = rm M02. The [moment envelope](docs/investigation-high-n.md)
+includes nominal curvature (§5.8.8). An inclined partial block uses 0.9 η fcd (§3.1.7(3))
+for the block and displaced concrete. Full and face-parallel blocks retain η fcd.
+For columns at or above squash load, the axial row gives N/nr and the governing
+`axial limit` row uses the maximum finite float for unbounded fixed-N bending utilisation.
 Optional span uses length, system factor k, required tensile and compression areas and service
 steel stress. Apply any additional partition or long-span restrictions separately.
 

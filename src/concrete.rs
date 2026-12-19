@@ -243,6 +243,15 @@ impl Concrete {
         self.section(&load, fc, fs, nr, r)
     }
     fn section(&self, load: &Action, fc: f64, fs: f64, nr: f64, r: &mut Rows) -> Result {
+        if load.n >= nr && load.my + load.mz > 0. {
+            // No residual bending resistance. Keep the finite axial ratio in its own row.
+            return r.add(
+                "axial limit",
+                "EN1992-1-1 6.1",
+                f64::MAX,
+                &[("n", load.n), ("nr", nr)],
+            );
+        }
         if load.n.abs() == nr && load.my + load.mz > 0. {
             return r.add(
                 "strain compatibility",
