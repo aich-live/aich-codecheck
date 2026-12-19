@@ -140,6 +140,23 @@ fn physical_height_and_reverse_moment() {
         v["member"]["column"] =
             json!({"lengths":[6000,4000],"rm":1,"dz":250,"creep":2,"height":height});
         let out = run(&v);
+        let mut section = v.clone();
+        section["member"]["column"] = Value::Null;
+        let my = 60e6 + value(&out, "curvature y", "second");
+        let mz = value(&out, "curvature z", "second");
+        section["actions"] = json!([{"n":900000,"my":my + 9e5 * ei,"mz":mz}]);
+        let trial_y = run(&section).utilisation;
+        section["actions"] = json!([{"n":900000,"my":my,"mz":mz + 18e6}]);
+        let trial_z = run(&section).utilisation;
+        assert!((out.utilisation - trial_y.max(trial_z)).abs() < 1e-12);
+        let selected = if trial_y >= trial_z { ei } else { 0. };
+        assert!((value(&out, "curvature y", "ei") - selected).abs() < 1e-10);
+
+        // Keep the direct height check with a short orthogonal length and its minimum supplied.
+        let mut direct = v.clone();
+        direct["actions"][0]["mz"] = json!(18e6);
+        direct["member"]["column"]["lengths"][1] = json!(100);
+        let out = run(&direct);
         let y = |key| value(&out, "curvature y", key);
         assert!((y("ei") - ei).abs() < 1e-10);
         assert!((y("total") - y("second") - 60e6 - 9e5 * ei).abs() < 1e-6);
