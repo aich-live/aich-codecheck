@@ -26,7 +26,7 @@ Add a strip's optional span object for §7.4.2 Eq. 7.16, e.g.
 Supply the relevant span, system factor, required tension and compression areas and service
 steel stress. Optional positive annex fields `max_stress_factor` and `max_span_k` bound
 310/σs and the final l/d divided by K respectively. The EN default leaves both uncapped.
-Span rows report the stress factor used and `caps_applied` (0 for neither specified, 1 otherwise).
+Span rows report the stress factor used and `caps_applied` (1 only when a cap reduces the limit).
 Check partition and long-span adjustments separately. Span rows follow x then y.
 
 For punching supply column dimensions [x,y], punching force and explicit beta ≥ 1. Supply both
@@ -66,11 +66,21 @@ and shear at d. §6.4.4 deducts enclosed soil reaction and maximises utilisation
 once if 2d fits. Zero clearance gives a punching not applicable row. A column exceeding
 the base is invalid.
 
-Pad beta is optional. For each perimeter the calculation adds the absolute contributions
+Pad beta is optional. The column face row names its derivation in `clause`. For an internal
+column with a closed 2d perimeter and at most one eccentricity, §6.4.3(3) uses
+1 + k |M| u1 / (VEd W1), with gross force and geometry at 2d. See the
+[Concrete Centre spreadsheet guide, p. 51][beta]. Face stress still uses u0.
+For biaxial transfer or a truncated 2d perimeter the conservative fallback uses u0/W0.
+
+[beta]: https://www.concretecentre.com/TCC/media/TCCMediaLibrary/Events/Online%20course/CCIP_EC2_Bridges.pdf#page=65
+
+For each footing perimeter away from the face the calculation adds the absolute contributions
 k |M| u / (Vnet W) from both base moments to 1 (Eqs. 6.51 and 6.39). This conservative
 biaxial superposition uses linear interpolation of Table 6.1 and the perimeter's first
 absolute moment about each axis. The face takes no soil relief. An explicit constant beta
-must cover the derived factor at each checked perimeter.
+must cover the derived factor at the face, at 2d when present and at the critical
+locations for both constant and moment-dependent factors. The reported critical row
+uses the supplied constant when present.
 
 ## Published checkpoints
 

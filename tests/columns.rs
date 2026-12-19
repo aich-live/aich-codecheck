@@ -126,3 +126,21 @@ fn axial_limit() {
         }
     }
 }
+
+#[test]
+fn uniaxial_section_at_high_compression() {
+    let mut section = house();
+    section["column"] = Value::Null;
+    for (my, mz) in [(10e6, 0.), (0., -10e6)] {
+        let out = check(&section, 700000., my, mz);
+        let row = out["checks"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|r| r["name"] == "strain compatibility")
+            .unwrap();
+        // Midpoint fibre reference in tools/independent/sections.py.
+        assert!((row["utilisation"].as_f64().unwrap() - 1.125046).abs() < 0.001);
+        assert_eq!(out["pass"], false);
+    }
+}

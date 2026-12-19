@@ -142,7 +142,8 @@ impl Concrete {
         };
         let factor = (310. / s.stress).min(g.max_stress_factor.unwrap_or(f64::INFINITY));
         let limit = s.k * (base_limit * factor).min(g.max_span_k.unwrap_or(f64::INFINITY));
-        let capped = g.max_span_k.is_some() || g.max_stress_factor.is_some();
+        let capped =
+            factor < 310. / s.stress || g.max_span_k.is_some_and(|cap| cap < base_limit * factor);
         r.add(
             "span depth",
             "EN1992-1-1 (7.16)",

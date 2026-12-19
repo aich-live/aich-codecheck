@@ -26,3 +26,4 @@ npm --prefix wasm run build
 npm --prefix wasm test
 python tools/validation/grid.py
 python tools/validation/worked.py
+python tools/independent/sections.py

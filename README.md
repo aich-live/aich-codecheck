@@ -143,7 +143,10 @@ Beam bending permits unequal bar areas and positions. Positive mz compresses the
 width face. Use both symmetries for columns and pure axial loading. Supply d for the active
 tension face and use separate inputs where reverse loading changes that depth. Beam minimum
 steel and shear use the depth face opposite compression. Check transverse detailing independently.
-The solver clips the compression block, subtracts concrete at embedded bars and balances axial force
+For uniaxial bending under axial compression without column inputs, the solver integrates the
+parabola–rectangle diagram, including the 2‰ strain pivot in full compression. It integrates
+constant-stress layers by polygon clipping and subtracts the local concrete stress at each bar.
+Other bending cases retain the rectangular block. The solver balances axial force
 and moment direction by nested bisection. At a discrete bar crossing the limiting moments can
 straddle the requested direction. Version 0.1.1 uses the smaller of their magnitudes. The
 reported moments and depth describe that limiting state, so its direction can differ slightly

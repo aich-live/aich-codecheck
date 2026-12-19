@@ -178,3 +178,25 @@ T9 uses the edition adjustment described in [adjudication](adjudication.md).
 [tc]: https://www.structuralbasics.com/collar-beam-design/
 [tr]: https://www.structuralbasics.com/timber-truss-roof/
 [td]: https://structville.com/2020/04/structural-design-of-timber-beams.html
+
+## Section resistance and punching at the face
+
+[Independent checks](../tools/independent/sections.py) use the public CLI for actual
+values. The reference integrates 120 × 120 midpoint fibres at fixed axial force and
+integrates the first absolute moment along a rounded perimeter by arc quadrature.
+Allow 0.1% for fibre discretisation and 1e-9 absolute error in the face multiplier.
+
+Two checks use Walraven and Gmainer in [JRC, Design of Concrete Buildings, Worked
+Examples][jrc], printed pages 71–72 and 82–83.
+
+- Column B2, p. 82, has a 500 mm square C30 section, 4384 kN compression and
+  214.82 kNm design moment. Check that the selected eight H20 bars resist the
+  demand in the design plane. Model two layers at 46 mm, grouping pairs at the
+  same depth for uniaxial bending. The chart gives a reinforcement selection,
+  so compare the calculated resistance separately against fibres.
+- Flat slab B2, pp. 71–72, gives 2.47 MPa at the face against 3.6 MPa for a
+  500 mm square column, d = 164 mm, C25, 705 kN and supplied β = 1.15. Reuse the
+  face data in a pad to isolate this common calculation. The example supplies β.
+  The separate eccentric pad checks its derivation without soil relief at the face.
+
+[jrc]: https://publications.jrc.ec.europa.eu/repository/bitstream/JRC89037/reqno_jrc89037_eurocode%202%20design%20of%20concrete%20buildings.%20worked%20examples..pdf

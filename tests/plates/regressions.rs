@@ -123,3 +123,41 @@ fn missing_stability_needs_axial_only_load() {
     let e = aich_codecheck::json(&v.to_string()).unwrap_err();
     assert!(e.contains("stability combination"));
 }
+
+#[test]
+fn face_transfer_scope() {
+    for (h, mx, method) in [
+        (250, 0., "u1/W1"),
+        (370, 0., "u1/W1"),
+        (371, 0., "u0/W0"),
+        (350, 5e6, "u0/W0"),
+    ] {
+        let mut v = house(h);
+        let a = &mut v["actions"][0]["pad"];
+        a["my"] = json!(20e6);
+        a["mx"] = json!(mx);
+        a.as_object_mut().unwrap().remove("beta");
+        a["stability"] = a.clone();
+        let r = run(&v);
+        let face = row(&r, "column face");
+        assert!(face.clause.contains(method));
+        if h == 250 {
+            near(face.values["beta"], 1.086, 0.001);
+            v["actions"][0]["pad"]["beta"] = json!(1.15);
+            near(row(&run(&v), "column face").values["beta"], 1.15, 1e-12);
+        } else if method == "u0/W0" {
+            near(face.values["beta"], 1. + (20e6 + mx) / 75e6, 1e-10);
+        }
+    }
+}
+
+#[test]
+fn inactive_span_caps() {
+    let mut v = slab();
+    v["member"]["x"]["span"] =
+        json!({"length":4000,"k":2,"required":500,"compression":0,"stress":155});
+    for (factor, active) in [(3., 0.), (2., 0.), (1.5, 1.)] {
+        v["annex"] = json!({"max_stress_factor":factor,"max_span_k":200});
+        assert_eq!(row(&run(&v), "span depth").values["caps_applied"], active);
+    }
+}

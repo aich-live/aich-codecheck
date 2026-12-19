@@ -31,27 +31,46 @@ impl Punch {
         let f = design.mat.fck;
         let fc = design.g.alpha_cc * f / design.g.gamma_c;
         let vmax = design.g.vrd_max_factor * 0.6 * (1. - f / 250.) * fc;
-        let beta = self.factor(0., u0, self.force)?;
+        let basic = 2. * self.d;
+        let (q, clearance) = soil.unwrap_or((0., basic));
+        let (beta, clause) = self.face(u0, soil.is_some(), clearance)?;
         let ved = beta * self.force / (u0 * self.d);
         r.add(
             "column face",
-            "EN1992-1-1 6.4.5 (6.53)",
+            clause,
             ved / vmax,
             &[("u0", u0), ("ved", ved), ("vrd_max", vmax), ("beta", beta)],
         )?;
         let (vrd, _) = design.shear(self.d, rho);
-        let basic = 2. * self.d;
-        let (q, clearance) = soil.unwrap_or((0., basic));
         if clearance >= basic {
-            self.control(basic, q, vrd, r)?;
+            self.control(basic, q, vrd, Some(r))?;
         }
         if soil.is_some() {
-            let a = self.critical(q, basic.min(clearance));
+            let limit = basic.min(clearance);
+            let a = self.critical(q, limit, self.beta.is_none());
+            if self.beta.is_some() && self.moments != [0., 0.] {
+                // Also validate the supplied multiplier at peak derived demand.
+                let peak = self.critical(q, limit, true);
+                self.control(peak, q, vrd, None)?;
+            }
             if a < basic {
-                self.control(a, q, vrd, r)?;
+                self.control(a, q, vrd, Some(r))?;
             }
         }
         Ok(())
+    }
+
+    fn face(&self, u0: f64, pad: bool, clearance: f64) -> Result<(f64, &'static str)> {
+        let a = 2. * self.d;
+        let (offset, clause) = if !pad {
+            (0., "EN1992-1-1 6.4.5 (6.53)")
+        } else if clearance >= a && self.moments.contains(&0.) {
+            (a, "EN1992-1-1 6.4.5 / 6.4.3(3) beta u1/W1")
+        } else {
+            (0., "EN1992-1-1 6.4.5 conservative beta u0/W0")
+        };
+        let beta = self.factor(offset, u0 + 2. * PI * offset, self.force)?;
+        Ok((beta, clause))
     }
 
     // Eq. 6.39 integrated over the rounded rectangle. Sum absolute
@@ -88,7 +107,7 @@ impl Punch {
     }
 
     // Differentiate a*(N-q*A)/u plus the moment terms for derived beta.
-    fn critical(&self, q: f64, mut hi: f64) -> f64 {
+    fn critical(&self, q: f64, mut hi: f64, derived: bool) -> f64 {
         let [x, y] = self.column;
         let u0 = 2. * (x + y);
         let mut lo = 0.;
@@ -97,7 +116,7 @@ impl Punch {
             let u = u0 + 2. * PI * a;
             let area = x * y + a * (u0 + PI * a);
             let mut slope = u0 * (self.force - q * area) / (u * u) - q * a;
-            if self.beta.is_none() {
+            if derived {
                 slope += self.transfer(a).1;
             }
             if slope > 0. {
@@ -109,7 +128,7 @@ impl Punch {
         hi
     }
 
-    fn control(&self, a: f64, q: f64, vrd: f64, r: &mut Rows) -> Result {
+    fn control(&self, a: f64, q: f64, vrd: f64, r: Option<&mut Rows>) -> Result {
         let [x, y] = self.column;
         let u = if self.edge {
             y + 2. * x + PI * a
@@ -119,6 +138,9 @@ impl Punch {
         let area = x * y + a * (2. * (x + y) + PI * a);
         let net = self.force - q * area;
         let beta = self.factor(a, u, net)?;
+        let Some(r) = r else {
+            return Ok(());
+        };
         let ved = beta * net / (u * self.d);
         let capacity = vrd * (2. * self.d / a);
         r.add(
