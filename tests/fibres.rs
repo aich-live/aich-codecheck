@@ -5,6 +5,7 @@ use libm::{cos, hypot, sin, sqrt};
 
 fn fibres(c: &Concrete, s: f64, t: f64, depth: f64) -> [f64; 3] {
     let edge = 0.8 * depth;
+    let stress = 0.9 * c.fck / 1.5;
     let full = ((edge - t * c.h) / s).clamp(0., c.b);
     let end = (edge / s).min(c.b);
     let mut sum = [0.; 3];
@@ -13,7 +14,7 @@ fn fibres(c: &Concrete, s: f64, t: f64, depth: f64) -> [f64; 3] {
         for offset in [-half / sqrt(3.), half / sqrt(3.)] {
             let x = lo + half + offset;
             let height = ((edge - s * x) / t).clamp(0., c.h);
-            let force = half * height * c.fck / 1.5;
+            let force = half * height * stress;
             sum[0] += force;
             sum[1] += force * (c.h - height) / 2.;
             sum[2] += force * (c.b / 2. - x);
@@ -29,7 +30,7 @@ fn fibres(c: &Concrete, s: f64, t: f64, depth: f64) -> [f64; 3] {
     for &[x, y, area] in &c.bars {
         let distance = (c.b / 2. - x) * s + (c.h / 2. - y) * t;
         let steel = ((depth - distance) * gradient).clamp(-yield_stress, yield_stress);
-        let removed = if distance <= edge { c.fck / 1.5 } else { 0. };
+        let removed = if distance <= edge { stress } else { 0. };
         let force = area * (steel - removed);
         sum[0] += force;
         sum[1] += force * y;

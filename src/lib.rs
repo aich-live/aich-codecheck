@@ -4,6 +4,7 @@
 use serde::{Deserialize, Serialize};
 mod block;
 mod classification;
+mod column;
 pub mod concrete;
 pub mod plate;
 mod profile;

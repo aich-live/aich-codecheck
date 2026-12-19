@@ -1,7 +1,10 @@
+KB consulted: no relevant column example found.
+
 # High axial load in conc_col_high_n
 
-CONFIRMED at 8e0c74a. At 2,400 kN the two strain compatibility utilisations were
-0.85850 (CLI) and 1.12639 (reference). The demand models differed.
+CONFIRMED on e669fd4. Both planes received the minimum in each trial. This gave
+1.479 at 2400 kN and 1.130 for the house at 400 kN. The corrected ratios are
+1.285 and 1.024 respectively.
 
 ## Nominal curvature
 
@@ -14,43 +17,65 @@ For effective depths 350 and 250, calculate
     M2 = N × (4000²/10) × Kr Kφ × (fyd/200000)/(0.45 d)
 
 to get 26.096 and 33.983 kNm. The isolated member imperfection is 4000/400 = 10 mm,
-adding 24 kNm per axis. Apply the 20 mm section minimum to the design eccentricity
-(EN 1992-1-1 §§5.2, 5.8.8, 6.1 and the
-[Concrete Centre guide](https://www.concretecentre.com/TCC/media/TCCMediaLibrary/Events/Online%20course/CCIP_EC2_Bridges.pdf#page=48)).
+adding 24 kNm on the selected axis. Try each direction separately and retain
+the larger strain utilisation (§5.8.9(2)). Only the selected axis receives the minimum.
+The orthogonal plane uses M02 = |M| and retains its own M2. The library takes rm as the signed ratio M01/M02.
 
-    My = max(48, 15 + 24 + 26.096) = 65.096 kNm
-    Mz = max(48,  0 + 24 + 33.983) = 57.983 kNm
+    M02 = max(|M| + N ei, N max(h/30, 20 mm))
+    M01 = rm M02
+    M0e = max(0.6 M02 + 0.4 M01, 0.4 M02)
+    MEd = max(M0e + M2, M02, M01 + 0.5 M2)
 
-The old reference omitted ei, raised both first-order moments to 48 kNm and then added
-M2 using π² instead of the adopted c = 10. This gives 74.44 and 82.43 kNm and changes
-the direction of bending. The minimum is a floor on the final section demand.
+The [Concrete Centre braced-column guide][guide] gives the envelope.
+The Concrete Centre, [Concise Eurocode 2][concise], CCIP-005, p. 35, places
+minimum eccentricity after the imperfection in M02 and before adding M2.
+The floor above applies to the selected plane only.
 
-## Check equilibrium by hand
+[concise]: https://www.concretecentre.com/Resources/Publications/Concise-Eurocode-2.aspx
+[guide]: https://www.concretecentre.com/TCC/media/TCCMediaLibrary/Events/Online%20course/CCIP_EC2_Bridges.pdf#page=49
 
-Pure compression limits uniform strain to εc2 = 0.002, so steel reaches 400 MPa.
-The axial limit is 20 × (120000 − 1963.48) + 400 × 1963.48 = 3146.12 kN.
-For projected depth H and neutral depth x > H the strain profile pivots through
-εc2 at depth (1 − 2/3.5)H. The extreme strain tends to 0.002 as x tends to infinity.
-At x ≤ H the extreme strain is εcu2 = 0.0035. Both solvers implement this distinction.
+## Equilibrium
 
-Check the equilibrium point with compression direction (u,v) = (0.869740,0.493511)
-and x = 394.337 mm. H = 300u + 400v = 458.326 mm, so the section still has a tension
-corner. Remove a triangle from the opposite corner of the full rectangular block.
-Its legs are w/u and w/v with w = H − 0.8x = 142.856 mm. The removed area is
-23772.92 mm² with centroid (−150 + w/(3u), −200 + w/(3v)).
-Thus concrete supplies 1924.542 kN, 49.215 kNm about y and 45.287 kNm about z.
+At rm = 1, the first-order pairs in kNm are (48, 0) and (15, 48).
+Adding curvature gives (74.096, 33.983) and (41.096, 81.983). The second governs.
+An inclined partial block uses 18 MPa including concrete displaced by bars.
+Independent rectangular fibres give 1.285 and parabola–rectangle fibres give 1.063.
+Uniform compression permits 20 MPa and steel at 400 MPa, giving 3146.12 kN.
 
-For each bar take distance s = H/2 − uy − vz and stress 700(1 − s/x) MPa clipped
-to ±434.783. Subtract 20 MPa where s ≤ 0.8x before multiplying by the bar area.
-For (y,z) = (−100,−150), (−100,150), (100,−150), (100,150) the net forces
-are 3.637, 122.827, 145.390 and 203.604 kN. Summing forces and moments gives
-2400.000 kN, 75.825 kNm and 67.540 kNm. Both demand/capacity ratios equal 0.8585
-within rounding. This confirms the CLI result for the stated model.
+## House columns
 
-## Status: open
+C24, 200 × 200 mm, four H12 bars at ±65 mm in each coordinate, fyk 500 MPa,
+both effective depths 165 mm and lengths 2700 mm, creep 1, rm 1, My 5 kNm,
+Mz zero, default annex. Run the house_column test with output enabled.
 
-This confirms the section solver, not the demand. The check uses the library's own demand,
-with the §6.1(4) floor on the total design moment. The Concrete Centre presentation applies
-the floor to the first-order moment before the second-order moment is added; with that
-placement the reference gives 1.121 and the case fails. The placement stays an open
-difference (D10) until a source settles it.
+| N (kN) | e669fd4 | Corrected | Audit parabola–rectangle |
+|---:|---:|---:|---:|
+| 300 | 0.914 | 0.844 | 0.806 |
+| 400 | 1.130 | 1.024 | 0.972 |
+| 500 | 1.460 | 1.259 | 1.165 |
+| 600 | 2.099 | 1.716 | 1.474 |
+| 700 | 5.183 | 3.903 | 2.218 |
+| 800 | No equilibrium | 11.563 | 10.651 |
+| 900 | 1.106 | Axial limit | Above squash |
+
+At 400 kN the governing first-order pair is (5, 8) kNm. Both planes add 7.436 kNm.
+The two stress laws give different pass decisions here. The rectangular block governs
+the library result.
+
+## Full compression and reporting
+
+The stress step from 0.9 fcd to fcd at full coverage leaves a gap in axial force.
+Interpolating at one depth holds moment resistance constant for symmetric sections
+while curvature demand falls. In the house sweep this lowered utilisation from
+7.83 at 730 kN to 7.27 at 780 kN. Instead the interaction diagram uses a secant
+from the last partial block (depth 1.25 projected spans) to a full block at twice
+the projected span. Interpolate force, moments and reported depth together. This
+is a numerical approximation for the transition. The endpoint is a modelling choice.
+At 800 kN it gives a ratio 8.6% above the independent fibre result.
+The full branch uses unreduced stress and approaches the axial row's squash load.
+
+Keep N fixed to report the fraction of available bending resistance used at that
+load. Scaling N and M together would answer a different load-path question.
+At or above 813.72 kN for this column, bending resistance is zero. The governing
+`axial limit` row represents unbounded utilisation with the maximum finite float.
+The separate axial row still reports N/nr (1.106 at 900 kN).

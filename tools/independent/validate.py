@@ -18,6 +18,7 @@ if str(THIS_DIR) not in sys.path:
     sys.path.insert(0, str(THIS_DIR))
 
 from cli_runner import find_binary, run_cli
+from parabola import compare_columns
 from ref_concrete import check_concrete
 from ref_steel import check_steel
 from ref_timber import check_timber
@@ -832,6 +833,23 @@ def build_error_cases() -> List[Dict[str, Any]]:
     ]
 
 
+def check_floor(payload, station, name, rows, reference):
+    """Compare M02 with the original reference before end-moment redistribution."""
+    action = payload["actions"][station]
+    values = rows[station, name]["values"]
+    applied = [rows[station, "curvature " + axis]["values"]["ei"] for axis in "yz"]
+    assert sum(e > 0 for e in applied) == 1
+    first = reference["total"] - reference["second"]
+    if values["ei"]:
+        assert math.isclose(values["ei"], reference["ei"])
+    else:
+        # The orthogonal first-order moment is an input, independent of the reference floor.
+        first = abs(action.get("m" + name[-1], 0.))
+    assert math.isclose(values["m02"], first)
+    if payload["member"]["column"]["rm"] == 1:
+        assert math.isclose(values["total"], first + reference["second"])
+
+
 def compare_case(
     case: Dict[str, Any],
     binary: Path,
@@ -906,10 +924,13 @@ def compare_case(
                 vd = abs(cv - rv_f) / max(abs(cv), abs(rv_f), 1.0)
                 val_diffs[vk] = (cv, rv_f, vd)
 
+        if cid.startswith("conc_col_") and name.startswith("curvature "):
+            check_floor(payload, st, name, cli_map, r_chk["values"])
         for field in ("ei", "total", "second", "lambda_y", "lambda_z", "mcr"):
+            if cid.startswith("conc_col_") and field in ("ei", "total"):
+                continue  # checked against the selected plane in check_floor
             if field in r_chk.get("values", {}) and (field not in val_diffs or val_diffs[field][2] > tol_rel):
-                floor = field == "total" and cid.startswith("conc_col_")  # §6.1(4) placement differs
-                if not floor and cid.startswith(("steel_height_", "steel_shell_", "conc_col_")):
+                if cid.startswith(("steel_height_", "steel_shell_", "conc_col_")):
                     raise AssertionError((cid, st, name, field, val_diffs.get(field)))
 
         comp_rec = {
@@ -986,6 +1007,8 @@ def main() -> int:
             all_disagreements.append(d)
             if "clause" in d:
                 clause_stats[d["clause"]]["disagreements"] += 1
+
+    compare_columns(all_cases)
 
     # Run error cases
     error_results = []

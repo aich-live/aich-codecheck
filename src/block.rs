@@ -50,33 +50,62 @@ impl Concrete {
         }
         f
     }
-    fn directions(&self, a: &Action) -> [f64; 2] {
+    fn directions(&self, a: &Action) -> ([f64; 2], bool) {
         use std::f64::consts::FRAC_PI_2;
         let symmetric = self
             .bars
             .iter()
             .all(|&[x, y, s]| self.bars.contains(&[-x, y, s]) && self.bars.contains(&[x, -y, s]));
         if symmetric {
-            return [0., FRAC_PI_2];
+            return ([0., FRAC_PI_2], true);
         }
         let direction = libm::atan2(a.mz, a.my);
-        [direction - FRAC_PI_2, direction + FRAC_PI_2]
+        ([direction - FRAC_PI_2, direction + FRAC_PI_2], false)
     }
-    fn balance(&self, angle: f64, n: f64, fc: f64, fs: f64) -> State {
+    fn balance(&self, angle: f64, n: f64, fc: f64, fs: f64, principal: bool) -> State {
+        let width = sin(angle).abs() * self.b + cos(angle).abs() * self.h;
+        let inclined = !principal && sin(angle).abs().min(cos(angle).abs()) > 1e-12;
+        // §3.1.7(3) applies to the tapering partial block only. At first
+        // full coverage the stress step leaves a gap in axial resultants.
+        let boundary = width / 0.8;
+        if inclined {
+            // Join the last partial state to a full state at half the
+            // projected span/depth ratio of the neutral-axis crossing.
+            // A vertical stress jump at fixed depth gives a spurious
+            // constant moment plateau for symmetric reinforcement.
+            let partial = self.forces(angle, boundary * (1. - 1e-12), 0.9 * fc, fs);
+            let full = self.forces(angle, 2. * width, fc, fs);
+            if partial[0] <= n && n < full[0] {
+                let t = (n - partial[0]) / (full[0] - partial[0]);
+                let f = std::array::from_fn(|i| partial[i] + t * (full[i] - partial[i]));
+                return State {
+                    angle,
+                    depth: boundary + t * (2. * width - boundary),
+                    f,
+                };
+            }
+        }
         let mut bounds = [0., 1.0e6_f64 * self.h.max(self.b)];
         let mut depth = 0.;
         let mut f = [0.; 3];
         for _ in 0..80 {
             depth = (bounds[0] + bounds[1]) / 2.;
-            f = self.forces(angle, depth, fc, fs);
+            let stress = if inclined && depth < boundary {
+                0.9 * fc
+            } else {
+                fc
+            };
+            f = self.forces(angle, depth, stress, fs);
             bounds[usize::from(f[0] > n)] = depth;
         }
         State { angle, depth, f }
     }
 
     fn limiting_state(&self, a: &Action, fc: f64, fs: f64) -> (State, bool) {
-        let mut range = self.directions(a);
-        let solve = |angle| self.balance(angle, a.n, fc, fs);
+        let (mut range, symmetric) = self.directions(a);
+        // Keep the face-parallel law throughout principal-axis refinement.
+        let principal = symmetric && (a.my == 0. || a.mz == 0.);
+        let solve = |angle: f64| self.balance(angle, a.n, fc, fs, principal);
         let mut last = 0;
         for _ in 0..48 {
             let angle = (range[0] + range[1]) / 2.;
