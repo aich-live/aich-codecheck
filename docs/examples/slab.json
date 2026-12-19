@@ -1,0 +1,13 @@
+{
+  "member": {
+    "code": "slab",
+    "section": {"h": 250, "fck": 30, "fyk": 500},
+    "x": {"d": 209, "bottom": 600, "top": 1149},
+    "y": {"d": 217, "bottom": 600, "top": 1340},
+    "column": [450, 230],
+    "edge": true
+  },
+  "actions": [
+    {"slab": {"mx": 0, "my": 0, "vx": 0, "vy": 0, "punching": 400000, "beta": 1.4}}
+  ]
+}

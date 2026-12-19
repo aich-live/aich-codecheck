@@ -1,0 +1,15 @@
+{
+  "member": {
+    "code": "pad",
+    "section": {"h": 600, "fck": 30, "fyk": 500},
+    "size": [2500, 2500],
+    "column": [250, 250],
+    "x": {"d": 534, "bottom": 893},
+    "y": {"d": 534, "bottom": 893},
+    "friction": 0.4,
+    "allowable": 0.225
+  },
+  "actions": [
+    {"pad": {"n": 1717500, "mx": 0, "my": 0, "hx": 0, "hy": 0, "z": 0, "beta": 1}}
+  ]
+}
