@@ -24,12 +24,19 @@ Resistance monotonicity alone cannot guarantee detailing compliance.
 Add a strip's optional span object for §7.4.2 Eq. 7.16, e.g.
 `{"length":4500,"k":1,"required":750,"compression":0,"stress":310}`.
 Supply the relevant span, system factor, required tension and compression areas and service
-steel stress. Check partition and long-span adjustments separately. Span rows follow x then y.
+steel stress. Optional positive annex fields `max_stress_factor` and `max_span_k` bound
+310/σs and the final l/d divided by K respectively. The EN default leaves both uncapped.
+Span rows report the stress factor used and `caps_applied` (0 for neither specified, 1 otherwise).
+Check partition and long-span adjustments separately. Span rows follow x then y.
 
 For punching supply column dimensions [x,y], punching force and explicit beta ≥ 1. Supply both
 top areas as effective support-band averages. The same force is used at the face and 2d.
-Use an interior column or set edge true for a flush edge perpendicular to x. The basic row's
-u is u1. The face limit uses 0.5 ν fcd. Confirm the applicable edition and national parameters.
+Use `position` of `interior` (default) or `edge` for a flush edge perpendicular to x.
+The edge boolean still selects the flush case. Position `corner` is explicitly refused.
+The basic row's u is u1. Slabs and pads use 0.4 ν fcd at the face by default.
+[Eurocode Applied](https://eurocodeapplied.com/design/en1992/punching-shear-rectangular-internal-column)
+dates the change from 0.5 to 0.4 to the 2010 corrigendum (AC2) to EN 1992-1-1:2004.
+Use `"annex":{"vrd_max_factor":0.5}` only where the applicable annex or edition permits it.
 Corner columns, openings, edge truncation elsewhere, punching reinforcement design, anchorage,
 secondary steel, spacing, cracking and explicit deflection calculations are outside scope.
 
@@ -42,7 +49,10 @@ factors in supplied actions. The model treats the entire vertical resultant as c
 
 The full-contact linear pressure check reports extreme corners. Bearing compares both peak
 and effective pressure against allowable, using reduced dimensions B − 2|ex| and L − 2|ey|.
-Sliding uses resultant horizontal demand divided by friction times n. Overturning reports
+Supply an independent favourable-G combination inside each pad action, for example
+`"stability":{"n":300000,"mx":0,"my":0,"hx":15000,"hy":0,"z":450}`.
+Omitting it suppresses both stability ratios. A partial combination is invalid.
+Sliding uses its resultant horizontal demand divided by friction times its n. Overturning reports
 the larger moment ratio about the two toes. These are equilibrium and bearing screens.
 Supply design friction and allowable pressure appropriate to the combination. Separate
 service and ultimate requests where necessary. Soil capacity, settlement, passive resistance
@@ -50,9 +60,16 @@ and partial-contact redistribution require separate assessment. Loss of contact 
 station and suppresses structural checks. A resultant outside the base also suppresses bearing.
 
 For each axis the most heavily loaded strip uses integrated linear pressure for face moment
-and shear at d. Both overhangs must accommodate the closed 2d perimeter. §6.4.4 deducts enclosed
-soil reaction and maximises utilisation over offsets a up to 2d with the 2d/a enhancement.
-Supply a beta bounding eccentric transfer at all perimeters. The face check takes no relief.
+and shear at d. §6.4.4 deducts enclosed soil reaction and maximises utilisation with the
+2d/a enhancement up to the smaller of 2d and the shortest overhang. The basic row appears
+once if 2d fits. Zero clearance gives a punching not applicable row. A column exceeding
+the base is invalid.
+
+Pad beta is optional. For each perimeter the calculation adds the absolute contributions
+k |M| u / (Vnet W) from both base moments to 1 (Eqs. 6.51 and 6.39). This conservative
+biaxial superposition uses linear interpolation of Table 6.1 and the perimeter's first
+absolute moment about each axis. The face takes no soil relief. An explicit constant beta
+must cover the derived factor at each checked perimeter.
 
 ## Published checkpoints
 
@@ -60,11 +77,12 @@ Supply a beta bounding eccentric transfer at all perimeters. The face check take
 
 - [Flat slab, B1](https://structville.com/2018/06/design-example-of-punching-shear-in-slabs-eurocode-2.html)
   uses the published 209 and 217 mm depths. The example input isolates punching with zero
-  strip actions and illustrative bottom steel.
+  strip actions and illustrative bottom steel. The test sets the historical 0.5 factor.
 - [Square pad](https://structville.com/2020/12/design-of-pad-foundation.html) reproduces
   ultimate pressure, flexure demand, beam shear and 2d punching. The example's service allowable
   is lower than the ultimate pressure. The resulting bearing failure illustrates the difference
-  in load basis. The shear calculation also enforces the EC2 minimum resistance.
+  in load basis. The published 0.33 MPa is the steel term.
+  The EC2 minimum governs at approximately 0.392 MPa.
 - [Biaxial pad](https://structville.com/design-of-biaxial-eccentrically-loaded-pad-footing)
   checks DA1 combination 1 eccentricity, effective area and pressure only. The test maps
-  moments to physical axes and uses an illustrative strip depth to fit the closed perimeter.
+  moments to physical axes at h = 500 mm with illustrative effective depths of 430 mm.

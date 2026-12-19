@@ -55,6 +55,9 @@ pub struct Annex {
     pub kcr: f64,
     pub cot_max: f64,
     pub crdc: f64,
+    pub vrd_max_factor: f64,
+    pub max_span_k: Option<f64>,
+    pub max_stress_factor: Option<f64>,
 }
 impl Default for Annex {
     fn default() -> Self {
@@ -72,6 +75,9 @@ impl Default for Annex {
             kcr: 0.67,
             cot_max: 2.5,
             crdc: 0.18,
+            vrd_max_factor: 0.4,
+            max_span_k: None,
+            max_stress_factor: None,
         }
     }
 }
@@ -147,6 +153,9 @@ fn validate(g: &Annex) -> Result {
         g.kcr,
         g.cot_max,
         g.crdc,
+        g.vrd_max_factor,
+        g.max_span_k.unwrap_or(1.),
+        g.max_stress_factor.unwrap_or(1.),
     ])
 }
 pub fn check(input: &Input) -> Result<Report> {

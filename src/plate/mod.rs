@@ -4,7 +4,7 @@ use super::*;
 use libm::{cbrt, sqrt};
 mod pad;
 mod punch;
-pub use pad::{Pad, PadLoad};
+pub use pad::{Pad, PadLoad, Stability};
 use punch::Punch;
 
 #[derive(Deserialize)]
@@ -33,6 +33,15 @@ pub struct Slab {
     pub column: Option<[f64; 2]>,
     #[serde(default)]
     pub edge: bool,
+    pub position: Option<Position>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Position {
+    Interior,
+    Edge,
+    Corner,
 }
 
 #[derive(Clone, Copy, Deserialize)]
@@ -53,11 +62,11 @@ struct Design<'a> {
 }
 
 impl Design<'_> {
-    fn shear(&self, d: f64, rho: f64) -> f64 {
+    fn shear(&self, d: f64, rho: f64) -> (f64, f64) {
         let k = (1. + sqrt(200. / d)).min(2.);
         let f = self.mat.fck;
         let v = self.g.crdc / self.g.gamma_c * k * cbrt(100. * rho.min(0.02) * f);
-        v.max(0.035 * k * sqrt(k * f))
+        (v.max(0.035 * k * sqrt(k * f)), v)
     }
 
     fn face(&self, s: &Strip, steel: f64, m: f64, axis: f64, r: &mut Rows) -> Result {
@@ -111,15 +120,21 @@ impl Design<'_> {
             require(twist <= m, "top steel required for hogging")?;
         }
         let ved = v.abs() / (1000. * s.d);
-        let vrd = self.shear(s.d, area / (1000. * s.d));
+        let (vrd, steel) = self.shear(s.d, area / (1000. * s.d));
         r.add(
             "one-way shear",
             "EN1992-1-1 6.2.2 (6.2)",
             ved / vrd,
-            &[("axis", axis), ("ved", ved), ("vrd_c", vrd), ("v", v.abs())],
+            &[
+                ("axis", axis),
+                ("ved", ved),
+                ("vrd_c", vrd),
+                ("vrd_steel", steel),
+                ("v", v.abs()),
+            ],
         )?;
         if let Some(span) = &s.span {
-            concrete::Concrete::span(self.mat.fck, 1000., s.d, span, r)?;
+            concrete::Concrete::span(self.mat.fck, 1000., s.d, span, self.g, r)?;
         }
         Ok(())
     }
@@ -127,6 +142,14 @@ impl Design<'_> {
 
 impl Slab {
     pub(super) fn run(&self, a: &SlabLoad, g: &Annex, r: &mut Rows) -> Result {
+        let edge = match self.position {
+            Some(Position::Corner) => return Err("corner punching not supported".into()),
+            Some(Position::Interior) if self.edge => {
+                return Err("conflicting column position".into())
+            }
+            Some(Position::Edge) => true,
+            _ => self.edge,
+        };
         let design = Design {
             mat: &self.section,
             g,
@@ -149,8 +172,9 @@ impl Slab {
                 column,
                 d: (self.x.d + y.d) / 2.,
                 force: a.punching.ok_or("missing punching force")?,
-                beta: a.beta.ok_or("missing beta")?,
-                edge: self.edge,
+                beta: Some(a.beta.ok_or("missing beta")?),
+                edge,
+                moments: [0., 0.],
             };
             let ax = self.x.top.ok_or("missing x support steel")?;
             let ay = y.top.ok_or("missing y support steel")?;
@@ -158,7 +182,7 @@ impl Slab {
             p.check(&design, rho, None, r)?;
         } else {
             require(
-                !self.edge && a.punching.is_none() && a.beta.is_none(),
+                self.position.is_none() && !self.edge && a.punching.is_none() && a.beta.is_none(),
                 "missing column",
             )?;
         }

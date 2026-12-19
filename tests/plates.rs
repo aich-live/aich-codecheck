@@ -28,7 +28,9 @@ fn near(actual: f64, expected: f64, tolerance: f64) {
 
 #[test]
 fn structville_edge_b1() {
-    let r = run(&slab());
+    let mut v = slab();
+    v["annex"] = json!({"vrd_max_factor":0.5});
+    let r = run(&v);
     let face = &row(&r, "column face").values;
     near(face["u0"], 869., 0.01);
     near(face["ved"], 3.025, 0.002);
@@ -48,6 +50,9 @@ fn structville_square_footing() {
     let shear = &row(&r, "one-way shear").values;
     near(shear["v"], 162400., 100.);
     near(shear["ved"], 0.304, 0.001);
+    // Structville quotes the steel-dependent term. EN 6.2.2 vmin governs.
+    near(shear["vrd_steel"], 0.33, 0.002);
+    near(shear["vrd_c"], 0.392, 0.001);
     let basic = row(&r, "basic punching");
     near(basic.values["u"], 7710., 1.);
     near(basic.values["net"], 422000., 1000.);
@@ -60,17 +65,21 @@ fn structville_square_footing() {
 fn structville_biaxial_da1_combination_one() {
     let mut v = pad();
     v["member"]["size"] = json!([1500, 1500]);
+    v["member"]["section"]["h"] = json!(500);
     for axis in ["x", "y"] {
-        v["member"][axis]["d"] = json!(300);
+        v["member"][axis]["d"] = json!(430);
     }
     let a = &mut v["actions"][0]["pad"];
     a["n"] = json!(1.35 * (650000. + 2.25 * 28300.) + 1.5 * 135000.);
     a["my"] = json!(1.35 * 25e6 + 1.5 * 13e6);
     a["mx"] = json!(1.35 * 21e6 + 1.5 * 11e6);
+    a.as_object_mut().unwrap().remove("beta");
+    a["stability"] = a.clone();
     let r = run(&v);
     let bearing = &row(&r, "bearing").values;
     near(bearing["area"], 2.005e6, 1000.);
     near(bearing["qeff"], 0.5816, 0.0002);
+    near(bearing["ey"], 38., 0.5);
     near(row(&r, "overturning").values["ex"], 46., 0.5);
 }
 
@@ -79,9 +88,10 @@ fn horizontal_actions_and_contact_loss() {
     let mut v = pad();
     let a = &mut v["actions"][0]["pad"];
     a["n"] = json!(1000000);
-    a["hx"] = json!(300000);
-    a["hy"] = json!(400000);
+    a["hx"] = json!(350000);
+    a["hy"] = json!(500000);
     a["z"] = json!(1000);
+    a["stability"] = json!({"n":500000,"hx":150000,"hy":200000,"mx":0,"my":0,"z":1000});
     let r = run(&v);
     near(row(&r, "sliding").utilisation, 1.25, 1e-9);
     near(row(&r, "overturning").utilisation, 0.32, 1e-9);
@@ -151,7 +161,7 @@ fn rejects_missing_actions_and_unmodelled_columns() {
     v["actions"][0]["slab"]["beta"] = Value::Null;
     assert!(aich_codecheck::json(&v.to_string()).is_err());
     let mut v = pad();
-    v["member"]["size"] = json!([1500, 1500]);
+    v["member"]["size"] = json!([200, 1500]);
     assert!(aich_codecheck::json(&v.to_string()).is_err());
     let mut v = slab();
     v["actions"][0]["n"] = json!(100);
@@ -189,3 +199,6 @@ fn interior_column_and_envelope() {
     assert_eq!(r.checks[r.governing].station, 1);
     assert!(!r.pass);
 }
+
+#[path = "plates/regressions.rs"]
+mod regressions;
