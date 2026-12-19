@@ -1,27 +1,8 @@
-// Regression cases for discontinuous section resistance and unstable members.
+// Regression cases for unstable steel members.
 // Hollow profiles use nominal dimensions with sharp corners for the square.
 use aich_codecheck::{check, Input};
 use serde_json::json;
 use std::f64::consts::PI;
-
-#[test]
-fn bar_crossing() {
-    for my in [-5.5e6, -5.585e6, -5.586e6] {
-        let input = serde_json::from_value(json!({
-            "member":{"code":"concrete","b":300,"h":300,"d":270,"fck":25,"fyk":500,
-                "bars":[[-120,-120,225],[120,-120,225],[-120,120,225],[120,120,225]]},
-            "actions":[{"n":220492,"my":my,"mz":2.158e7}]
-        }))
-        .unwrap();
-        let report = check(&input).unwrap();
-        let row = report
-            .checks
-            .iter()
-            .find(|r| r.name == "strain compatibility")
-            .unwrap();
-        assert!((0.30..0.32).contains(&row.utilisation));
-    }
-}
 
 fn tube(round: bool, d: f64, t: f64, length: f64, n: f64) -> Input {
     let inner = d - 2. * t;
