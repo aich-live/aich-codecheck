@@ -1,7 +1,11 @@
 # Compare release results across architectures.
 # Build both adapters against the same lockfile.
 name: CI
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
 permissions:
   contents: read
 jobs:
@@ -41,6 +45,11 @@ jobs:
       - shell: bash
         run: python -m pip install dist/*abi3*.whl
       - run: python -m unittest discover -s python -v
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheel-${{ matrix.os }}
+          path: dist/*abi3*.whl
+          if-no-files-found: error
 
   wasm:
     runs-on: ubuntu-latest
@@ -56,3 +65,26 @@ jobs:
       - run: cargo build --locked --release
       - run: npm --prefix wasm run build
       - run: npm --prefix wasm test
+
+  release-options:
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    outputs:
+      python: ${{ steps.flags.outputs.python }}
+    steps:
+      - id: flags
+        run: echo "python=${{ secrets.PYPI_PUBLISH_ENABLED != '' }}" >> "$GITHUB_OUTPUT"
+
+  pypi:
+    needs: [test, wheels, wasm, release-options]
+    if: needs.release-options.outputs.python == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: wheel-*
+          merge-multiple: true
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@release/v1
