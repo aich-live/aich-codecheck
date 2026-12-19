@@ -62,9 +62,9 @@ impl Concrete {
         let direction = libm::atan2(a.mz, a.my);
         ([direction - FRAC_PI_2, direction + FRAC_PI_2], false)
     }
-    fn balance(&self, angle: f64, n: f64, fc: f64, fs: f64) -> State {
+    fn balance(&self, angle: f64, n: f64, fc: f64, fs: f64, principal: bool) -> State {
         let width = sin(angle).abs() * self.b + cos(angle).abs() * self.h;
-        let inclined = sin(angle).abs().min(cos(angle).abs()) > 1e-12;
+        let inclined = !principal && sin(angle).abs().min(cos(angle).abs()) > 1e-12;
         // §3.1.7(3) applies to the tapering partial block only. At first
         // full coverage the stress step leaves a gap in axial resultants.
         let boundary = width / 0.8;
@@ -103,10 +103,9 @@ impl Concrete {
 
     fn limiting_state(&self, a: &Action, fc: f64, fs: f64) -> (State, bool) {
         let (mut range, symmetric) = self.directions(a);
-        let solve = |angle: f64| self.balance(angle, a.n, fc, fs);
-        if symmetric && (a.my == 0. || a.mz == 0.) {
-            return (solve(range[usize::from(a.my == 0.)]), true);
-        }
+        // Keep the face-parallel law throughout principal-axis refinement.
+        let principal = symmetric && (a.my == 0. || a.mz == 0.);
+        let solve = |angle: f64| self.balance(angle, a.n, fc, fs, principal);
         let mut last = 0;
         for _ in 0..48 {
             let angle = (range[0] + range[1]) / 2.;
