@@ -453,7 +453,7 @@ def check_concrete(payload: Dict[str, Any], annex_override: Dict[str, Any] = Non
                 height = column.get("height", 4000.0)
                 reduction = min(1.0, max(2 / 3, math.sqrt(4000 / height)))
                 ei = l0 * reduction / 400
-                m1 = abs(m0) + n_ed * ei
+                m1 = max(abs(m0) + n_ed * ei, m_min)  # §6.1(4) floor on the first-order moment
                 if lam > lam_lim:
                     beta = 0.35 + fck / 200.0 - lam / 150.0  # Eq. (5.37)
                     k_phi = max(1.0 + beta * creep, 1.0)
@@ -468,10 +468,10 @@ def check_concrete(payload: Dict[str, Any], annex_override: Dict[str, Any] = Non
                     "name": f"curvature {axis_name}",
                     "clause": "EN1992-1-1 (5.13N,5.33)",
                     "utilisation": 0.0,
-                    "values": {"lambda": lam, "limit": lam_lim, "second": m2, "ei": ei, "total": max(m1 + m2, m_min)},
+                    "values": {"lambda": lam, "limit": lam_lim, "second": m2, "ei": ei, "total": m1 + m2},
                 })
                 sgn = -1.0 if m0 < 0.0 else 1.0
-                return sgn * max(m1 + m2, m_min)
+                return sgn * (m1 + m2)
 
             my_design = axis_second_order(l0y, h, d, my_ed, "y")
             mz_design = axis_second_order(l0z, b, dz, mz_ed, "z")
