@@ -169,14 +169,18 @@ def _chi_lt_rolled(lam_lt: float, alpha_lt: float, lam_lt0: float, beta_lt: floa
 def _compute_mcr(comp: Dict[str, Any], iz: float) -> float:
     """Elastic critical moment M_cr (3-factor formula for doubly symmetric sections)."""
     length = float(comp["length"])
-    k = float(comp["k"])
-    kw = float(comp["kw"])
+    k = float(comp.get("k", 1))
+    kw = float(comp.get("kw", 1))
     it = float(comp["it"])
     iw = float(comp["iw"])
     load = comp["load"]
 
     if load == "UniformMoment":
         c1, c2, zg = 1.0, 0.0, 0.0
+    elif isinstance(load, dict) and ("C1" in load or "Stations" in load):
+        diagram = load.get("C1", load.get("Stations"))
+        c1 = diagram["factor"] if "C1" in load else 1
+        c2, zg = diagram["c2"], diagram["zg"]
     elif isinstance(load, dict) and "Distributed" in load:
         c1, c2, zg = 1.132, 0.459, float(load["Distributed"])
     elif isinstance(load, dict) and "Midpoint" in load:
@@ -269,7 +273,29 @@ def check_steel(payload: Dict[str, Any], annex_override: Dict[str, Any] = None) 
             raise ValueError(f"Unknown shape: {shape}")
 
         # Effective properties for Class 4 (EN 1993-1-5 §§4.2-4.4)
-        if sec_class == 4:
+        strength_ratio = 1.0
+        if sec_class == 4 and "Chs" in shape:
+            radius_ratio = (shape["Chs"]["dt"] - 1) / 2
+            q = {"A": 40, "B": 25, "C": 16}[member.get("quality", "C")]
+            imperfection = (radius_ratio / q**2)**0.72
+            limit = math.sqrt(1.55 / (1 + 1.91 * imperfection))
+            slender = math.sqrt(fy * radius_ratio / 76230)
+            if slender >= limit:
+                reduction = 0.4 * (limit / slender)**2
+            else:
+                reduction = 1 - 0.6 * max(0, slender - 0.2) / (limit - 0.2)
+            gamma = max(1.1, gm1)
+            stress = max(0, n / area + my / wy_el + mz / wz_el)
+            results.append({
+                "station": st_idx, "name": "shell", "clause": "EN1993-1-6 8.5, D.1.2",
+                "utilisation": stress * gamma / (fy * reduction),
+            })
+            strength_ratio = min(gm0, gm1) / gamma
+            scale = reduction * strength_ratio
+            a_use = area * scale if n >= 0 else area
+            wy_sec = wy_stab = wy_el * scale
+            wz_sec = wz_stab = wz_el * scale
+        elif sec_class == 4:
             a_use, wy_sec, wz_sec = _class4_effective(shape, plates, area, iy, iz, eps)
             wy_stab = wy_sec
             wz_stab = wz_sec
@@ -404,8 +430,8 @@ def check_steel(payload: Dict[str, Any], annex_override: Dict[str, Any] = None) 
 
         # Member stability checks apply when n > 0 (buckling/interaction) or my > 0 (LTB)
         # Flexural buckling: EN 1993-1-1 §6.3.1
-        lam_y = math.sqrt(a_use * fy / ncr_y)
-        lam_z = math.sqrt(a_use * fy / ncr_z)
+        lam_y = math.sqrt(a_use / strength_ratio * fy / ncr_y)
+        lam_z = math.sqrt(a_use / strength_ratio * fy / ncr_z)
         chi_y = _chi_flexural(lam_y, ay)
         chi_z = _chi_flexural(lam_z, az)
         nb_y = chi_y * a_use * fy / gm1

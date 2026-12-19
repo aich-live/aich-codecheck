@@ -1,57 +1,69 @@
-# Independent Validation Report
+# Independent validation report
 
-## 1. Scope and Independence Compliance
+## 1. Scope and reproduction
 
-This report documents an independent black-box validation of the Eurocode member design library via its compiled release CLI (`cargo build --release`) and JSON interface.
+Run `cargo build --release --locked` followed by `python3 tools/independent/validate.py`.
+The suite compares the release CLI with Python calculations. This update includes review of
+both implementations. The original independent review is recorded below for historical context.
 
-**Red-line compliance statement:** None of `src/`, `python/`, `wasm/`, `tests/`, `tools/validation/`, or `docs/validation.md` were opened, read, searched, diffed, or inspected in git history at any point during this validation. All reference implementations under `tools/independent/` were written solely from `README.md`, `docs/examples/`, the public JSON CLI output, and first-generation Eurocode standards (`EN 1993-1-1:2005`, `EN 1993-1-5:2006`, `EN 1992-1-1:2004`, `EN 1995-1-1:2004`, `EN 338:2016`, `EN 14080:2013`). No files outside `tools/independent/` were modified, and no standards text or tables are reproduced.
+The 160 cases include 18 worked examples, two class 4 tubes, elevated C1 and Stations loads,
+and a physical column height. All 10 invalid inputs were rejected, including missing load
+and inconsistent CHS geometry. There were no unexpected CLI errors.
 
-### Rerunning the Suite
+## 2. Per-clause summary for 0.2.0
 
-```sh
-cargo build --release
-python3 tools/independent/validate.py
-```
+The table counts paired utilisations. Both absolute and relative errors must exceed 0.0001
+to flag a pair. Relative error uses the larger magnitude with a floor of one.
+The 99 differences include 69 flagged pairs and 30 unpaired library checks. Unpaired checks
+count only in the last column. Maxima use paired values only.
 
-The harness executes **155 cases** (**1,729 individual check comparisons** across all 27 emitted clause groups, including **18 published worked examples** and inline/file national annex overrides) plus **9 invalid-input rejection checks** (all 9 rejected with non-zero exit code).
+| Clause | Pairs | Max absolute | Max relative | Differences |
+|---|---:|---:|---:|---:|
+| `EN1992-1-1 (5.13N,5.33)` | 22 | 0.000e+00 | 0.000e+00 | 0 |
+| `EN1992-1-1 (6.2a,b)` | 45 | 4.441e-16 | 4.052e-16 | 0 |
+| `EN1992-1-1 (6.8,6.9)` | 13 | 2.260e-01 | 2.260e-01 | 3 |
+| `EN1992-1-1 (7.16)` | 4 | 1.110e-16 | 1.110e-16 | 0 |
+| `EN1992-1-1 (9.5N)` | 13 | 0.000e+00 | 0.000e+00 | 0 |
+| `EN1992-1-1 3.1.7 / 6.1` | 58 | 6.617e-06 | 6.617e-06 | 0 |
+| `EN1992-1-1 6.1` | 58 | 0.000e+00 | 0.000e+00 | 0 |
+| `EN1992-1-1 9.2.1.1` | 46 | 5.551e-17 | 5.551e-17 | 0 |
+| `EN1992-1-1 9.5.2` | 12 | 0.000e+00 | 0.000e+00 | 0 |
+| `EN1993-1-1 (6.1)` | 0 | 0.000e+00 | 0.000e+00 | 10 |
+| `EN1993-1-1 (6.28)` | 0 | 0.000e+00 | 0.000e+00 | 10 |
+| `EN1993-1-1 (6.61)` | 120 | 3.537e-02 | 3.537e-02 | 18 |
+| `EN1993-1-1 (6.62)` | 120 | 4.161e-02 | 3.986e-02 | 18 |
+| `EN1993-1-1 6.2.10` | 4 | 3.194e-01 | 2.947e-01 | 3 |
+| `EN1993-1-1 6.2.3` | 12 | 0.000e+00 | 0.000e+00 | 0 |
+| `EN1993-1-1 6.2.4` | 125 | 5.551e-17 | 5.551e-17 | 0 |
+| `EN1993-1-1 6.2.5` | 137 | 5.551e-17 | 5.551e-17 | 0 |
+| `EN1993-1-1 6.2.6` | 137 | 2.220e-16 | 2.220e-16 | 0 |
+| `EN1993-1-1 6.2.7` | 10 | 5.551e-17 | 5.551e-17 | 0 |
+| `EN1993-1-1 6.2.8` | 6 | 5.551e-17 | 5.551e-17 | 0 |
+| `EN1993-1-1 6.2.9` | 103 | 3.000e-01 | 3.000e-01 | 19 |
+| `EN1993-1-1 6.2.9.1` | 24 | 7.586e-01 | 7.586e-01 | 1 |
+| `EN1993-1-1 6.3.1` | 120 | 3.331e-16 | 3.331e-16 | 0 |
+| `EN1993-1-1 6.3.2` | 48 | 4.161e-02 | 3.986e-02 | 17 |
+| `EN1993-1-6 8.5, D.1.2` | 2 | 0.000e+00 | 0.000e+00 | 0 |
+| `EN1995-1-1 2.2.3 / 7.2` | 38 | 0.000e+00 | 0.000e+00 | 0 |
+| `EN1995-1-1 2.4.1` | 80 | 0.000e+00 | 0.000e+00 | 0 |
+| `EN1995-1-1 6.1.2` | 19 | 5.551e-17 | 5.551e-17 | 0 |
+| `EN1995-1-1 6.1.4` | 61 | 5.551e-17 | 5.551e-17 | 0 |
+| `EN1995-1-1 6.1.6` | 80 | 1.110e-16 | 1.110e-16 | 0 |
+| `EN1995-1-1 6.1.7` | 80 | 1.110e-16 | 1.110e-16 | 0 |
+| `EN1995-1-1 6.2.3` | 19 | 1.110e-16 | 1.110e-16 | 0 |
+| `EN1995-1-1 6.2.4` | 61 | 1.110e-16 | 1.110e-16 | 0 |
+| `EN1995-1-1 6.3.2` | 74 | 4.441e-16 | 2.220e-16 | 0 |
+| `EN1995-1-1 6.3.3` | 80 | 4.441e-16 | 3.331e-16 | 0 |
+| **Total** | **1831** | | | **99** |
+
+See the [adjudication](../../docs/adjudication.md) for remaining differences.
+All six former column differences are resolved. The [high-load hand check](../../docs/investigation-high-n.md)
+explains the reference correction. All new cases agree within tolerance.
 
 ---
 
-## 2. Per-Clause Comparison Summary
-
-Tolerance for flagging a disagreement: `abs(u_cli - u_ref) > 1e-4` and `rel_diff > 1e-4`.
-
-| Clause | Comparisons | Max Abs Diff | Max Rel Diff | Disagreements | Root Cause(s) |
-|---|---:|---:|---:|---:|---|
-| `EN1992-1-1 (5.13N,5.33)` | 20 | `0.000e+00` | `0.000e+00` | 0 | Informational row (`u = 0`); see D10 for `M_2` & `e_0` |
-| `EN1992-1-1 (6.2a,b)` | 44 | `4.441e-16` | `4.052e-16` | 0 | Exact agreement |
-| `EN1992-1-1 (6.8,6.9)` | 13 | `2.260e-01` | `2.260e-01` | 3 | **D1** (`alpha_cw` omitted; unconservative at high compression) |
-| `EN1992-1-1 (7.16)` | 4 | `1.110e-16` | `1.110e-16` | 0 | Exact agreement |
-| `EN1992-1-1 (9.5N)` | 13 | `0.000e+00` | `0.000e+00` | 0 | Exact agreement |
-| `EN1992-1-1 3.1.7 / 6.1` | 57 | `4.468e-01` | `3.966e-01` | 6 | **D10** (column `e_0` placement & `c = 10` vs `pi^2`; exact on all beam/pivot-C checks) |
-| `EN1992-1-1 6.1` | 57 | `0.000e+00` | `0.000e+00` | 0 | Exact agreement |
-| `EN1992-1-1 9.2.1.1` | 46 | `5.551e-17` | `5.551e-17` | 0 | Exact agreement |
-| `EN1992-1-1 9.5.2` | 11 | `0.000e+00` | `0.000e+00` | 0 | Exact agreement |
-| `EN1993-1-1 6.2.3` | 12 | `5.216e-02` | `5.216e-02` | 2 | **D2** (Class 4 `A_eff` applied to tension) |
-| `EN1993-1-1 6.2.4` | 113 | `5.551e-17` | `5.551e-17` | 0 | Exact agreement |
-| `EN1993-1-1 6.2.5` | 125 | `3.034e-01` | `3.034e-01` | 25 | **D6** (elastic biaxial sum in §6.2.5 row), **D9** (Class 4 `W_eff,z`) |
-| `EN1993-1-1 6.2.6` | 125 | `2.220e-16` | `2.220e-16` | 0 | Exact agreement |
-| `EN1993-1-1 6.2.7` | 10 | `5.551e-17` | `5.551e-17` | 0 | Exact agreement |
-| `EN1993-1-1 6.2.9 / 6.2.10` | 125 | `7.586e-01` | `7.586e-01` | 16 | **D2**, **D5** (high shear `u + rho` & torsion), **D7** (CHS linear interaction), **D9** |
-| `EN1993-1-1 6.3.1` | 108 | `3.331e-16` | `3.331e-16` | 0 | Exact agreement (all 5 buckling curves `a0`–`d`, stocky to slender) |
-| `EN1993-1-1 6.3.2` | 38 | `4.161e-02` | `3.986e-02` | 17 | **D11** (`C1/C2` constants: NCCI SN003a vs ENV Annex F; exact on Input & UniformMoment) |
-| `EN1993-1-1 (6.61)` | 108 | `3.537e-02` | `3.537e-02` | 18 | Downstream of **D9** and **D11** (interaction factors `k_ij` match to `1e-15` in Annex A & B) |
-| `EN1993-1-1 (6.62)` | 108 | `4.161e-02` | `3.986e-02` | 18 | Downstream of **D9** and **D11** (interaction factors `k_ij` match to `1e-15` in Annex A & B) |
-| `EN1995-1-1 2.2.3 / 7.2` | 38 | `0.000e+00` | `0.000e+00` | 0 | Exact agreement |
-| `EN1995-1-1 2.4.1` | 80 | `0.000e+00` | `0.000e+00` | 0 | Exact agreement (all 3 service classes × 5 durations) |
-| `EN1995-1-1 6.1.2 / 6.1.4` | 80 | `6.517e-02` | `6.517e-02` | 16 | **D3** (EN 338:2009 vs 2016 `f_t,0,k` & `f_c,0,k`), **D4** (GL28h `f_t,0,g,k`) |
-| `EN1995-1-1 6.1.6` | 80 | `1.110e-16` | `1.110e-16` | 0 | Exact agreement |
-| `EN1995-1-1 6.1.7` | 80 | `1.139e-01` | `1.139e-01` | 19 | **D8** (biaxial shear linear sum vs Euclidean vector) |
-| `EN1995-1-1 6.2.3 / 6.2.4` | 80 | `6.517e-02` | `5.448e-02` | 16 | Downstream of **D3** and **D4** |
-| `EN1995-1-1 6.3.2` | 74 | `4.077e-03` | `4.047e-03` | 3 | Downstream of **D3** (C30 `f_c,0,k = 23` vs `24` MPa) |
-| `EN1995-1-1 6.3.3` | 80 | `4.077e-03` | `4.077e-03` | 1 | Downstream of **D3** (C30 `k_c,z` in Eq. 6.35) |
-
----
+**Historical baseline only.** Sections 3–6 describe the original run before corrections.
+Their findings, worked values and rejection list refer to that earlier implementation.
 
 ## 3. Detailed Disagreement Analysis
 

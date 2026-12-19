@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Run the release checks in an isolated interpreter environment.
-# Requires the wasm32 target, binding generator and a JS runtime.
+# Requires the wasm32 target, Cargo and a JS runtime.
 set -euo pipefail
 git rev-parse HEAD
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$PWD/target}"
@@ -15,6 +15,13 @@ source .venv/bin/activate
 python -m pip install -q maturin
 maturin develop --locked --release -m python/Cargo.toml
 python -m unittest discover -s python -v
+version=$(awk '/^name = "wasm-bindgen"$/ {getline; print $3; exit}' Cargo.lock | tr -d '"')
+test -n "$version"
+if [[ $(wasm-bindgen --version 2>/dev/null || true) != "wasm-bindgen $version" ]]; then
+    cargo install wasm-bindgen-cli --locked --version "=$version" --bin wasm-bindgen \
+        --root "$CARGO_TARGET_DIR/binding-tools"
+    hash -r
+fi
 npm --prefix wasm run build
 npm --prefix wasm test
 python tools/validation/grid.py

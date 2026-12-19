@@ -450,13 +450,16 @@ def check_concrete(payload: Dict[str, Any], annex_override: Dict[str, Any] = Non
                 lam = l0 / i_rad  # Eq. (5.14)
                 e0 = max(dim / 30.0, 20.0)  # §6.1(4)
                 m_min = n_ed * e0
-                m1 = max(abs(m0), m_min)
+                height = column.get("height", 4000.0)
+                reduction = min(1.0, max(2 / 3, math.sqrt(4000 / height)))
+                ei = l0 * reduction / 400
+                m1 = abs(m0) + n_ed * ei
                 if lam > lam_lim:
                     beta = 0.35 + fck / 200.0 - lam / 150.0  # Eq. (5.37)
                     k_phi = max(1.0 + beta * creep, 1.0)
                     inv_r0 = eyd / (0.45 * d_eff)  # Eq. (5.34)
                     inv_r = kr * k_phi * inv_r0
-                    e2 = inv_r * l0 * l0 / (math.pi * math.pi)  # Eq. (5.33), c = pi^2
+                    e2 = inv_r * l0 * l0 / 10  # Eq. (5.33), nominal curvature
                     m2 = n_ed * e2
                 else:
                     m2 = 0.0
@@ -465,10 +468,10 @@ def check_concrete(payload: Dict[str, Any], annex_override: Dict[str, Any] = Non
                     "name": f"curvature {axis_name}",
                     "clause": "EN1992-1-1 (5.13N,5.33)",
                     "utilisation": 0.0,
-                    "values": {"lambda": lam, "limit": lam_lim, "m2": m2},
+                    "values": {"lambda": lam, "limit": lam_lim, "second": m2, "ei": ei, "total": max(m1 + m2, m_min)},
                 })
                 sgn = -1.0 if m0 < 0.0 else 1.0
-                return sgn * (m1 + m2)
+                return sgn * max(m1 + m2, m_min)
 
             my_design = axis_second_order(l0y, h, d, my_ed, "y")
             mz_design = axis_second_order(l0z, b, dz, mz_ed, "z")

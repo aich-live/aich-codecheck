@@ -52,6 +52,9 @@ fn shells() {
         let row = out.checks.iter().find(|r| r.name == "shell").unwrap();
         assert!((row.utilisation - stress).abs() < 1e-10);
         assert!(out.utilisation > stress);
+        let euler = PI.powi(2) * 210000. * inertia / 3000_f64.powi(2);
+        let expected = (area * chi * 355. / euler).sqrt();
+        assert!((value(&out, "flexural", "lambda_y") - expected).abs() < 1e-10);
         let u = out.utilisation;
         println!("D={d} chi={chi} shell={stress} utilisation={u}");
     }
@@ -87,7 +90,6 @@ fn lateral() {
     for old in [true, false] {
         if !old {
             data.as_object_mut().unwrap().remove("k");
-            data.as_object_mut().unwrap().remove("load");
             data.as_object_mut().unwrap().remove("kw");
         }
         v["member"]["lateral"] = json!({"General":{"alpha":0.34,"critical":{"Computed":data}}});
@@ -101,9 +103,12 @@ fn lateral() {
         println!("old={old} mcr={mcr} utilisation={}", out.utilisation);
     }
     let base = value(&run(&v), "lateral", "mcr");
-    for (quarter, c1) in [(30, 1.127), (20, 1.348), (10, 1.)] {
+    for quarter in [30, 20, 10] {
         v["actions"] = json!([{},{"my":quarter},{"my":40},{"my":quarter},{}]);
-        for load in [json!("Stations"), json!({"C1":c1})] {
+        for (load, c1) in [
+            (json!({"Stations":{"zg":0,"c2":0.454}}), 1.),
+            (json!({"C1":{"factor":1.348,"zg":0,"c2":0.63}}), 1.348),
+        ] {
             v["member"]["lateral"]["General"]["critical"]["Computed"]["load"] = load;
             let found = value(&run(&v), "lateral", "mcr");
             assert!((found / base - c1).abs() < 1e-12);
@@ -122,5 +127,45 @@ fn physical_height_and_reverse_moment() {
         let y = |key| value(&out, "curvature y", key);
         assert!((y("ei") - ei).abs() < 1e-10);
         assert!((y("total") - y("second") - 60e6 - 9e5 * ei).abs() < 1e-6);
+    }
+}
+
+fn beam() -> Value {
+    let mut v = example("steel");
+    v["actions"] = json!([{},{"my":30},{"my":40},{"my":30},{}]);
+    let data = json!({"length":6000,"it":200000,"iw":1.2e11});
+    v["member"]["lateral"] = json!({"General":{"alpha":0.34,"critical":{"Computed":data}}});
+    v
+}
+
+#[test]
+fn missing_load() {
+    assert!(serde_json::from_value::<aich_codecheck::Input>(beam()).is_err());
+}
+
+#[test]
+fn load_height() {
+    let mut v = beam();
+    let mut mcr = |load| {
+        v["member"]["lateral"]["General"]["critical"]["Computed"]["load"] = load;
+        value(&run(&v), "lateral", "mcr")
+    };
+    for z in [-100, 0, 100] {
+        let udl = mcr(json!({"Distributed":z}));
+        let explicit = mcr(json!({"C1":{"factor":1.127,"zg":z,"c2":0.454}}));
+        let sampled = mcr(json!({"Stations":{"zg":z,"c2":0.454}}));
+        assert!((explicit / udl - 1.).abs() < 1e-12);
+        assert!((udl / sampled - 1.127).abs() < 1e-12);
+    }
+}
+
+#[test]
+fn factor_limits() {
+    for (factor, k, valid) in [(2.57, 1., true), (2.571, 1., false), (1.01, 0.9, false)] {
+        let mut v = beam();
+        let data = &mut v["member"]["lateral"]["General"]["critical"]["Computed"];
+        data["load"] = json!({"C1":{"factor":factor,"zg":0,"c2":0}});
+        data["k"] = json!(k);
+        assert_eq!(check(&serde_json::from_value(v).unwrap()).is_ok(), valid);
     }
 }

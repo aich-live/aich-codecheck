@@ -68,7 +68,10 @@ diameter ratio dt. The area, inertias and moduli are checked for consistency wit
 The shell row checks unstiffened cylinders with BC1 or BC2 ends under axial force and bending.
 EN 1993-1-6:2007 §8.5 and Annex D.1.2 (D.2–D.16) give the meridional curve. The calculation
 uses the lower bound Cx = 0.60 for all lengths, mean r/t = (dt − 1)/2 and γM1 = max(1.1, m1).
-Specify member field `quality` from the verified fabrication tolerances in Table D.2.
+Select member field `quality` using the fabrication tolerance limits in §8.4. Table D.2 gives Q.
+Amendment A1:2017 revised Annex D. This implementation follows the cited 2007 text.
+The [SOL ALPHA example](https://sol-alpha.com/en/solved-problems/cylinder-ec3c) checks the curve
+at Cx = 1 for a medium-length shell. The member check retains the lower envelope Cx = 0.60.
 
 | quality | Q |
 |---|---:|
@@ -79,6 +82,7 @@ Specify member field `quality` from the verified fabrication tolerances in Table
 The shell demand adds absolute bending stresses to signed axial stress and floors the sum at zero.
 For member interaction, scale compression area and elastic moduli by χw × min(m0, m1)/γM1.
 This bounds the design strength by the shell resistance before the member reduction.
+Member slenderness uses χw A fy before partial factors.
 Euler stiffness and tensile area remain gross. Excludes shear, torsion, pressure and local loads.
 
 For class 1/2 provide plastic moduli and capped web fraction, for example
@@ -99,24 +103,27 @@ interaction equations. Use A for circular sections. Select Restrained for full l
 For General or Rolled supply alpha and critical, for example
 `{"General":{"alpha":0.34,"critical":{"Input":120000000}}}`.
 Computed accepts length, lateral and warping factors k and kw, torsion constant it, warping
-constant iw and optional load. Both k and kw default to 1. Use the full unbraced length.
+constant iw and mandatory `load`. Both k and kw default to 1. Use the full unbraced length.
 Member lengths for flexural interaction are separate effective lengths in mm. Use the full
 pin-ended span unless restraint or sway analysis establishes other values.
 
 | Computed.load | C1 | Application |
 |---|---:|---|
-| omitted or `"UniformMoment"` | 1 | No gradient benefit |
-| `{"C1":1.2}` | supplied positive value | Verified diagram factor, zero load height |
+| `"UniformMoment"` | 1 | End moments only |
+| `{"C1":{"factor":1.2,"c2":0.45,"zg":100}}` | 1 to 2.57 | Supply verified coefficients |
 | `{"Distributed":0}` | 1.127 | Uniform transverse load |
 | `{"Midpoint":0}` | 1.348 | Central point load |
-| `"Stations"` | from my | Five stations at 0, ¼, ½, ¾ and 1 span |
+| `{"Stations":{"c2":0.454,"zg":100}}` | 1 | Five stations at 0, ¼, ½, ¾ and 1 span |
 
-Use Stations only for one fork-supported span with loading through the shear centre and a known
-uniform load or central point load. With zero end moments and equal quarter moments, a quarter
-moment of ¾ or ½ of the nonzero centre moment selects Distributed or Midpoint respectively.
-Other patterns use 1. Samples alone cannot establish load height or the shape between stations.
-For Distributed and Midpoint the number is the signed load height, positive for destabilising loading. Transverse cases
-assume fork supports and use SN003a Table 3.2. The elastic critical moment assumes double symmetry,
+Supply the signed load height in mm relative to the shear centre as `zg` or the number in
+Distributed or Midpoint. Positive values destabilise. For C1 and Stations supply the applicable
+C2 explicitly. Use a positive C2 for nonzero heights. The critical moment includes C2 × zg.
+Quarter-point moments alone cannot distinguish a UDL from two equal loads at third points.
+Stations therefore takes no moment-gradient benefit. Use Distributed or Midpoint for known diagrams.
+
+The C1 bound uses [SCI SN003b Table 3.1](https://steelconstruction.info/upload/Wiki-Files/0/0f/SN003b.pdf#page=5).
+C1 above unity, nonzero heights, Stations, Distributed and Midpoint require fork supports (k = kw = 1).
+Distributed and Midpoint use SN003a Table 3.2. The elastic critical moment assumes double symmetry,
 E = 210000 and G = 81000.
 The rolled method uses the unmodified reduction without a moment-gradient bonus.
 

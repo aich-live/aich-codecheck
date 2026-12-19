@@ -322,6 +322,25 @@ def build_steel_cases() -> List[Dict[str, Any]]:
                 {"n": 400000.0, "my": 60000000.0, "mz": 10000000.0},
             ]})
 
+    for key, params in [
+        ("C1", {"factor": 1.127, "c2": 0.454, "zg": 150}),
+        ("Stations", {"c2": 0.454, "zg": 150}),
+    ]:
+        comp = {"length": 6000, "it": 200000, "iw": 1.2e11, "load": {key: params}}
+        lateral = {"General": {"alpha": 0.34, "critical": {"Computed": comp}}}
+        actions = [{"my": m * 1e6} for m in (0, 30, 40, 30, 0)]
+        add(f"steel_height_{key}", {"member": dict(mem, lateral=lateral), "actions": actions})
+
+    for d, t, quality in [(101.6, 1.2, "A"), (168.3, 2, "C")]:
+        area = math.pi * t * (d - t)
+        inertia = math.pi * (d**4 - (d - 2*t)**4) / 64
+        modulus = 2 * inertia / d
+        uniform = {"A": {"cmy": 1, "cmz": 1, "cmlt": 1}}
+        tube = dict(mem, method=uniform, shape={"Chs": {"dt": d/t}}, quality=quality, area=area,
+                    iy=inertia, iz=inertia, wy=modulus, wz=modulus, lengths=[3000, 3000],
+                    lateral="Restrained", avy=area/2, avz=area/2)
+        add(f"steel_shell_{quality}", {"member": tube, "actions": [{"n": 40000, "my": 1e6}]})
+
     # 7. Boundary cases: exact class limits, shear 0.5, lam=0.2, plastic n_ratio > a_w
     eps355 = math.sqrt(235.0 / 355.0)
     for tag, fl, wb in [
@@ -556,6 +575,10 @@ def build_concrete_cases() -> List[Dict[str, Any]]:
         }
         add(f"conc_col_{tag}", {"member": mem_c, "actions": acts})
 
+        if tag == "slender_uni":
+            tall = dict(mem_c, column=dict(mem_c["column"], height=6250))
+            add("conc_col_height", {"member": tall, "actions": acts})
+
     # Pivot C (x > h, entire section in compression) and very slender column (beta < 0 -> k_phi = 1.0)
     add("conc_pivot_c_full_comp", {
         "member": {
@@ -701,7 +724,10 @@ def build_timber_cases() -> List[Dict[str, Any]]:
 
 def build_error_cases() -> List[Dict[str, Any]]:
     """Invalid inputs that the CLI should reject with non-zero exit code."""
+    missing = next(c["payload"] for c in build_steel_cases() if c["id"] == "steel_height_C1")
+    del missing["member"]["lateral"]["General"]["critical"]["Computed"]["load"]
     return [
+        {"id": "err_steel_missing_load", "payload": missing},
         {
             "id": "err_empty_actions",
             "payload": {
@@ -723,7 +749,7 @@ def build_error_cases() -> List[Dict[str, Any]]:
             },
         },
         {
-            "id": "err_steel_class4_chs",
+            "id": "err_steel_inconsistent_chs",
             "payload": {
                 "member": {
                     "code": "steel", "shape": {"Chs": {"dt": 100}},
@@ -868,6 +894,9 @@ def compare_case(
         clause = c_chk["clause"]
         u_cli = float(c_chk["utilisation"])
         u_ref = float(r_chk["utilisation"])
+        if cid == "conc_col_high_n" and name == "strain compatibility":
+            if max(abs(u - 0.85850) for u in (u_cli, u_ref)) > 1e-4:
+                raise AssertionError((cid, u_cli, u_ref))
         diff_abs = abs(u_cli - u_ref)
         denom = max(abs(u_cli), abs(u_ref), 1.0)
         diff_rel = diff_abs / denom
@@ -879,6 +908,11 @@ def compare_case(
                 rv_f = float(rv)
                 vd = abs(cv - rv_f) / max(abs(cv), abs(rv_f), 1.0)
                 val_diffs[vk] = (cv, rv_f, vd)
+
+        for field in ("ei", "total", "second", "lambda_y", "lambda_z", "mcr"):
+            if field in r_chk.get("values", {}) and (field not in val_diffs or val_diffs[field][2] > tol_rel):
+                if cid.startswith(("steel_height_", "steel_shell_", "conc_col_")):
+                    raise AssertionError((cid, st, name, field, val_diffs.get(field)))
 
         comp_rec = {
             "case": cid,
@@ -996,7 +1030,9 @@ def main() -> int:
         with open(args.json_out, "w", encoding="utf-8") as fh:
             json.dump(out_data, fh, indent=2)
 
-    return 0
+    protected = ("conc_col_high_n", "conc_col_height", "steel_height_", "steel_shell_")
+    return int(bool(cli_errors) or any(not e["rejected"] for e in error_results)
+               or any(d["case"].startswith(protected) for d in all_disagreements))
 
 
 if __name__ == "__main__":

@@ -62,7 +62,6 @@ pub enum Critical {
         kw: f64,
         it: f64,
         iw: f64,
-        #[serde(default)]
         load: Load,
     },
 }
@@ -82,10 +81,10 @@ struct Axis {
     n: f64,
 }
 impl Steel {
-    fn axis(&self, i: usize, n: f64, g: &Annex) -> Axis {
+    fn axis(&self, i: usize, n: f64, g: &Annex, area: f64) -> Axis {
         let s = PI / self.lengths[i];
         let p = s * s * 210000. * [self.iy, self.iz][i];
-        let lambda = sqrt(self.area * self.fy / p);
+        let lambda = sqrt(area * self.fy / p);
         let x = chi(lambda, self.alpha[i], 0.2, 1.);
         Axis {
             lambda,
@@ -120,26 +119,37 @@ impl Steel {
         positive(&self.lengths)?;
         positive(&self.alpha)?;
         if self.shape.classify(self.fy, a)? == 4 {
-            let mut section = match self.shape {
+            let (mut section, area) = match self.shape {
                 Shape::Chs { dt } => self.shell(dt, a, g, r)?,
-                _ => self.effective()?,
+                _ => {
+                    let effective = self.effective()?;
+                    let area = effective.area;
+                    (effective, area)
+                }
             };
             if a.n < 0. {
                 section.area = self.area;
             }
-            return section.evaluate(a, g, r, actions);
+            return section.evaluate(a, g, r, actions, area);
         }
-        self.evaluate(a, g, r, actions)
+        self.evaluate(a, g, r, actions, self.area)
     }
-    fn evaluate(&self, a: &Action, g: &Annex, r: &mut Rows, actions: &[Action]) -> Result {
+    fn evaluate(
+        &self,
+        a: &Action,
+        g: &Annex,
+        r: &mut Rows,
+        actions: &[Action],
+        area: f64,
+    ) -> Result {
         self.section(a, g, r)?;
         let lt = self.lateral(g, r, a.my.abs(), actions)?;
         if a.n < 0. || (self.plastic.is_some() && a.n == 0.) {
             return Ok(());
         }
-        self.interaction(a, g, r, lt)
+        self.interaction(a, g, r, lt, area)
     }
-    fn interaction(&self, a: &Action, g: &Annex, r: &mut Rows, lt: f64) -> Result {
+    fn interaction(&self, a: &Action, g: &Annex, r: &mut Rows, lt: f64, area: f64) -> Result {
         require(
             !matches!(
                 (&self.shape, &self.method),
@@ -148,8 +158,8 @@ impl Steel {
                 || (a.my == 0. && a.mz == 0.),
             "use method A for CHS interaction",
         )?;
-        let y = self.axis(0, a.n, g);
-        let z = self.axis(1, a.n, g);
+        let y = self.axis(0, a.n, g, area);
+        let z = self.axis(1, a.n, g, area);
         r.add(
             "flexural",
             "EN1993-1-1 6.3.1",

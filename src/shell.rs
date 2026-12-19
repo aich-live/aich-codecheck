@@ -24,6 +24,21 @@ fn reduction(lambda: f64, alpha: f64) -> f64 {
 }
 
 impl Steel {
+    fn curve(&self, rt: f64, cx: f64, gamma: f64) -> [f64; 6] {
+        let q = match self.quality {
+            Quality::A => 40.,
+            Quality::B => 25.,
+            Quality::C => 16.,
+        };
+        let amplitude = sqrt(rt) / q;
+        let alpha = 0.62 / (1. + 1.91 * pow(amplitude, 1.44));
+        let critical = 0.605 * 210000. * cx / rt;
+        let lambda = sqrt(self.fy / critical);
+        let chi = reduction(lambda, alpha);
+        let resistance = chi * self.fy / gamma;
+        [amplitude, alpha, critical, lambda, chi, resistance]
+    }
+
     fn cylinder(&self, dt: f64) -> Result {
         require(dt > 2., "invalid cylinder diameter ratio")?;
         let diameter = 2. * self.iy / self.wy;
@@ -40,25 +55,22 @@ impl Steel {
         )
     }
 
-    pub(super) fn shell(&self, dt: f64, a: &Action, g: &Annex, r: &mut Rows) -> Result<Self> {
+    pub(super) fn shell(
+        &self,
+        dt: f64,
+        a: &Action,
+        g: &Annex,
+        r: &mut Rows,
+    ) -> Result<(Self, f64)> {
         self.cylinder(dt)?;
         require(
             a.vy == 0. && a.vz == 0. && a.t == 0.,
             "shell shear buckling requires separate verification",
         )?;
-        let q = match self.quality {
-            Quality::A => 40.,
-            Quality::B => 25.,
-            Quality::C => 16.,
-        };
+        let gamma = g.m1.max(1.1);
         let rt = (dt - 1.) / 2.;
         // D.2-D.10 lower envelope for all cylinder lengths.
-        let critical = 0.605 * 210000. * 0.6 / rt;
-        let alpha = 0.62 / (1. + 1.91 * pow(sqrt(rt) / q, 1.44));
-        let lambda = sqrt(self.fy / critical);
-        let chi = reduction(lambda, alpha);
-        let gamma = g.m1.max(1.1);
-        let resistance = chi * self.fy / gamma;
+        let [_, _, critical, lambda, chi, resistance] = self.curve(rt, 0.6, gamma);
         positive(&[resistance])?;
         let stress = a.n / self.area + a.my.abs() / self.wy + a.mz.abs() / self.wz;
         r.add(
@@ -78,6 +90,23 @@ impl Steel {
         section.area *= factor;
         section.wy *= factor;
         section.wz *= factor;
-        Ok(section)
+        Ok((section, chi * self.area))
     }
+}
+
+#[test]
+fn sol_alpha_medium_length() {
+    // https://sol-alpha.com/en/solved-problems/cylinder-ec3c (worked example, steps 1-5).
+    let mut input: Input =
+        serde_json::from_str(include_str!("../docs/examples/steel.json")).unwrap();
+    let Member::Steel(section) = &mut input.member else {
+        unreachable!()
+    };
+    section.quality = Quality::B;
+    let [amplitude, alpha, critical, _, chi, rd] = section.curve(100., 1., 1.1);
+    assert!((amplitude * 10. - 4.).abs() < 1e-10);
+    assert!((critical - 1270.5).abs() < 1e-10);
+    assert!((alpha - 0.410).abs() < 0.001);
+    assert!((chi - 0.830).abs() < 0.001);
+    assert!((rd - 177.4).abs() < 0.2);
 }
