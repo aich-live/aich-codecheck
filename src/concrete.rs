@@ -125,28 +125,34 @@ impl Concrete {
             &[("vs", vs), ("vmax", vmax)],
         )
     }
-    fn span(&self, s: &Span, r: &mut Rows) -> Result {
+    pub(super) fn span(fck: f64, b: f64, d: f64, s: &Span, g: &Annex, r: &mut Rows) -> Result {
         positive(&[s.length, s.k, s.required, s.stress])?;
         require(
             s.compression >= 0. && s.compression < s.required,
             "invalid compression steel",
         )?;
-        let f = sqrt(self.fck);
+        let f = sqrt(fck);
         let base = 0.001 * f;
-        let rho = s.required / (self.b * self.d);
-        let p = s.compression / (self.b * self.d);
-        let limit = if rho <= base {
+        let rho = s.required / (b * d);
+        let p = s.compression / (b * d);
+        let base_limit = if rho <= base {
             11. + 1.5 * f * base / rho + 3.2 * f * pow(base / rho - 1., 1.5)
         } else {
             11. + 1.5 * f * base / (rho - p) + f * sqrt(p / base) / 12.
-        } * s.k
-            * 310.
-            / s.stress;
+        };
+        let factor = (310. / s.stress).min(g.max_stress_factor.unwrap_or(f64::INFINITY));
+        let limit = s.k * (base_limit * factor).min(g.max_span_k.unwrap_or(f64::INFINITY));
+        let capped = g.max_span_k.is_some() || g.max_stress_factor.is_some();
         r.add(
             "span depth",
             "EN1992-1-1 (7.16)",
-            s.length / self.d / limit,
-            &[("limit", limit), ("rho", rho)],
+            s.length / d / limit,
+            &[
+                ("limit", limit),
+                ("rho", rho),
+                ("stress_factor", factor),
+                ("caps_applied", f64::from(capped)),
+            ],
         )
     }
     pub(super) fn run(&self, a: &Action, g: &Annex, r: &mut Rows) -> Result {
@@ -180,7 +186,7 @@ impl Concrete {
         let area = self.reinforcement(a, fs, r)?;
         self.shear(a, g, fs, fc, r)?;
         if let Some(s) = &self.span {
-            self.span(s, r)?
+            Self::span(self.fck, self.b, self.d, s, g, r)?
         }
         let ac = self.b * self.h;
         let nr = if a.n < 0. {

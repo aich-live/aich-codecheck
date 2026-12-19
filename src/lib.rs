@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 mod block;
 mod classification;
 pub mod concrete;
+pub mod plate;
 mod profile;
 mod shell;
 pub mod steel;
@@ -24,6 +25,8 @@ pub enum Member {
     Steel(steel::Steel),
     Concrete(concrete::Concrete),
     Timber(timber::Timber),
+    Slab(plate::Slab),
+    Pad(plate::Pad),
 }
 #[derive(Default, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -34,6 +37,8 @@ pub struct Action {
     pub my: f64,
     pub mz: f64,
     pub t: f64,
+    pub slab: Option<plate::SlabLoad>,
+    pub pad: Option<plate::PadLoad>,
 }
 #[derive(Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -51,6 +56,9 @@ pub struct Annex {
     pub kcr: f64,
     pub cot_max: f64,
     pub crdc: f64,
+    pub vrd_max_factor: f64,
+    pub max_span_k: Option<f64>,
+    pub max_stress_factor: Option<f64>,
 }
 impl Default for Annex {
     fn default() -> Self {
@@ -68,6 +76,9 @@ impl Default for Annex {
             kcr: 0.67,
             cot_max: 2.5,
             crdc: 0.18,
+            vrd_max_factor: 0.4,
+            max_span_k: None,
+            max_stress_factor: None,
         }
     }
 }
@@ -143,6 +154,9 @@ fn validate(g: &Annex) -> Result {
         g.kcr,
         g.cot_max,
         g.crdc,
+        g.vrd_max_factor,
+        g.max_span_k.unwrap_or(1.),
+        g.max_stress_factor.unwrap_or(1.),
     ])
 }
 pub fn check(input: &Input) -> Result<Report> {
@@ -164,10 +178,23 @@ pub fn check(input: &Input) -> Result<Report> {
             station,
             checks: &mut checks,
         };
+        require(
+            (a.slab.is_some() == matches!(input.member, Member::Slab(_)))
+                && (a.pad.is_some() == matches!(input.member, Member::Pad(_))),
+            "action must match member",
+        )?;
+        if a.slab.is_some() || a.pad.is_some() {
+            require(
+                [a.n, a.my, a.mz, a.vy, a.vz] == [0.; 5],
+                "place all plate actions inside slab or pad",
+            )?;
+        }
         match &input.member {
             Member::Steel(s) => s.run(a, g, r, &input.actions)?,
             Member::Concrete(c) => c.run(a, g, r)?,
             Member::Timber(t) => t.run(a, g, r)?,
+            Member::Slab(s) => s.run(a.slab.as_ref().ok_or("missing slab")?, g, r)?,
+            Member::Pad(p) => p.run(a.pad.as_ref().ok_or("missing pad")?, g, r)?,
         }
     }
     let governing = (0..checks.len())

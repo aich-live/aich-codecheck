@@ -29,6 +29,12 @@ class Binding(unittest.TestCase):
     def test_timber(self) -> None:
         self.compare("timber")
 
+    def test_slab(self) -> None:
+        self.compare("slab")
+
+    def test_pad(self) -> None:
+        self.compare("pad")
+
     def test_invalid(self) -> None:
         with self.assertRaises(ValueError):
             aich_codecheck.check("{}")

@@ -11,7 +11,9 @@ The checks use first-generation EN 1993-1-1, EN 1992-1-1 and EN 1995-1-1 clause 
 ## Interface
 
 Use N, mm, N mm and MPa throughout. Supply one member and a nonempty list of concurrent action
-sets in station order. Positive n means compression. Omitted actions are zero. Each record accepts
+sets in station order. Positive n means compression. For [slabs and pads](docs/plates.md), supply
+a nested slab or pad object at each station. For other members omitted actions are zero.
+Each of those records accepts
 n, vy, vz, my, mz and t. Only closed steel sections accept torsion.
 The envelope does not combine independent extrema. Include member design maxima for stability.
 
