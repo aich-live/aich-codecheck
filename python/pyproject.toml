@@ -6,7 +6,7 @@ build-backend = "maturin"
 [project]
 name = "aich-codecheck"
 requires-python = ">=3.9"
-dynamic = ["version"]
+version = "0.2.0"
 description = "Eurocode structural member design checks with clause references"
 readme = "../README.md"
 license = "MIT OR Apache-2.0"

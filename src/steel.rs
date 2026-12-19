@@ -1,11 +1,17 @@
 // Elastic section checks and member interaction for symmetric profiles.
 // Effective lengths, buckling curves and moment factors are design inputs.
 use super::*;
+mod diagram;
+pub use crate::shell::Quality;
+use diagram::unity;
+pub use diagram::Load;
 use libm::sqrt;
 use std::f64::consts::PI;
 #[derive(Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Steel {
+    #[serde(default)]
+    pub quality: Quality,
     pub shape: Shape,
     pub plates: Option<profile::Plates>,
     pub plastic: Option<profile::Plastic>,
@@ -50,53 +56,15 @@ pub enum Critical {
     Input(f64),
     Computed {
         length: f64,
+        #[serde(default = "unity")]
         k: f64,
+        #[serde(default = "unity")]
         kw: f64,
         it: f64,
         iw: f64,
+        #[serde(default)]
         load: Load,
     },
-}
-#[derive(Clone, Deserialize)]
-pub enum Load {
-    UniformMoment,
-    Distributed(f64),
-    Midpoint(f64),
-}
-impl Critical {
-    fn moment(&self, iz: f64) -> Result<f64> {
-        let &Self::Computed {
-            length,
-            k,
-            kw,
-            it,
-            iw,
-            ref load,
-        } = self
-        else {
-            if let Self::Input(m) = self {
-                positive(&[*m])?;
-                return Ok(*m);
-            }
-            unreachable!()
-        };
-        positive(&[length, k, kw, it])?;
-        require(iw >= 0., "negative warping constant")?;
-        let (c1, z) = match *load {
-            Load::UniformMoment => (1., 0.),
-            Load::Distributed(z) => (1.127, 0.454 * z),
-            Load::Midpoint(z) => (1.348, 0.63 * z),
-        };
-        if !matches!(load, Load::UniformMoment) {
-            require(
-                k == 1. && kw == 1.,
-                "transverse loads require fork supports",
-            )?
-        }
-        let scale = PI / (k * length);
-        let p = scale * scale * 210000. * iz;
-        Ok(c1 * p * (sqrt((k / kw) * (k / kw) * iw / iz + 81000. * it / p + z * z) - z))
-    }
 }
 fn chi(l: f64, alpha: f64, offset: f64, beta: f64) -> f64 {
     if l <= offset {
@@ -126,13 +94,13 @@ impl Steel {
             n: x * self.area * self.fy / g.m1,
         }
     }
-    fn lateral(&self, g: &Annex, r: &mut Rows, m: f64) -> Result<f64> {
+    fn lateral(&self, g: &Annex, r: &mut Rows, m: f64, actions: &[Action]) -> Result<f64> {
         let (critical, alpha, beta, offset) = match &self.lateral {
             Lateral::Restrained => return Ok(1.),
             Lateral::General { critical, alpha } => (critical, *alpha, 1., 0.2),
             Lateral::Rolled { critical, alpha } => (critical, *alpha, g.beta_lt, g.lambda_lt0),
         };
-        let mcr = critical.moment(self.iz)?;
+        let mcr = critical.moment(self.iz, actions)?;
         positive(&[mcr, alpha])?;
         let lambda = sqrt(self.wy * self.fy / mcr);
         let x = chi(lambda, alpha, offset, beta);
@@ -145,24 +113,27 @@ impl Steel {
         )?;
         Ok(x)
     }
-    pub(super) fn run(&self, a: &Action, g: &Annex, r: &mut Rows) -> Result {
+    pub(super) fn run(&self, a: &Action, g: &Annex, r: &mut Rows, actions: &[Action]) -> Result {
         positive(&[
             self.area, self.iy, self.iz, self.wy, self.wz, self.avy, self.avz, self.fy,
         ])?;
         positive(&self.lengths)?;
         positive(&self.alpha)?;
         if self.shape.classify(self.fy, a)? == 4 {
-            let mut section = self.effective()?;
+            let mut section = match self.shape {
+                Shape::Chs { dt } => self.shell(dt, a, g, r)?,
+                _ => self.effective()?,
+            };
             if a.n < 0. {
                 section.area = self.area;
             }
-            return section.evaluate(a, g, r);
+            return section.evaluate(a, g, r, actions);
         }
-        self.evaluate(a, g, r)
+        self.evaluate(a, g, r, actions)
     }
-    fn evaluate(&self, a: &Action, g: &Annex, r: &mut Rows) -> Result {
+    fn evaluate(&self, a: &Action, g: &Annex, r: &mut Rows, actions: &[Action]) -> Result {
         self.section(a, g, r)?;
-        let lt = self.lateral(g, r, a.my.abs())?;
+        let lt = self.lateral(g, r, a.my.abs(), actions)?;
         if a.n < 0. || (self.plastic.is_some() && a.n == 0.) {
             return Ok(());
         }

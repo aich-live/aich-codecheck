@@ -19,6 +19,7 @@ pub struct Concrete {
 #[serde(deny_unknown_fields)]
 pub struct Column {
     pub lengths: [f64; 2],
+    pub height: Option<f64>,
     pub creep: f64,
     pub rm: f64,
     pub dz: f64,
@@ -200,7 +201,7 @@ impl Concrete {
             ..Default::default()
         };
         if let Some(c) = &self.column {
-            positive(&[c.dz])?;
+            positive(&[c.dz, c.height.unwrap_or(1.)])?;
             positive(&c.lengths)?;
             require(
                 c.dz < self.b && c.creep >= 0. && (-1.0..=1.).contains(&c.rm),
@@ -241,7 +242,13 @@ impl Column {
         } else {
             0.
         };
-        let total = (m + second).max(force * 20_f64.max(h / 30.));
+        // EN 1992-1-1 5.2(5)-(7), isolated member, alpha_m = 1.
+        let ah = self
+            .height
+            .map_or(1., |l| (2. / sqrt(l / 1000.)).clamp(2. / 3., 1.));
+        let theta = ah / 200.;
+        let ei = theta * length / 2.;
+        let total = (m + force * ei + second).max(force * 20_f64.max(h / 30.));
         let name = if i == 0 { "curvature y" } else { "curvature z" };
         r.add(
             name,
@@ -252,6 +259,8 @@ impl Column {
                 ("limit", limit),
                 ("kr", kr),
                 ("kphi", kphi),
+                ("theta_i", theta),
+                ("ei", ei),
                 ("second", second),
                 ("total", total),
             ],

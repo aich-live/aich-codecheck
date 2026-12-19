@@ -6,6 +6,7 @@ mod block;
 mod classification;
 pub mod concrete;
 mod profile;
+mod shell;
 pub mod steel;
 pub mod timber;
 
@@ -164,7 +165,7 @@ pub fn check(input: &Input) -> Result<Report> {
             checks: &mut checks,
         };
         match &input.member {
-            Member::Steel(s) => s.run(a, g, r)?,
+            Member::Steel(s) => s.run(a, g, r, &input.actions)?,
             Member::Concrete(c) => c.run(a, g, r)?,
             Member::Timber(t) => t.run(a, g, r)?,
         }

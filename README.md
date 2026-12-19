@@ -61,7 +61,25 @@ properties consistent with the plate ratios. EN 1993-1-5 (4.2–4.3) uses unifor
 on all plates as a conservative envelope. Removed strips lie at free edges or internal plate centres.
 Compression uses effective area. Tension uses gross area subject to net fracture.
 Bending uses effective moduli. Elastic critical loads use gross stiffness.
-Check shear buckling and plate interaction separately. Class 4 CHS is unsupported.
+Check shear buckling and plate interaction separately.
+
+For class 4 CHS (D/t > 90 × 235/fy), use gross circular properties consistent with the outside
+diameter ratio dt. The area, inertias and moduli are checked for consistency within 1%.
+The shell row checks unstiffened cylinders with BC1 or BC2 ends under axial force and bending.
+EN 1993-1-6:2007 §8.5 and Annex D.1.2 (D.2–D.16) give the meridional curve. The calculation
+uses the lower bound Cx = 0.60 for all lengths, mean r/t = (dt − 1)/2 and γM1 = max(1.1, m1).
+Specify member field `quality` from the verified fabrication tolerances in Table D.2.
+
+| quality | Q |
+|---|---:|
+| A | 40 |
+| B | 25 |
+| C (default) | 16 |
+
+The shell demand adds absolute bending stresses to signed axial stress and floors the sum at zero.
+For member interaction, scale compression area and elastic moduli by χw × min(m0, m1)/γM1.
+This bounds the design strength by the shell resistance before the member reduction.
+Euler stiffness and tensile area remain gross. Excludes shear, torsion, pressure and local loads.
 
 For class 1/2 provide plastic moduli and capped web fraction, for example
 `"plastic":{"wy":460000,"wz":110000,"a":0.4}` for I/H. RHS also requires `af`, the capped flange
@@ -81,8 +99,23 @@ interaction equations. Use A for circular sections. Select Restrained for full l
 For General or Rolled supply alpha and critical, for example
 `{"General":{"alpha":0.34,"critical":{"Input":120000000}}}`.
 Computed accepts length, lateral and warping factors k and kw, torsion constant it, warping
-constant iw and load. Use UniformMoment or {"Distributed":0} or {"Midpoint":0}.
-The number is the signed load height, positive for destabilising loading. Transverse cases
+constant iw and optional load. Both k and kw default to 1. Use the full unbraced length.
+Member lengths for flexural interaction are separate effective lengths in mm. Use the full
+pin-ended span unless restraint or sway analysis establishes other values.
+
+| Computed.load | C1 | Application |
+|---|---:|---|
+| omitted or `"UniformMoment"` | 1 | No gradient benefit |
+| `{"C1":1.2}` | supplied positive value | Verified diagram factor, zero load height |
+| `{"Distributed":0}` | 1.127 | Uniform transverse load |
+| `{"Midpoint":0}` | 1.348 | Central point load |
+| `"Stations"` | from my | Five stations at 0, ¼, ½, ¾ and 1 span |
+
+Use Stations only for one fork-supported span with loading through the shear centre and a known
+uniform load or central point load. With zero end moments and equal quarter moments, a quarter
+moment of ¾ or ½ of the nonzero centre moment selects Distributed or Midpoint respectively.
+Other patterns use 1. Samples alone cannot establish load height or the shape between stations.
+For Distributed and Midpoint the number is the signed load height, positive for destabilising loading. Transverse cases
 assume fork supports and use SN003a Table 3.2. The elastic critical moment assumes double symmetry,
 E = 210000 and G = 81000.
 The rolled method uses the unmodified reduction without a moment-gradient bonus.
@@ -111,8 +144,12 @@ steel. Omit links for concrete resistance
 or give vertical area_per_mm and strut cotangent cot. Check detailing independently.
 
 Column inputs are lengths in y,z order, effective creep ratio creep, signed end moment ratio rm
-and secondary effective depth dz. Include imperfections in first-order actions. Nominal curvature
-uses a sinusoidal approximation and minimum eccentricity on both axes.
+and secondary effective depth dz. Supply creep (φef) explicitly. Zero means no effective creep.
+Supply first-order moments without geometric imperfections. For an isolated braced column,
+EN 1992-1-1 §5.2(5)–(7) gives θi = αh/200 with αm = 1. Optional physical height `height` in mm
+sets αh = clamp(2/√(height/1000), 2/3, 1). Omission uses αh = 1.
+Each axis adds Nθi·l0/2 adversely before adding the nominal curvature moment (§5.8.8)
+and applying the final minimum eccentricity (§6.1(4)).
 Optional span uses length, system factor k, required tensile and compression areas and service
 steel stress. Apply any additional partition or long-span restrictions separately.
 
