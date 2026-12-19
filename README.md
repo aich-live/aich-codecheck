@@ -29,7 +29,8 @@ Timber uses solid and glulam partial factors and the shear width multiplier kcr.
 The report has utilisation, pass, governing and checks. Governing indexes the last tied maximum
 in checks. Each row includes a zero-based station, clause, name, values and pass at utilisation ≤ 1.
 Material and curvature rows record intermediate values with zero demand.
-Invalid models and equilibrium failures return errors.
+Invalid models return errors. A positive demand with no residual resistance uses the largest
+finite double as a failing ratio.
 
 - Rust callers can use `aich_codecheck::check(&input)` or `aich_codecheck::json(text)`.
 - In an active virtual environment run `maturin develop --release -m python/Cargo.toml`.
@@ -86,6 +87,12 @@ assume fork supports and use SN003a Table 3.2. The elastic critical moment assum
 E = 210000 and G = 81000.
 The rolled method uses the unmodified reduction without a moment-gradient bonus.
 
+From version 0.1.1, Method A stops at the Euler load and Method B omits interaction rows
+when gross buckling overload makes the cross factor non-positive. The flexural row reports
+N divided by the smaller design buckling resistance. If an annex override puts that resistance
+above the Euler load, Method A also reports the critical load ratio.
+At exact Euler load this ratio rounds up one floating-point step to flag failure.
+
 ### Concrete
 
 Use b, h, effective depth d, fck up to 50 and fyk. Bars are [width coordinate, depth coordinate,
@@ -95,7 +102,10 @@ width face. Use both symmetries for columns and pure axial loading. Supply d for
 tension face and use separate inputs where reverse loading changes that depth. Beam minimum
 steel and shear use the depth face opposite compression. Check transverse detailing independently.
 The solver clips the compression block, subtracts concrete at embedded bars and balances axial force
-and moment direction by nested bisection. Discrete bar crossings can prevent equilibrium.
+and moment direction by nested bisection. At a discrete bar crossing the limiting moments can
+straddle the requested direction. Version 0.1.1 uses the smaller of their magnitudes. The
+reported moments and depth describe that limiting state, so its direction can differ slightly
+from the demand. A missing positive resistance along the load direction counts as failure.
 Concrete is non-prestressed with αcw = 1. Shear acts along depth only. Assume anchored tension
 steel. Omit links for concrete resistance
 or give vertical area_per_mm and strut cotangent cot. Check detailing independently.

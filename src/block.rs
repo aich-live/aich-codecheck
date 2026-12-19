@@ -62,43 +62,80 @@ impl Concrete {
         let direction = libm::atan2(a.mz, a.my);
         [direction - FRAC_PI_2, direction + FRAC_PI_2]
     }
-    pub(super) fn capacity(&self, a: &Action, fc: f64, fs: f64, r: &mut Rows) -> Result {
-        let mut range = self.directions(a);
-        let mut f = [0.; 3];
+    fn balance(&self, angle: f64, n: f64, fc: f64, fs: f64) -> State {
+        let mut bounds = [0., 1.0e6_f64 * self.h.max(self.b)];
         let mut depth = 0.;
-        let mut angle = 0.;
-        for _ in 0..48 {
-            angle = (range[0] + range[1]) / 2.;
-            let mut bounds = [0., 1.0e6_f64 * self.h.max(self.b)];
-            for _ in 0..80 {
-                depth = (bounds[0] + bounds[1]) / 2.;
-                f = self.forces(angle, depth, fc, fs);
-                bounds[usize::from(f[0] > a.n)] = depth;
-            }
-            range[usize::from(f[2] * a.my.abs() > f[1] * a.mz.abs())] = angle;
+        let mut f = [0.; 3];
+        for _ in 0..80 {
+            depth = (bounds[0] + bounds[1]) / 2.;
+            f = self.forces(angle, depth, fc, fs);
+            bounds[usize::from(f[0] > n)] = depth;
         }
-        require(
-            (f[0] - a.n).abs() < 1e-6 * fc * self.b * self.h,
-            "axial equilibrium unavailable",
-        )?;
-        require(f[1] * a.my + f[2] * a.mz > 0., "opposing moment resultant")?;
-        let m = libm::hypot(f[1], f[2]);
-        positive(&[m])?;
-        require(
-            (f[1] * a.mz.abs() - f[2] * a.my.abs()).abs() <= 1e-7 * m * libm::hypot(a.my, a.mz),
-            "moment equilibrium unavailable",
-        )?;
+        State { angle, depth, f }
+    }
+
+    fn limiting_state(&self, a: &Action, fc: f64, fs: f64) -> (State, bool) {
+        let mut range = self.directions(a);
+        let solve = |angle| self.balance(angle, a.n, fc, fs);
+        let mut last = 0;
+        for _ in 0..48 {
+            let angle = (range[0] + range[1]) / 2.;
+            let [_, my, mz] = solve(angle).f;
+            last = usize::from(mz * a.my > my * a.mz);
+            range[last] = angle;
+        }
+        // At a bar crossing the two limiting directions can straddle the
+        // demand without meeting. Keep the weaker axial-equilibrium state.
+        let state = solve(range[last]);
+        let [_, my, mz] = state.f;
+        let demand = libm::hypot(a.my, a.mz);
+        let aligned = (my * a.mz - mz * a.my).abs() <= 1e-7 * state.moment() * demand;
+        if aligned {
+            (state, true)
+        } else {
+            let other = solve(range[1 - last]);
+            let cross = other.f[2] * a.my - other.f[1] * a.mz;
+            let bracketed = if last == 0 { cross >= 0. } else { cross <= 0. };
+            let weaker = if other.moment() < state.moment() {
+                other
+            } else {
+                state
+            };
+            (weaker, bracketed)
+        }
+    }
+
+    pub(super) fn capacity(&self, a: &Action, fc: f64, fs: f64, r: &mut Rows) -> Result {
+        let (state, bracketed) = self.limiting_state(a, fc, fs);
+        let demand = libm::hypot(a.my, a.mz);
+        let [n, my, mz] = state.f;
+        let m = state.moment();
+        let usable = (n - a.n).abs() < 1e-6 * fc * self.b * self.h
+            && my * a.my + mz * a.mz > 0.
+            && bracketed;
         r.add(
             "strain compatibility",
             "EN1992-1-1 3.1.7 / 6.1",
-            libm::hypot(a.my, a.mz) / m,
+            if usable { demand / m } else { f64::MAX },
             &[
-                ("depth", depth),
-                ("angle", angle),
-                ("my", f[1]),
-                ("mz", f[2]),
-                ("n", f[0]),
+                ("depth", state.depth),
+                ("angle", state.angle),
+                ("my", my),
+                ("mz", mz),
+                ("n", n),
             ],
         )
+    }
+}
+
+struct State {
+    angle: f64,
+    depth: f64,
+    f: [f64; 3],
+}
+
+impl State {
+    fn moment(&self) -> f64 {
+        libm::hypot(self.f[1], self.f[2])
     }
 }

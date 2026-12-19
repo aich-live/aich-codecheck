@@ -192,11 +192,27 @@ impl Steel {
                 ("lambda_z", z.lambda),
             ],
         )?;
+        self.combined(a, g, r, lt, [y, z])
+    }
+    fn combined(&self, a: &Action, g: &Annex, r: &mut Rows, lt: f64, [y, z]: [Axis; 2]) -> Result {
         let my = a.my.abs() * g.m1 / (lt * self.wy * self.fy);
         let mz = a.mz.abs() * g.m1 / (self.wz * self.fy);
-        let [kyy, kyz, kzy, kzz] =
+        let Some([kyy, kyz, kzy, kzz]) =
             self.method
-                .factors(y, z, a.n, !matches!(self.lateral, Lateral::Restrained))?;
+                .factors(y, z, a.n, !matches!(self.lateral, Lateral::Restrained))?
+        else {
+            // Flexural buckling already governs unless an annex override
+            // raises the design resistance above the Euler load.
+            if a.n <= y.n.min(z.n) {
+                return r.add(
+                    "critical load",
+                    "EN1993-1-1 Annex A",
+                    y.ratio.max(z.ratio).max(1. + f64::EPSILON),
+                    &[],
+                );
+            }
+            return Ok(());
+        };
         r.add(
             "interaction y",
             "EN1993-1-1 (6.61)",
@@ -212,14 +228,13 @@ impl Steel {
     }
 }
 impl Method {
-    fn factors(&self, y: Axis, z: Axis, n: f64, twist: bool) -> Result<[f64; 4]> {
+    fn factors(&self, y: Axis, z: Axis, n: f64, twist: bool) -> Result<Option<[f64; 4]>> {
         let factors = match *self {
             Self::A { cmy, cmz, cmlt } => {
                 positive(&[cmy, cmz, cmlt])?;
-                require(
-                    y.ratio.max(z.ratio) < 1.,
-                    "annex A requires subcritical axial force",
-                )?;
+                if y.ratio.max(z.ratio) >= 1. {
+                    return Ok(None);
+                }
                 let mu = |a: Axis| (1. - a.ratio) / (1. - a.x * a.ratio);
                 let by = cmy * cmlt / (1. - y.ratio);
                 let bz = cmz / (1. - z.ratio);
@@ -235,10 +250,12 @@ impl Method {
                 } else {
                     0.8 * yy
                 };
-                [yy, zz, zy, zz]
+                if zy <= 0. && n > y.n.min(z.n) {
+                    return Ok(None);
+                }
+                [yy, zz, zy.max(0.), zz]
             }
         };
-        positive(&factors)?;
-        Ok(factors)
+        Ok(Some(factors))
     }
 }

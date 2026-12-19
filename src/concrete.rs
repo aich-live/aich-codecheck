@@ -93,11 +93,15 @@ impl Concrete {
         let min = 0.035 * k * sqrt(k * self.fck);
         let vc = (v.max(min) + 0.15 * sigma) * self.b * self.d;
         let Some(l) = &self.links else {
-            positive(&[vc])?;
+            let ratio = if vc > 0. {
+                a.vz.abs() / vc
+            } else {
+                profile::residual_ratio(a.vz.abs(), 1.)
+            };
             return r.add(
                 "shear",
                 "EN1992-1-1 (6.2a,b)",
-                a.vz.abs() / vc,
+                ratio,
                 &[("vrc", vc), ("rho", rho), ("k", k)],
             );
         };
@@ -209,10 +213,14 @@ impl Concrete {
                 load.mz = c.moment([self.b, c.dz, self.fck, fs, n, w], 1, a.n, load.mz, r)?;
             }
         }
-        require(
-            a.n.abs() != nr || load.my + load.mz == 0.,
-            "no residual bending capacity",
-        )?;
+        if a.n.abs() == nr && load.my + load.mz > 0. {
+            return r.add(
+                "strain compatibility",
+                "EN1992-1-1 6.1",
+                f64::MAX,
+                &[("nr", nr)],
+            );
+        }
         if load.my + load.mz > 0. && a.n.abs() < nr {
             self.capacity(&load, fc, fs, r)?
         }
