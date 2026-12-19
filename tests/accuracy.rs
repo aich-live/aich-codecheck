@@ -71,14 +71,30 @@ fn column() {
         let out = run(&v);
         let total = value(&out, "curvature y", "total");
         let u = out.utilisation;
-        assert!(u > 0.5258136552049595);
+        let mut section = v.clone();
+        section["member"]["column"] = Value::Null;
+        let y = 60e6 + value(&out, "curvature y", "second");
+        let z = 20e6 + value(&out, "curvature z", "second");
+        let mut trial = |my: f64, mz: f64| {
+            section["actions"] = json!([{"n":900000,"my":my,"mz":mz}]);
+            run(&section).utilisation
+        };
+        let expected = trial(y + 13.5e6, z).max(trial(y, z + 9e6));
+        assert!((u - expected).abs() < 1e-12);
+        let both = trial(y + 13.5e6, z + 9e6);
+        assert!(both > 0.5258136552049595);
+        if creep == 2. {
+            assert!(both > 0.5509499023170771);
+        }
         println!("creep={creep} total={total} utilisation={u}");
     }
     let out = run(&v);
-    assert!(out.utilisation > 0.5509499023170771);
+    v["member"]["column"]["creep"] = json!(0);
+    assert!(out.utilisation > run(&v).utilisation);
     let beta = 0.5 - 6000. * 12_f64.sqrt() / 500. / 150.;
     let e2 = 6000_f64.powi(2) / 10. * (1. + 2. * beta) / (460. * 0.45 * 450.);
-    assert!((value(&out, "curvature y", "total") - 60e6 - 9e5 * (15. + e2)).abs() < 1e-6);
+    let ei = value(&out, "curvature y", "ei");
+    assert!((value(&out, "curvature y", "total") - 60e6 - 9e5 * (ei + e2)).abs() < 1e-6);
 }
 
 #[test]

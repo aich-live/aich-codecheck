@@ -50,17 +50,17 @@ impl Concrete {
         }
         f
     }
-    fn directions(&self, a: &Action) -> [f64; 2] {
+    fn directions(&self, a: &Action) -> ([f64; 2], bool) {
         use std::f64::consts::FRAC_PI_2;
         let symmetric = self
             .bars
             .iter()
             .all(|&[x, y, s]| self.bars.contains(&[-x, y, s]) && self.bars.contains(&[x, -y, s]));
         if symmetric {
-            return [0., FRAC_PI_2];
+            return ([0., FRAC_PI_2], true);
         }
         let direction = libm::atan2(a.mz, a.my);
-        [direction - FRAC_PI_2, direction + FRAC_PI_2]
+        ([direction - FRAC_PI_2, direction + FRAC_PI_2], false)
     }
     fn balance(&self, angle: f64, n: f64, fc: f64, fs: f64) -> State {
         let mut bounds = [0., 1.0e6_f64 * self.h.max(self.b)];
@@ -75,8 +75,16 @@ impl Concrete {
     }
 
     fn limiting_state(&self, a: &Action, fc: f64, fs: f64) -> (State, bool) {
-        let mut range = self.directions(a);
-        let solve = |angle| self.balance(angle, a.n, fc, fs);
+        let (mut range, symmetric) = self.directions(a);
+        // With symmetric bars, a uniaxial solution is face-parallel throughout
+        // the depth search. Avoid changing its stress during angle refinement.
+        let principal = symmetric && (a.my == 0. || a.mz == 0.);
+        let solve = |angle: f64| {
+            // §3.1.7(3): an inclined compression front tapers to a corner.
+            let inclined = sin(angle).abs().min(cos(angle).abs()) > 1e-12;
+            let stress = if !principal && inclined { 0.9 * fc } else { fc };
+            self.balance(angle, a.n, stress, fs)
+        };
         let mut last = 0;
         for _ in 0..48 {
             let angle = (range[0] + range[1]) / 2.;

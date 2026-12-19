@@ -1,8 +1,8 @@
 # Independent validation adjudication
 
 The baseline at c1c1c54 produced 160 disagreements across 1,729 comparisons in 155 cases.
-The same cases and tolerance (0.0001) now give 75 numerical differences and 30 additional
-library rows. All nine invalid inputs are rejected. No independent files changed.
+The historical rerun at tolerance 0.0001 gave 75 numerical differences and 30 additional
+library rows. All nine invalid inputs were rejected. See the [current run](../tools/independent/REPORT.md).
 
 Counts below partition each run by cause. Δ is library minus reference utilisation.
 Positive values are conservative relative to the reference for comparable checks.
@@ -20,7 +20,7 @@ EN 1993-1-1 and EN 1995-1-1 respectively, using the first-generation clauses.
 | D7 circular plastic | 2 | 0 | Normalize resultant, maximum Δ +0.21902 |
 | D8 timber shear | 19 | 0 | Remove conservative scalar sum, maximum Δ +0.11394 |
 | D9 effective modulus | 6 | 6 | Retain gross extreme distance, maximum Δ +0.01838 |
-| D10 column moments | 6 | 6 | Retain final eccentricity floor, Δ −0.44677 to −0.00636 |
+| D10 column moments | 6 | 6 | Historical final floor, superseded below |
 | D11 transverse loads | 49 | 49 | Retain current coefficients, maximum Δ +0.04161 |
 | Half shear boundary | 1 | 1 | Retain plastic check, Δ −0.75864 |
 | Hollow torsion | 3 | 10 | Replace both sums, Δ −0.30000 to +0.31943 |
@@ -39,15 +39,18 @@ In conc_linked_cot2.5 stations 1–3, unity gives 0.67808 throughout versus
 0.58963, 0.56790 and 0.90410. The last difference would be unsafe if the variable
 branch applied. Do not use this model for prestressed members.
 
-**D10 — CONFIRMED library convention.** EC2 §5.8.8.2 (5.32–33) adds second-order moment
-to the supplied first-order moment including imperfections. Section 6.1(4) sets a section
-minimum. Use max(M0+M2, N max(h/30,20 mm)) per axis. The reference adds M2 after imposing
-the minimum on M0. That double counts part of the allowance when M0 is small.
-For constant sections the library uses c=10, the reference π², increasing M2 by 1.32%.
-The 3.1.7 / 6.1 row measures demand against strain-compatible capacity at fixed N.
-Five column differences remain open under D10, the placement of the §6.1(4) floor; conc_col_high_n
-is 0.859 (library) versus 1.121 (reference).
-The reference is more conservative here. The two curvature rows expose intermediate moments.
+**D10 — first-order floor resolved.** The reference remains unchanged. The library
+now applies the minimum to M02 on both axes, tests imperfections in separate planes
+and takes the governing braced-column envelope. The validator checks both M02 values
+against the independent first-order calculation, removing the imperfection on the
+unselected axis subject to the same minimum. For rm = 1 it also checks the totals.
+See [high axial load](investigation-high-n.md) for sources and the house-column sweep.
+
+The independent rectangular calculation retains full stress, simultaneous imperfections
+and its original M02 + M2 demand. Differences in final utilisation persist when the
+§3.1.7(3) corner reduction or the end-moment envelope changes the result.
+At 2400 kN the old block gives 1.121 with corrected demand. The reduced block gives
+1.479. Independent parabola–rectangle integration gives 1.241 at the same demand.
 
 ## Steel
 

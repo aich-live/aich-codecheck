@@ -20,7 +20,7 @@ def block(areas: tuple[int,int,int,int]) -> None:
             n = my = mz = 0.
             for dx, dy, sign in [(0,0,1),(300,0,-1),(0,500,-1),(300,500,1)]:
                 t = max(.8*depth-x*dx-y*dy, 0.)
-                force = sign*10*t*t/(x*y)
+                force = sign*9*t*t/(x*y)
                 n += force
                 my += force*(250-dy-t/(3*y))
                 mz += force*(150-dx-t/(3*x))
@@ -30,7 +30,7 @@ def block(areas: tuple[int,int,int,int]) -> None:
             for u, v, area in bars:
                 distance = x*(150-u)+y*(250-v)
                 stress = max(-500/1.15,min(500/1.15,700*(1-distance/depth)))
-                force = area*(stress-20*(distance <= .8*depth))
+                force = area*(stress-18*(distance <= .8*depth))
                 n += force
                 my += v*force
                 mz += u*force

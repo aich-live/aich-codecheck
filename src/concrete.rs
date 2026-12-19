@@ -200,7 +200,7 @@ impl Concrete {
     }
     fn bending(&self, a: &Action, fc: f64, fs: f64, area: f64, nr: f64, r: &mut Rows) -> Result {
         let ac = self.b * self.h;
-        let mut load = Action {
+        let load = Action {
             my: a.my.abs(),
             mz: a.mz.abs(),
             n: a.n,
@@ -216,11 +216,34 @@ impl Concrete {
             if a.n > 0. {
                 let n = a.n / (ac * fc);
                 let w = area * fs / (ac * fc);
-                load.my = c.moment([self.h, self.d, self.fck, fs, n, w], 0, a.n, load.my, r)?;
-                load.mz = c.moment([self.b, c.dz, self.fck, fs, n, w], 1, a.n, load.mz, r)?;
+                // §5.8.9(2): retain one complete governing set of rows.
+                let mut worst = Vec::new();
+                let mut ratio = -1.;
+                for axis in 0..2 {
+                    let mut checks = Vec::new();
+                    let mut rows = Rows {
+                        station: r.station,
+                        checks: &mut checks,
+                    };
+                    let y = [self.h, self.d, self.fck, fs, n, w];
+                    let z = [self.b, c.dz, self.fck, fs, n, w];
+                    let my = c.moment(y, 0, a.n, a.my, axis == 0, &mut rows)?;
+                    let mz = c.moment(z, 1, a.n, a.mz, axis == 1, &mut rows)?;
+                    self.section(&Action { my, mz, ..load }, fc, fs, nr, &mut rows)?;
+                    let u = checks.last().unwrap().utilisation;
+                    if u > ratio {
+                        ratio = u;
+                        worst = checks;
+                    }
+                }
+                r.checks.extend(worst);
+                return Ok(());
             }
         }
-        if a.n.abs() == nr && load.my + load.mz > 0. {
+        self.section(&load, fc, fs, nr, r)
+    }
+    fn section(&self, load: &Action, fc: f64, fs: f64, nr: f64, r: &mut Rows) -> Result {
+        if load.n.abs() == nr && load.my + load.mz > 0. {
             return r.add(
                 "strain compatibility",
                 "EN1992-1-1 6.1",
@@ -228,49 +251,9 @@ impl Concrete {
                 &[("nr", nr)],
             );
         }
-        if load.my + load.mz > 0. && a.n.abs() < nr {
-            self.capacity(&load, fc, fs, r)?
+        if load.my + load.mz > 0. && load.n.abs() < nr {
+            self.capacity(load, fc, fs, r)?
         }
         Ok(())
-    }
-}
-impl Column {
-    fn moment(&self, data: [f64; 6], i: usize, force: f64, m: f64, r: &mut Rows) -> Result<f64> {
-        let [h, d, fck, fs, n, w] = data;
-        let length = self.lengths[i];
-        let lambda = length * sqrt(12.) / h;
-        let limit = 20. * sqrt(1. + 2. * w) * (1.7 - self.rm) / ((1. + 0.2 * self.creep) * sqrt(n));
-        let kr = ((1. + w - n) / (1. + w - 0.4)).clamp(0., 1.);
-        let kphi = (1. + (0.35 + fck / 200. - lambda / 150.) * self.creep).max(1.);
-        let curvature = kr * kphi * fs / (200000. * 0.45 * d);
-        let second = if lambda > limit {
-            force * curvature * length * length / 10.
-        } else {
-            0.
-        };
-        // EN 1992-1-1 5.2(5)-(7), isolated member, alpha_m = 1.
-        let ah = self
-            .height
-            .map_or(1., |l| (2. / sqrt(l / 1000.)).clamp(2. / 3., 1.));
-        let theta = ah / 200.;
-        let ei = theta * length / 2.;
-        let total = (m + force * ei + second).max(force * 20_f64.max(h / 30.));
-        let name = if i == 0 { "curvature y" } else { "curvature z" };
-        r.add(
-            name,
-            "EN1992-1-1 (5.13N,5.33)",
-            0.,
-            &[
-                ("lambda", lambda),
-                ("limit", limit),
-                ("kr", kr),
-                ("kphi", kphi),
-                ("theta_i", theta),
-                ("ei", ei),
-                ("second", second),
-                ("total", total),
-            ],
-        )?;
-        Ok(total)
     }
 }

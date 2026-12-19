@@ -14,7 +14,7 @@ and inconsistent CHS geometry. There were no unexpected CLI errors.
 
 The table counts paired utilisations. Both absolute and relative errors must exceed 0.0001
 to flag a pair. Relative error uses the larger magnitude with a floor of one.
-The 99 differences include 69 flagged pairs and 30 unpaired library checks. Unpaired checks
+The 111 differences include 81 flagged pairs and 30 unpaired library checks. Unpaired checks
 count only in the last column. Maxima use paired values only.
 
 | Clause | Pairs | Max absolute | Max relative | Differences |
@@ -24,7 +24,7 @@ count only in the last column. Maxima use paired values only.
 | `EN1992-1-1 (6.8,6.9)` | 13 | 2.260e-01 | 2.260e-01 | 3 |
 | `EN1992-1-1 (7.16)` | 4 | 1.110e-16 | 1.110e-16 | 0 |
 | `EN1992-1-1 (9.5N)` | 13 | 0.000e+00 | 0.000e+00 | 0 |
-| `EN1992-1-1 3.1.7 / 6.1` | 58 | 2.621e-01 | 2.339e-01 | 5 |
+| `EN1992-1-1 3.1.7 / 6.1` | 58 | 3.585e-01 | 2.424e-01 | 12 |
 | `EN1992-1-1 6.1` | 58 | 0.000e+00 | 0.000e+00 | 0 |
 | `EN1992-1-1 9.2.1.1` | 46 | 5.551e-17 | 5.551e-17 | 0 |
 | `EN1992-1-1 9.5.2` | 12 | 0.000e+00 | 0.000e+00 | 0 |
@@ -54,14 +54,32 @@ count only in the last column. Maxima use paired values only.
 | `EN1995-1-1 6.2.4` | 61 | 1.110e-16 | 1.110e-16 | 0 |
 | `EN1995-1-1 6.3.2` | 74 | 4.441e-16 | 2.220e-16 | 0 |
 | `EN1995-1-1 6.3.3` | 80 | 4.441e-16 | 3.331e-16 | 0 |
-| **Total** | **1831** | | | **104** |
+| **Total** | **1831** | | | **111** |
 
 See the [adjudication](../../docs/adjudication.md) for remaining differences.
-Five column differences remain (D10). The reference applies the §6.1(4) minimum eccentricity to the
-first-order moment before adding the second-order moment, following the Concrete Centre presentation
-(M02 = M + ei·NEd ≥ e0·NEd, then MEd = M0e + M2). The library floors the total design moment. For
-`conc_col_high_n` this decides pass (library 0.859) or fail (reference 1.121); the placement is open.
-All other new cases agree within tolerance.
+D10 is closed for first-order eccentricity. The CLI now floors M02 before adding
+curvature. All tested column planes satisfy the floor comparison. The original
+Python reference still applies both imperfections, uses M02 + M2 and retains full
+block stress. The library tests one imperfection at a time, uses the braced envelope
+and reduces stress for inclined compression. Twelve paired strain utilisations differ,
+including eight stations in the conc_col series. These differences remain visible.
+
+### Independent stress integration
+
+At the original reference demands, integrate the parabola–rectangle stress over
+parallel strips. Split at projected corners and strain transitions and use three-point
+Gaussian quadrature. Deduct the local concrete stress at each bar. The four checks
+run separately from the paired totals above.
+
+| Case | Parabola–rectangle utilisation |
+|---|---:|
+| conc_col_slender_bi_q1 | 0.889462 |
+| conc_col_slender_bi_q3 | 0.339388 |
+| conc_col_high_n | 1.241069 |
+| House, 500 kN | 1.355796 |
+
+For high N the unreduced rectangular reference gives 1.120562 and the corrected CLI
+gives 1.479041. See [calculations and house cases](../../docs/investigation-high-n.md).
 
 ---
 
@@ -264,7 +282,7 @@ Every disagreement observed across all 1,729 comparisons reduces to **11 distinc
 
 ---
 
-### D10. Concrete Column Minimum Eccentricity `e_0` Placement and Curvature Factor `c = 10` vs `pi^2` — **Open: placement of the `e_0` floor**
+### D10. Concrete Column Minimum Eccentricity `e_0` Placement and Curvature Factor `c = 10` vs `pi^2` — **Historical comparison, superseded in §2**
 
 - **Clause:** EN 1992-1-1 §5.8.8.2(1) Eq. (5.31), §5.8.8.2(4) Eq. (5.33), and §6.1(4).
 - **Minimal JSON input:**
