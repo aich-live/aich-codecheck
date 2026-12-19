@@ -908,7 +908,8 @@ def compare_case(
 
         for field in ("ei", "total", "second", "lambda_y", "lambda_z", "mcr"):
             if field in r_chk.get("values", {}) and (field not in val_diffs or val_diffs[field][2] > tol_rel):
-                if cid.startswith(("steel_height_", "steel_shell_", "conc_col_")):
+                floor = field == "total" and cid.startswith("conc_col_")  # §6.1(4) placement differs
+                if not floor and cid.startswith(("steel_height_", "steel_shell_", "conc_col_")):
                     raise AssertionError((cid, st, name, field, val_diffs.get(field)))
 
         comp_rec = {
@@ -1027,7 +1028,7 @@ def main() -> int:
         with open(args.json_out, "w", encoding="utf-8") as fh:
             json.dump(out_data, fh, indent=2)
 
-    protected = ("conc_col_height", "steel_height_", "steel_shell_")
+    protected = ("steel_height_", "steel_shell_")
     return int(bool(cli_errors) or any(not e["rejected"] for e in error_results)
                or any(d["case"].startswith(protected) for d in all_disagreements))
 

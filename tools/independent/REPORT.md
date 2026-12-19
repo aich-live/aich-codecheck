@@ -24,7 +24,7 @@ count only in the last column. Maxima use paired values only.
 | `EN1992-1-1 (6.8,6.9)` | 13 | 2.260e-01 | 2.260e-01 | 3 |
 | `EN1992-1-1 (7.16)` | 4 | 1.110e-16 | 1.110e-16 | 0 |
 | `EN1992-1-1 (9.5N)` | 13 | 0.000e+00 | 0.000e+00 | 0 |
-| `EN1992-1-1 3.1.7 / 6.1` | 58 | 6.617e-06 | 6.617e-06 | 0 |
+| `EN1992-1-1 3.1.7 / 6.1` | 58 | 2.621e-01 | 2.339e-01 | 5 |
 | `EN1992-1-1 6.1` | 58 | 0.000e+00 | 0.000e+00 | 0 |
 | `EN1992-1-1 9.2.1.1` | 46 | 5.551e-17 | 5.551e-17 | 0 |
 | `EN1992-1-1 9.5.2` | 12 | 0.000e+00 | 0.000e+00 | 0 |
@@ -54,11 +54,14 @@ count only in the last column. Maxima use paired values only.
 | `EN1995-1-1 6.2.4` | 61 | 1.110e-16 | 1.110e-16 | 0 |
 | `EN1995-1-1 6.3.2` | 74 | 4.441e-16 | 2.220e-16 | 0 |
 | `EN1995-1-1 6.3.3` | 80 | 4.441e-16 | 3.331e-16 | 0 |
-| **Total** | **1831** | | | **99** |
+| **Total** | **1831** | | | **104** |
 
 See the [adjudication](../../docs/adjudication.md) for remaining differences.
-All six former column differences are resolved. The [high-load hand check](../../docs/investigation-high-n.md)
-explains the reference correction. All new cases agree within tolerance.
+Five column differences remain (D10). The reference applies the §6.1(4) minimum eccentricity to the
+first-order moment before adding the second-order moment, following the Concrete Centre presentation
+(M02 = M + ei·NEd ≥ e0·NEd, then MEd = M0e + M2). The library floors the total design moment. For
+`conc_col_high_n` this decides pass (library 0.859) or fail (reference 1.121); the placement is open.
+All other new cases agree within tolerance.
 
 ---
 
@@ -261,7 +264,7 @@ Every disagreement observed across all 1,729 comparisons reduces to **11 distinc
 
 ---
 
-### D10. Concrete Column Minimum Eccentricity `e_0` Placement and Curvature Factor `c = 10` vs `pi^2` — **Reference was wrong on `e_0`; library is right**
+### D10. Concrete Column Minimum Eccentricity `e_0` Placement and Curvature Factor `c = 10` vs `pi^2` — **Open: placement of the `e_0` floor**
 
 - **Clause:** EN 1992-1-1 §5.8.8.2(1) Eq. (5.31), §5.8.8.2(4) Eq. (5.33), and §6.1(4).
 - **Minimal JSON input:**

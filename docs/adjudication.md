@@ -45,7 +45,8 @@ minimum. Use max(M0+M2, N max(h/30,20 mm)) per axis. The reference adds M2 after
 the minimum on M0. That double counts part of the allowance when M0 is small.
 For constant sections the library uses c=10, the reference π², increasing M2 by 1.32%.
 The 3.1.7 / 6.1 row measures demand against strain-compatible capacity at fixed N.
-All six differences originate upstream, including conc_col_high_n at 0.67962 versus 1.12639.
+Five column differences remain open under D10, the placement of the §6.1(4) floor; conc_col_high_n
+is 0.859 (library) versus 1.121 (reference).
 The reference is more conservative here. The two curvature rows expose intermediate moments.
 
 ## Steel

@@ -1,5 +1,3 @@
-KB consulted: the search returned no relevant structural design guidance.
-
 # High axial load in conc_col_high_n
 
 CONFIRMED at 8e0c74a. At 2,400 kN the two strain compatibility utilisations were
@@ -48,3 +46,11 @@ For (y,z) = (−100,−150), (−100,150), (100,−150), (100,150) the net force
 are 3.637, 122.827, 145.390 and 203.604 kN. Summing forces and moments gives
 2400.000 kN, 75.825 kNm and 67.540 kNm. Both demand/capacity ratios equal 0.8585
 within rounding. This confirms the CLI result for the stated model.
+
+## Status: open
+
+This confirms the section solver, not the demand. The check uses the library's own demand,
+with the §6.1(4) floor on the total design moment. The Concrete Centre presentation applies
+the floor to the first-order moment before the second-order moment is added; with that
+placement the reference gives 1.121 and the case fails. The placement stays an open
+difference (D10) until a source settles it.
