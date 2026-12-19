@@ -20,7 +20,10 @@ fn row<'a>(r: &'a Report, name: &str) -> &'a Check {
 }
 
 fn near(actual: f64, expected: f64, tolerance: f64) {
-    assert!((actual - expected).abs() < tolerance, "{actual} vs {expected}");
+    assert!(
+        (actual - expected).abs() < tolerance,
+        "{actual} vs {expected}"
+    );
 }
 
 #[test]
