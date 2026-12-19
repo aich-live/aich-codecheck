@@ -118,12 +118,6 @@ fn biaxial_sweep() {
     for i in 0..5000 {
         let (c, a) = rng.section(2 + i % 5);
         let (expected, jump) = reference(&c, &a);
-        if jump {
-            println!(
-                "jump state {i}, b={} h={} bars={:?} fck={} n={} my={} mz={}",
-                c.b, c.h, c.bars, c.fck, a.n, a.my, a.mz
-            );
-        }
         let input = Input {
             member: Member::Concrete(c),
             actions: vec![a],
@@ -153,27 +147,32 @@ fn biaxial_sweep() {
 
 #[test]
 fn bar_crossing() {
-    for my in [-5.586e6, -5.585e6, -5.55e6, -5.5e6, -5.0e6, -5.6e6] {
-        let input: Input = serde_json::from_value(serde_json::json!({
-            "member":{"code":"concrete","b":300,"h":300,"d":270,"fck":25,"fyk":500,
-                "bars":[[-120,-120,225],[120,-120,225],[-120,120,225],[120,120,225]]},
-            "actions":[{"n":220492,"my":my,"mz":2.158e7}]
-        }))
-        .unwrap();
-        let report = check(&input).unwrap();
-        let row = report
-            .checks
-            .iter()
-            .find(|r| r.name == "strain compatibility")
+    for alpha in [1., 0.85] {
+        for my in [-5.586e6, -5.585e6, -5.55e6, -5.5e6, -5.0e6, -5.6e6] {
+            let input: Input = serde_json::from_value(serde_json::json!({
+                "annex":{"alpha_cc":alpha},
+                "member":{"code":"concrete","b":300,"h":300,"d":270,"fck":25,"fyk":500,
+                    "bars":[[-120,-120,225],[120,-120,225],[-120,120,225],[120,120,225]]},
+                "actions":[{"n":220492,"my":my,"mz":2.158e7}]
+            }))
             .unwrap();
-        let Member::Concrete(c) = &input.member else {
-            unreachable!()
-        };
-        let (expected, jump) = reference(c, &input.actions[0]);
-        println!(
-            "my={my} ratio={} reference={expected} jump={jump}",
-            row.utilisation
-        );
-        assert!((row.utilisation / expected - 1.).abs() < 1e-7);
+            let report = check(&input).unwrap();
+            let row = report
+                .checks
+                .iter()
+                .find(|r| r.name == "strain compatibility")
+                .unwrap();
+            let Member::Concrete(c) = &input.member else {
+                unreachable!()
+            };
+            let mut section = c.clone();
+            section.fck *= alpha;
+            let (expected, jump) = reference(&section, &input.actions[0]);
+            println!(
+                "alpha={alpha} my={my} ratio={} reference={expected} jump={jump}",
+                row.utilisation
+            );
+            assert!((row.utilisation / expected - 1.).abs() < 1e-7);
+        }
     }
 }

@@ -87,21 +87,23 @@ impl Concrete {
         // At a bar crossing the two limiting directions can straddle the
         // demand without meeting. Keep the weaker axial-equilibrium state.
         let state = solve(range[last]);
-        let [_, my, mz] = state.f;
-        let demand = libm::hypot(a.my, a.mz);
-        let aligned = (my * a.mz - mz * a.my).abs() <= 1e-7 * state.moment() * demand;
-        if aligned {
-            (state, true)
+        let other = solve(range[1 - last]);
+        let cross = |s: &State| s.f[2] * a.my - s.f[1] * a.mz;
+        let tolerance = 1e-7 * libm::hypot(a.my, a.mz);
+        let aligned = |s: &State| cross(s).abs() <= tolerance * s.moment();
+        if aligned(&state) && aligned(&other) {
+            return (state, true);
+        }
+        let bracketed = if last == 0 {
+            cross(&other) >= 0.
         } else {
-            let other = solve(range[1 - last]);
-            let cross = other.f[2] * a.my - other.f[1] * a.mz;
-            let bracketed = if last == 0 { cross >= 0. } else { cross <= 0. };
-            let weaker = if other.moment() < state.moment() {
-                other
-            } else {
-                state
-            };
-            (weaker, bracketed)
+            cross(&other) <= 0.
+        };
+        if bracketed && other.moment() < state.moment() {
+            (other, true)
+        } else {
+            let usable = bracketed || aligned(&state);
+            (state, usable)
         }
     }
 
