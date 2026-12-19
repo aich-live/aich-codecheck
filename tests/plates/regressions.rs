@@ -50,6 +50,7 @@ fn eccentric_transfer() {
     let base = row(&run(&v), "inner punching").utilisation;
     near(base, 0.388, 0.002);
     v["actions"][0]["pad"]["my"] = json!(20e6);
+    v["actions"][0]["pad"]["stability"] = json!({"n":300000,"mx":0,"my":15e6,"hx":0,"hy":0,"z":0});
     assert!(aich_codecheck::json(&v.to_string()).is_err());
     v["actions"][0]["pad"]
         .as_object_mut()
@@ -111,10 +112,14 @@ fn single_basic_at_boundary() {
 }
 
 #[test]
-fn missing_stability_has_no_ratios() {
+fn missing_stability_needs_axial_only_load() {
     let r = run(&pad());
     assert!(r
         .checks
         .iter()
         .all(|c| !matches!(c.name, "sliding" | "overturning")));
+    let mut v = pad();
+    v["actions"][0]["pad"]["hx"] = json!(30000);
+    let e = aich_codecheck::json(&v.to_string()).unwrap_err();
+    assert!(e.contains("stability combination"));
 }

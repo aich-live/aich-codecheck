@@ -51,7 +51,8 @@ The full-contact linear pressure check reports extreme corners. Bearing compares
 and effective pressure against allowable, using reduced dimensions B − 2|ex| and L − 2|ey|.
 Supply an independent favourable-G combination inside each pad action, for example
 `"stability":{"n":300000,"mx":0,"my":0,"hx":15000,"hy":0,"z":450}`.
-Omitting it suppresses both stability ratios. A partial combination is invalid.
+It is required whenever the action has moments or horizontal loads; an axial-only action may omit
+it, and then reports no stability ratios. A partial combination is invalid.
 Sliding uses its resultant horizontal demand divided by friction times its n. Overturning reports
 the larger moment ratio about the two toes. These are equilibrium and bearing screens.
 Supply design friction and allowable pressure appropriate to the combination. Separate

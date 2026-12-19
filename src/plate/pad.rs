@@ -66,8 +66,12 @@ impl Pad {
         require(a.z >= 0., "negative horizontal load height")?;
         let ex = (a.my + a.hx * a.z).abs() / a.n;
         let ey = (a.mx - a.hy * a.z).abs() / a.n;
-        if let Some(load) = &a.stability {
-            self.stability(load, r)?;
+        match &a.stability {
+            Some(load) => self.stability(load, r)?,
+            None => require(
+                [a.mx, a.my, a.hx, a.hy].iter().all(|v| *v == 0.),
+                "pad moments or horizontal loads need a stability combination",
+            )?,
         }
         let q = a.n / (b * l);
         let dx = 6. * ex / b;
