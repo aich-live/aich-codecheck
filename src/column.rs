@@ -17,7 +17,11 @@ impl Column {
         let [h, d, fck, fs, n, w] = data;
         let length = self.lengths[i];
         let lambda = length * sqrt(12.) / h;
-        let limit = 20. * sqrt(1. + 2. * w) * (1.7 - self.rm) / ((1. + 0.2 * self.creep) * sqrt(n));
+        let base = 20. * sqrt(1. + 2. * w) * (1.7 - self.rm);
+        let limit = match self.factor_a {
+            Some(a) => base * a / sqrt(n),
+            None => base / ((1. + 0.2 * self.creep) * sqrt(n)),
+        };
         let kr = ((1. + w - n) / (1. + w - 0.4)).clamp(0., 1.);
         let kphi = (1. + (0.35 + fck / 200. - lambda / 150.) * self.creep).max(1.);
         let curvature = kr * kphi * fs / (200000. * 0.45 * d);

@@ -20,6 +20,7 @@ pub struct Concrete {
 pub struct Column {
     pub lengths: [f64; 2],
     pub height: Option<f64>,
+    pub factor_a: Option<f64>,
     pub creep: f64,
     pub rm: f64,
     pub dz: f64,
@@ -208,6 +209,9 @@ impl Concrete {
             ..Default::default()
         };
         if let Some(c) = &self.column {
+            if let Some(a) = c.factor_a {
+                require(a > 0. && a <= 1., "EN1992-1-1 (5.13N): require 0 < A <= 1")?;
+            }
             positive(&[c.dz, c.height.unwrap_or(1.)])?;
             positive(&c.lengths)?;
             require(

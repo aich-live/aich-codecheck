@@ -24,6 +24,7 @@ impl Shape {
             internal
         };
         let out = match *self {
+            Self::Solid => 3,
             Self::Chs { dt } => {
                 positive(&[dt])?;
                 class(dt * fy / 235., [50., 70., 90.])

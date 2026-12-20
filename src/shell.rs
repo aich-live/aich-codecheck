@@ -65,7 +65,7 @@ impl Steel {
         self.cylinder(dt)?;
         require(
             a.vy == 0. && a.vz == 0. && a.t == 0.,
-            "shell shear buckling requires separate verification",
+            "EN1993-1-6 D.1.4: class 4 CHS shear or torsion requires separate verification",
         )?;
         let gamma = g.m1.max(1.1);
         let rt = (dt - 1.) / 2.;

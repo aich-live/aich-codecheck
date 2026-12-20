@@ -16,6 +16,15 @@ Count one scalar comparison per expected value, including repeated conditions. T
 the absolute error divided by the larger of one and the absolute reference value. The gate
 rejects nonfinite results or errors over 1e-8. Published cases use separate tolerances.
 
+## Member inputs in 0.4.0
+
+The tests in `tests/member_inputs.rs` cover signed load heights on free-to-warp cantilevers,
+elastic Table B.1 interaction and the independent concrete slenderness factor A.
+See the [derivations and sources](../CHANGELOG.md#validation-of-the-new-inputs).
+Separate tests check that FreeEnd refuses adjacent-span restraint and that both Rust and JSON
+refuse class 4 CHS transverse shear, torsion and combinations under EN 1993-1-6 D.1.4.
+The rounded tube properties in the refusal test do not establish a shell shear resistance.
+
 ## Grid
 
 All 25,368 comparisons passed. No discrepancy exceeded the tolerance on either side.

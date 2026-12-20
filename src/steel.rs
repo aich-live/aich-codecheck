@@ -33,6 +33,7 @@ pub struct Steel {
 #[derive(Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum Shape {
+    Solid,
     I { flange: f64, web: f64 },
     Rhs { flange: f64, web: f64 },
     Chs { dt: f64 },
@@ -40,6 +41,7 @@ pub enum Shape {
 #[derive(Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum Method {
+    B1 { cmy: f64, cmz: f64 },
     A { cmy: f64, cmz: f64, cmlt: f64 },
     B { cmy: f64, cmz: f64, cmlt: f64 },
 }
@@ -99,6 +101,21 @@ impl Steel {
             Lateral::General { critical, alpha } => (critical, *alpha, 1., 0.2),
             Lateral::Rolled { critical, alpha } => (critical, *alpha, g.beta_lt, g.lambda_lt0),
         };
+        if matches!(
+            critical,
+            Critical::Computed {
+                load: Load::FreeEnd { .. },
+                ..
+            }
+        ) {
+            require(
+                matches!(self.lateral, Lateral::General { .. })
+                    && matches!(self.shape, Shape::I { .. })
+                    && self.iy >= self.iz
+                    && actions.iter().all(|a| a.mz == 0.),
+                "EN1993-1-1 6.3.2: FreeEnd requires General and major-axis I bending only",
+            )?;
+        }
         let mcr = critical.moment(self.iz, actions)?;
         positive(&[mcr, alpha])?;
         let lambda = sqrt(self.wy * self.fy / mcr);
@@ -118,7 +135,9 @@ impl Steel {
         ])?;
         positive(&self.lengths)?;
         positive(&self.alpha)?;
-        if self.shape.classify(self.fy, a)? == 4 {
+        let class = self.shape.classify(self.fy, a)?;
+        self.scope(a)?;
+        if class == 4 {
             let (mut section, area) = match self.shape {
                 Shape::Chs { dt } => self.shell(dt, a, g, r)?,
                 _ => {
@@ -133,6 +152,21 @@ impl Steel {
             return section.evaluate(a, g, r, actions, area);
         }
         self.evaluate(a, g, r, actions, self.area)
+    }
+    fn scope(&self, a: &Action) -> Result {
+        if matches!(self.method, Method::B1 { .. }) {
+            require(
+                matches!(self.shape, Shape::Rhs { .. } | Shape::Solid) && self.plastic.is_none(),
+                "EN1993-1-1 Table B.1: require elastic RHS or solid bar",
+            )?;
+        }
+        if matches!(self.shape, Shape::Solid) {
+            require(
+                matches!(self.method, Method::B1 { .. }) && a.t == 0.,
+                "EN1993-1-1 Table B.1, 6.2.7: solid bars require B1 and zero torsion",
+            )?;
+        }
+        Ok(())
     }
     fn evaluate(
         &self,
@@ -220,6 +254,13 @@ impl Method {
                 let by = cmy * cmlt / (1. - y.ratio);
                 let bz = cmz / (1. - z.ratio);
                 [by * mu(y), bz * mu(y), by * mu(z), bz * mu(z)]
+            }
+            Self::B1 { cmy, cmz } => {
+                require(
+                    cmy.is_finite() && cmz.is_finite() && cmy > 0. && cmz > 0.,
+                    "EN1993-1-1 Table B.1: require positive moment factors",
+                )?;
+                return Self::B { cmy, cmz, cmlt: 1. }.factors(y, z, n, false);
             }
             Self::B { cmy, cmz, cmlt } => {
                 positive(&[cmy, cmz, cmlt])?;

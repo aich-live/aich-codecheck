@@ -85,13 +85,16 @@ The shell demand adds absolute bending stresses to signed axial stress and floor
 For member interaction, scale compression area and elastic moduli by χw × min(m0, m1)/γM1.
 This bounds the design strength by the shell resistance before the member reduction.
 Member slenderness uses χw A fy before partial factors.
-Euler stiffness and tensile area remain gross. Excludes shear, torsion, pressure and local loads.
+Euler stiffness and tensile area remain gross. Pressure and local loads remain outside scope.
+Class 4 CHS with nonzero vy, vz or t require separate shear buckling verification
+under EN 1993-1-6 D.1.4. The check refuses the entire action set, including combined loads,
+even when a torsion modulus is supplied.
 
 For class 1/2 provide plastic moduli and capped web fraction, for example
 `"plastic":{"wy":460000,"wz":110000,"a":0.4}` for I/H. RHS also requires `af`, the capped flange
 fraction from (6.40). For CHS use equal moduli and omit fractions. CHS uses a linear axial
 reduction with resultant bending. Member stability remains elastic. Plastic checks require
-shear utilisation at most 0.5 and zero torque. For elastic RHS or CHS supply the torsion
+shear utilisation at most 0.5 and zero torque. For elastic RHS or class 1–3 CHS supply the torsion
 modulus `wt` in mm³ for free uniform torsion. Use twice the median enclosed area times the
 minimum wall thickness in the thin-wall approximation. Torque reduces shear resistance under (6.28).
 For the elastic stress check supply shear areas consistent with peak wall stress.
@@ -102,6 +105,10 @@ The default section check uses elastic linear interaction. High shear reduces th
 conservatively. A positive demand with exhausted residual resistance reports the largest
 finite floating-point ratio. Supply design moment factors cmy, cmz, cmlt under method A or B for the elastic
 interaction equations. Use A for circular sections. Select Restrained for full lateral restraint.
+For elastic RHS and doubly symmetric solid bars verified as not susceptible to torsional
+deformation, use `"method":{"B1":{"cmy":1,"cmz":1}}` for Table B.1.
+Keep the actual lateral model. Use `"shape":"Solid"` for solid bars with elastic section
+properties (reported as class 3 for design), B1 and no torsion.
 For General or Rolled supply alpha and critical, for example
 `{"General":{"alpha":0.34,"critical":{"Input":120000000}}}`.
 Computed accepts length, lateral and warping factors k and kw, torsion constant it, warping
@@ -127,6 +134,15 @@ The C1 bound uses [SCI SN003b Table 3.1](https://steelconstruction.info/upload/W
 C1 above unity, nonzero heights, Stations, Distributed and Midpoint require fork supports (k = kw = 1).
 Distributed and Midpoint use SN003a Table 3.2. The elastic critical moment assumes double symmetry,
 E = 210000 and G = 81000.
+For General on doubly symmetric I sections under major-axis bending, a free-to-warp
+cantilever or equivalent overhang can instead use k = 2, kw = 1 and
+`"load":{"FreeEnd":{"hs":200,"factor":2.1,"c2":0.8,"zg":100}}`.
+Here hs is the flange centroid spacing in mm. Replace the illustrative C1 (factor) and C2
+with verified coefficients for the restraint, load diagram, height and torsional parameter
+(0.1 ≤ K ≤ 2.5). Positive zg destabilises. This model excludes backspan stiffness
+and fixed warping. FreeEnd rejects explicit `backspan` and `adjacent_span_restraint` inputs.
+Omitting these fields is only appropriate when adjacent-span restraint can be excluded.
+See [validation sources](CHANGELOG.md).
 The rolled method uses the unmodified reduction without a moment-gradient bonus.
 
 From version 0.1.1, Method A stops at the Euler load and Method B omits interaction rows
@@ -157,6 +173,8 @@ or give vertical area_per_mm and strut cotangent cot. Check detailing independen
 
 Column inputs are lengths in y,z order, effective creep ratio creep, signed end moment ratio rm
 and secondary effective depth dz. Supply creep (φef) explicitly. Zero means no effective creep.
+Optional `column.factor_a` in (0,1] sets A in (5.13N) only. For example, 0.7 uses the
+simplified value when effective creep for the limit is unknown. Curvature still uses creep.
 Supply first-order moments without geometric imperfections. For an isolated braced column,
 EN 1992-1-1 §5.2(5)–(7) gives θi = αh/200 with αm = 1. Optional physical height `height` in mm
 sets αh = clamp(2/√(height/1000), 2/3, 1). Omission uses αh = 1.
