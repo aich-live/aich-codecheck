@@ -5,3 +5,8 @@ __pycache__/
 
 /wasm/pkg/
 /.venv/
+/site/.vitepress/cache/
+/site/.vitepress/dist/
+/wasm/README.md
+/wasm/NOTICE
+/wasm/LICENSE-*

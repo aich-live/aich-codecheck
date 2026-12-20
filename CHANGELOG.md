@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.1
+
+- Add tested Python and WebAssembly examples and an interactive steel beam calculator.
+- Include the reference and license files in npm archives and attach checksums to releases.
+- Keep member calculations unchanged.
+
 ## 0.4.0
 
 All three inputs are opt-in. Existing JSON models retain their original calculation paths.

@@ -1,0 +1,3 @@
+aich-codecheck
+Calculations implemented in Rust with Python and WebAssembly bindings.
+Eurocode references identify the calculation methods. No standards text is distributed.

@@ -1,12 +1,30 @@
 {
   "name": "aich-codecheck",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "license": "MIT OR Apache-2.0",
   "type": "module",
-  "exports": {".": {"types": "./pkg/check.d.ts", "default": "./pkg/check.js"}},
-  "files": ["pkg"],
+  "exports": {
+    ".": {
+      "types": "./pkg/check.d.ts",
+      "default": "./pkg/check.js"
+    }
+  },
+  "files": [
+    "pkg",
+    "README.md",
+    "LICENSE-MIT",
+    "LICENSE-APACHE",
+    "NOTICE"
+  ],
   "scripts": {
     "build": "cargo build --locked --release --target wasm32-unknown-unknown && node build.js",
-    "test": "node --test test.js"
-  }
+    "test": "node --test test.js examples.mjs",
+    "prepack": "npm run build"
+  },
+  "description": "Eurocode structural member checks with clause references",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aich-live/aich-codecheck.git"
+  },
+  "homepage": "https://codecheck.aich.live"
 }

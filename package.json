@@ -1,0 +1,22 @@
+{
+  "name": "aich-codecheck",
+  "version": "0.4.1",
+  "description": "Eurocode structural member checks with clause references",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aich-live/aich-codecheck.git"
+  },
+  "homepage": "https://codecheck.aich.live",
+  "license": "MIT OR Apache-2.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "npm --prefix wasm run build",
+    "site:dev": "npm run build && vitepress dev site",
+    "site:build": "npm run build && vitepress build site"
+  },
+  "devDependencies": {
+    "vitepress": "1.6.4",
+    "vue": "3.5.22"
+  }
+}
