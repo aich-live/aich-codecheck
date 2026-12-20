@@ -105,7 +105,7 @@ aich_codecheck::check(input: &Input) -> Result<Report, String>
 
 | Parameter | Unit | Meaning |
 |---|---|---|
-| input | N, mm, MPa | Input with Member, Vec<Action> and Annex |
+| input | N, mm, MPa | Input with Member, `Vec<Action>` and Annex |
 
 Returns a Report containing Check rows or a validation error message.
 

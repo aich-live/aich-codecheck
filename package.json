@@ -13,10 +13,25 @@
   "scripts": {
     "build": "npm --prefix wasm run build",
     "site:dev": "npm run build && vitepress dev site",
-    "site:build": "npm run build && vitepress build site"
+    "site:build": "npm run build && vitepress build site",
+    "test": "bash tools/verify.sh",
+    "prepack": "npm run build"
   },
   "devDependencies": {
     "vitepress": "1.6.4",
     "vue": "3.5.22"
+  },
+  "files": [
+    "wasm/pkg",
+    "README.md",
+    "LICENSE-MIT",
+    "LICENSE-APACHE",
+    "NOTICE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./wasm/pkg/check.d.ts",
+      "default": "./wasm/pkg/check.js"
+    }
   }
 }
