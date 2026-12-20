@@ -2,6 +2,14 @@
 
 Start with the [worked files](examples/README.md). The field definitions are public Rust types.
 
+## National annex
+
+The optional JSON object `annex` overrides individual [defaults](../src/lib.rs).
+A separate file replaces that object. See the [sample](examples/annex.json).
+Steel m0, m1 and m2 are partial factors. beta_lt and lambda_lt0 control the rolled curve.
+Concrete uses gamma_c, gamma_s, alpha_cc, cot_max and crdc (numerator before division by gamma_c).
+Timber uses solid and glulam partial factors and the shear width multiplier kcr.
+
 ## Steel
 
 Supply gross area, inertias iy and iz, elastic moduli wy and wz, shear areas avy and avz,
@@ -82,7 +90,8 @@ C2 explicitly. Use a positive C2 for nonzero heights. The critical moment includ
 Quarter-point moments alone cannot distinguish a UDL from two equal loads at third points.
 Stations therefore takes no moment-gradient benefit. Use Distributed or Midpoint for known diagrams.
 
-The C1 bound uses [SCI SN003b Table 3.1](https://steelconstruction.info/upload/Wiki-Files/0/0f/SN003b.pdf#page=5).
+The C1 bound uses
+[SCI SN003b Table 3.1](https://steelconstruction.info/upload/Wiki-Files/0/0f/SN003b.pdf#page=5).
 C1 above unity, nonzero heights, Stations, Distributed and Midpoint require fork supports (k = kw = 1).
 Distributed and Midpoint use SN003a Table 3.2. The elastic critical moment assumes double symmetry,
 E = 210000 and G = 81000.

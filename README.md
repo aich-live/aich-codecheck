@@ -46,21 +46,30 @@ print(round(report["utilisation"], 6), report["pass"])
 ## API
 
 <!-- #region api -->
-### Initialize WebAssembly
+### init
 
 ```
 init(options?): Promise<InitOutput>
-initSync(options): InitOutput
 ```
 
 | Parameter | Unit | Meaning |
 |---|---|---|
 | options.module_or_path | — | Async InitInput or promise of URL, request, response, bytes or module |
-| options.module | — | SyncInitInput containing bytes or a compiled WebAssembly.Module |
 
 Import the default export as `init`. In browsers, serve `check_bg.wasm` beside `check.js`
-and call `await init()` once. Both initializers return the raw exports. Loading or compilation
-errors reject the promise or throw synchronously.
+and call `await init()` once. The promise resolves to the raw exports or rejects on load or compile errors.
+
+### initSync
+
+```
+initSync(options): InitOutput
+```
+
+| Parameter | Unit | Meaning |
+|---|---|---|
+| options.module | — | SyncInitInput containing bytes or a compiled WebAssembly.Module |
+
+Returns the raw exports. Invalid modules throw synchronously.
 
 ### Check a member in Python or JavaScript
 
@@ -76,7 +85,7 @@ check(input: string): string
 | actions[].n | N | Axial force, compression positive |
 | actions[].vy, vz | N | Shears along the local axes |
 | actions[].my, mz, t | N mm | Bending moments and torque |
-| actions[].slab, pad | mixed | Nested [plate loads](https://github.com/aich-live/aich-codecheck/blob/main/docs/plates.md) |
+| actions[].slab, pad | mixed | Nested SlabLoad or PadLoad |
 | annex | — | Partial factors and national parameters overriding recommended defaults |
 
 Omitted member forces are zero. Keep actions concurrent and stations in order.
@@ -107,7 +116,8 @@ Returns a Report containing Check rows or a validation error message.
 | Plates | Material, Strip, Slab, Position, SlabLoad, Pad, PadLoad, Stability |
 | Timber | Timber, Grade, Duration, Deflection |
 
-See [member properties and restrictions](https://github.com/aich-live/aich-codecheck/blob/main/docs/member-inputs.md).
+See the [plate loads](https://github.com/aich-live/aich-codecheck/blob/main/docs/plates.md)
+and [member inputs](https://github.com/aich-live/aich-codecheck/blob/main/docs/member-inputs.md).
 
 ### Check JSON in Rust
 
@@ -164,6 +174,7 @@ See both [hand calculations](https://github.com/aich-live/aich-codecheck/tree/ma
 <!-- #region validation -->
 [Release tests](https://github.com/aich-live/aich-codecheck/tree/main/tests) pin complete report hashes.
 Both adapters compare five reports byte for byte with the native executable and test invalid input.
+The reference grid covers 25,368 scalar comparisons at a scaled tolerance of 1e-8.
 Load sweeps hold axial force fixed because compression can increase concrete bending resistance.
 See [independent checks](https://github.com/aich-live/aich-codecheck/blob/main/docs/adjudication.md)
 and [numerical validation](https://github.com/aich-live/aich-codecheck/blob/main/docs/validation.md).
