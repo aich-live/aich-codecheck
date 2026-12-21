@@ -22,8 +22,54 @@ The tests in `tests/member_inputs.rs` cover signed load heights on free-to-warp 
 elastic Table B.1 interaction and the independent concrete slenderness factor A.
 See the [derivations and sources](../CHANGELOG.md#validation-of-the-new-inputs).
 Separate tests check that FreeEnd refuses adjacent-span restraint and that both Rust and JSON
-refuse class 4 CHS transverse shear, torsion and combinations under EN 1993-1-6 D.1.4.
+refuse class 4 CHS transverse shear, torsion and combinations without nominal shell inputs.
 The rounded tube properties in the refusal test do not establish a shell shear resistance.
+
+## Class 4 CHS under shear and torsion
+
+The following hand calculations use S275, E = 210000 MPa, quality C, γM1 = 1.1 and
+3000 mm between restraints. The gross modulus is W = π[D⁴ − (D − 2t)⁴]/(32D).
+All stresses are in MPa. Keep full precision until the last step.
+
+| EN 1993-1-6:2007 quantity | 101.6 × 1.2 | 168.3 × 2 |
+|---|---:|---:|
+| r in mm | 50.2 | 83.15 |
+| W in mm³ | 9389.459533 | 42931.426446 |
+| ω = 3000/√(rt), D.31 | 386.526054 | 232.635040 |
+| Cτ, D.33–D.38 | 1.01322733 (long) | 1 (medium) |
+| τcr = 157500 Cτ t/(r√ω), D.32 | 194.032999 | 248.376633 |
+| λτ = √(275/(√3 τcr)), 8.17 | 0.90458261 | 0.79952246 |
+| χτ = 1 − 0.6(λτ − 0.4)/(√1.25 − 0.4), Table D.6, D.39, 8.14 | 0.57836318 | 0.66615303 |
+| τRd = 275χτ/(1.1√3), 8.11–8.12 | 83.479535 | 96.150907 |
+| χw from D.1.2 with Cx = 0.60 | 0.86045319 | 0.86147399 |
+
+Both exceed the D.40 exemption limit. The three load cases below use our peak shear model
+and the two single checks and interaction in §8.5.3 (8.18–8.19), D.1.6 (D.46–D.49).
+Values are shell row utilisations. Section and member checks run separately.
+
+| Calculation | 101.6 × 1.2 | 168.3 × 2 |
+|---|---:|---:|
+| Shear only, V = √(6000² + 8000²) N, τV = 10000/(πrt) | 52.840287 | 19.140703 |
+| τV/τRd | 0.63297294 | 0.19906939 |
+| Torsion only, τT = 500000/(2πr²t) | 26.314884 | 5.754872 |
+| τT/τRd | 0.31522557 | 0.05985249 |
+| Both with 1 kN m bending, x = 10⁶/(W × 250χw) | 0.49509911 | 0.10815398 |
+| s = (τV + τT)/τRd | 0.94819851 | 0.25892189 |
+| x^(1.25 + 0.75χw) + s^(1.75 + 0.25χτ) | 1.16797390 | 0.08978205 |
+
+The smaller tube fails interaction despite passing both single checks.
+`tests/shell_shear.rs` checks τcr, τRd and the three utilisation results within 1e-6.
+
+### Independent elastic comparison
+
+[NASA SP-8007 (1968), §4.2.4, p. 11](https://ntrs.nasa.gov/citations/19690013955)
+equations (25–26) give the classical torsion curve. For the larger tube and ν = 0.3,
+Z = ω²√(1 − ν²) lies between 50 and 78(r/t)²(1 − ν²). Set the correlation factor to
+one for elastic theory, before experimental or fabrication reductions. Equation (26)
+gives 0.747 × 210000 / [(83.15/2)^1.25 √(3000/83.15)] = 247.383126 MPa.
+Substituting ω into D.32 yields the same powers with coefficient 0.750 for medium length.
+That coefficient explains the 0.402% higher result. The smaller tube lies beyond the
+range of this NASA approximation.
 
 ## Grid
 
