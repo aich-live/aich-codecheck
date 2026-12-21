@@ -135,3 +135,12 @@ fn classical_torsion() {
     close(nasa, 247.38312630);
     close(shear.values["tau_cr"] / nasa, 0.75 / 0.747);
 }
+
+#[test]
+fn nominal_shell_refuses_a_bending_modulus_off_the_tube() {
+    let mut v = tube(168.3, 2., json!({"vy":10000,"mz":1000000}));
+    let w = v["member"]["wz"].as_f64().unwrap();
+    v["member"]["wy"] = json!(1.009 * w);
+    v["member"]["wz"] = json!(1.018 * w);
+    assert!(check(&serde_json::from_value(v).unwrap()).is_err());
+}

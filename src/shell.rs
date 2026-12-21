@@ -66,11 +66,14 @@ impl Steel {
         let area = std::f64::consts::PI * t * (diameter - t);
         let inertia = area * ((diameter - t) * (diameter - t) + t * t) / 8.;
         let close = |x: f64, y: f64| (x / y - 1.).abs() <= 0.01;
+        let modulus = 2. * inertia / diameter;
+        let nominal = |w: f64| self.shell.is_none() || close(w, modulus);
         require(
             close(self.area, area)
                 && close(self.iy, inertia)
                 && close(self.iz, inertia)
-                && (self.shell.is_none() || close(self.wy, 2. * inertia / diameter))
+                && nominal(self.wy)
+                && nominal(self.wz)
                 && close(self.wz, self.wy),
             "inconsistent cylinder properties",
         )
