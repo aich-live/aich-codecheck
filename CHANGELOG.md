@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0
 
 - Check class 4 CHS shear, torsion and interaction under EN 1993-1-6:2007 with nominal
   dimensions and restraint spacing. Rust callers constructing Steel literals should set
