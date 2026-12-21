@@ -46,9 +46,30 @@ For member interaction, scale compression area and elastic moduli by χw × min(
 This bounds the design strength by the shell resistance before the member reduction.
 Member slenderness uses χw A fy before partial factors.
 Euler stiffness and tensile area remain gross. Pressure and local loads remain outside scope.
-Class 4 CHS with nonzero vy, vz or t require separate shear buckling verification
-under EN 1993-1-6 D.1.4. The check refuses the entire action set, including combined loads,
-even when a torsion modulus is supplied.
+
+For class 4 CHS with any transverse shear or torque, supply the member field
+`"shell":{"d":101.6,"t":1.2,"length":3000}` in mm. Use nominal outside diameter D, wall
+thickness t and spacing l between BC1 or BC2 restraints. Keep `shape.Chs.dt` equal to D/t
+(relative tolerance 1e-9). Effective member lengths are separate. Missing dimensions cause
+refusal even with a torsion modulus. The check uses r = (D − t)/2 and retains the gross
+property checks. For section torsion it uses the smaller of any supplied wt and 2πr²t.
+
+Our conservative demand model adds the transverse peak √(vy² + vz²)/(πrt) to |T|/(2πr²t)
+where T is action field `t`. It applies the uniform torsional shear resistance to this peak
+even though the transverse contribution varies around the wall.
+
+EN 1993-1-6:2007 D.1.4.1 (D.31–D.38) gives ω = l/√(rt) and τcr = 0.75 E Cτ t/(r√ω).
+Cτ is √(1 + 42/ω³) below 10, one from 10 through 8.7r/t, and √(ωt/r)/3 above that.
+D.1.4.2 Table D.6 gives ατ = 0.75, 0.65 or 0.50 for quality A, B or C (default C).
+Using (D.39–D.40) and §8.5.2 (8.11–8.17), set λ = √(fy/(√3 τcr)), λp = √(ατ/0.4).
+Use χτ = 1 through λ = 0.40, then 1 − 0.60(λ − 0.40)/(λp − 0.40) up to λp,
+then ατ/λ². If r/t ≤ 0.16(E/fy)^0.67, omit the buckling reduction (χτ = 1).
+Divide τRk = χτ fy/√3 by the same γM1 as the meridional row.
+
+Under §8.5.3 (8.18–8.19) and D.1.6 (D.46–D.49), check the compression ratio x and
+shear ratio s = τEd/τRd individually and require x^(1.25 + 0.75χw) + s^(1.75 + 0.25χτ) ≤ 1.
+Tension contributes zero and zero hoop stress removes both hoop terms. The additional
+rows are `shell shear` and `shell interaction`.
 
 For class 1/2 provide plastic moduli and capped web fraction, for example
 `"plastic":{"wy":460000,"wz":110000,"a":0.4}` for I/H. RHS also requires `af`, the capped flange

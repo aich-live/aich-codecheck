@@ -2,7 +2,7 @@
 // Effective lengths, buckling curves and moment factors are design inputs.
 use super::*;
 mod diagram;
-pub use crate::shell::Quality;
+pub use crate::shell::{Quality, Shell};
 use diagram::unity;
 pub use diagram::Load;
 use libm::sqrt;
@@ -12,6 +12,7 @@ use std::f64::consts::PI;
 pub struct Steel {
     #[serde(default)]
     pub quality: Quality,
+    pub shell: Option<Shell>,
     pub shape: Shape,
     pub plates: Option<profile::Plates>,
     pub plastic: Option<profile::Plastic>,

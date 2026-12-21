@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Check class 4 CHS shear, torsion and interaction under EN 1993-1-6:2007 with nominal
+  dimensions and restraint spacing. Rust callers constructing Steel literals should set
+  the new `shell` field to `None` for existing inputs.
+
 ## 0.4.1
 
 - Add tested Python and WebAssembly examples and an interactive steel beam calculator.
