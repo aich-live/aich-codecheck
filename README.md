@@ -34,12 +34,12 @@ The library checks supplied actions. It does not solve the structure.
 ## Performance
 
 <!-- #region performance -->
-One WebAssembly thread on @@MACHINE@@, Node.js @@NODE@@. The floor has 22 timber joists
+One WebAssembly thread on Intel Xeon Platinum 8255C at 2.50 GHz (Linux x64), Node.js v22.23.3. The floor has 22 timber joists
 and three steel girders at a joist span of 5 m, a load of 5 kN/m² and a joist depth of 225 mm.
 
 | Default floor | Median ms | Median checks/s | Worked examples matched |
 | --- | ---: | ---: | ---: |
-| @@ROWS@@ check rows | @@MS@@ | @@RATE@@ | @@MATCHES@@ |
+| 2,114 check rows | 4.04 | 523,512 | 3 of 3 |
 
 Each check is one report row at one station. Timing includes action calculations, JSON conversion
 and member checks. It excludes module loading and drawing. Medians cover one minute after one warm-up.
