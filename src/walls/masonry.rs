@@ -121,7 +121,7 @@ impl Masonry {
     /// Mid-height sections pass their slenderness. Ends have none.
     fn section(
         &self,
-        name: &str,
+        name: &'static str,
         [n, e]: [f64; 2],
         lambda: Option<f64>,
         base: f64,
