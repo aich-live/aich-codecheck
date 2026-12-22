@@ -1,0 +1,189 @@
+// Single leaf, fully bedded masonry with filled perpends.
+// Effective lengths and total design eccentricities come from the caller.
+use crate::{positive, require, Deserialize, Result, Rows};
+use libm::{exp, pow, sqrt};
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Masonry {
+    pub t: f64,
+    pub length: f64,
+    pub hef: f64,
+    pub modulus: f64,
+    pub gamma_m: f64,
+    pub gamma_v: f64,
+    pub group: u8,
+    pub fb: f64,
+    pub fk: Option<f64>,
+    pub mortar: Option<Mortar>,
+    pub fvk0: f64,
+    pub bearing: Option<Bearing>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Mortar {
+    pub fm: f64,
+    pub k: f64,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Bearing {
+    pub width: f64,
+    pub a1: f64,
+    pub hc: f64,
+    pub lefm: f64,
+}
+
+#[derive(Clone, Copy, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MasonryLoad {
+    pub n: [f64; 3],
+    pub e: [f64; 3],
+    pub beam: f64,
+    pub v: f64,
+    pub compression: f64,
+    pub lc: f64,
+}
+
+impl Masonry {
+    fn strength(&self) -> Result<f64> {
+        require((1..=4).contains(&self.group), "unit group outside 1–4")?;
+        positive(&[self.fb, self.gamma_m, self.gamma_v, self.modulus])
+            .map_err(|_| "invalid unit strength, partial factor or modulus")?;
+        match (&self.fk, &self.mortar) {
+            (Some(f), None) if *f > 0. && f.is_finite() => Ok(*f),
+            (None, Some(m)) => {
+                positive(&[m.k, m.fm]).map_err(|_| "invalid K or mortar strength")?;
+                require(
+                    self.fb <= 75. && m.fm <= 20. && m.fm <= 2. * self.fb,
+                    "general purpose mortar or unit strength outside formula range",
+                )?;
+                Ok(m.k * pow(self.fb, 0.7) * pow(m.fm, 0.3))
+            }
+            _ => Err("supply either positive fk or general purpose mortar".into()),
+        }
+    }
+
+    pub(crate) fn run(&self, a: &MasonryLoad, r: &mut Rows) -> Result {
+        let fk = self.strength()?;
+        positive(&[self.t, self.length, self.hef]).map_err(|_| "invalid masonry dimensions")?;
+        positive(&a.n).map_err(|_| "compression required at all three sections")?;
+        let area = self.t * self.length;
+        require(
+            area >= 100000.,
+            "small masonry area below 0.1 m² unsupported",
+        )?;
+        let fd = fk / self.gamma_m;
+        let slender = self.hef / self.t;
+        let lambda = slender * sqrt(fk / self.modulus);
+        require(
+            slender <= 27. && lambda >= 0.063,
+            "outside slenderness range (hef/t <= 27, lambda >= 0.063)",
+        )?;
+        r.add(
+            "slenderness",
+            "EN1996-1-1 5.5.1.4",
+            slender / 27.,
+            &[
+                ("hef_t", slender),
+                ("lambda", lambda),
+                ("fk", fk),
+                ("fd", fd),
+            ],
+        )?;
+        self.vertical(a, lambda, area * fd, r)?;
+        self.local(a.beam, fd, r)?;
+        self.shear(a, r)
+    }
+    fn vertical(&self, a: &MasonryLoad, lambda: f64, base: f64, r: &mut Rows) -> Result {
+        for (i, name) in ["top", "middle", "bottom"].into_iter().enumerate() {
+            let e = a.e[i].abs();
+            require(e < self.t / 2., "eccentricity outside wall")?;
+            let x = (e / self.t).max(0.05);
+            let u = if i == 1 {
+                (lambda - 0.063) / (0.73 - 1.17 * x)
+            } else {
+                0.
+            };
+            let phi = (1. - 2. * x) * exp(-0.5 * u * u);
+            let nr = phi * base;
+            r.add(
+                name,
+                "EN1996-1-1 6.1.2 / Annex G",
+                a.n[i] / nr,
+                &[
+                    ("n", a.n[i]),
+                    ("e", x * self.t),
+                    ("u", u),
+                    ("phi", phi),
+                    ("nrd", nr),
+                ],
+            )?;
+        }
+        Ok(())
+    }
+
+    fn local(&self, beam: f64, fd: f64, r: &mut Rows) -> Result {
+        let Some(b) = &self.bearing else {
+            return require(beam == 0., "missing bearing geometry");
+        };
+        positive(&[b.width, b.hc, b.lefm]).map_err(|_| "invalid bearing dimensions")?;
+        require(
+            beam >= 0. && b.a1 >= 0. && 2. * b.a1 + b.width <= self.length && b.lefm <= self.length,
+            "invalid beam load, end distance or effective length",
+        )?;
+        let ratio = b.width / b.lefm;
+        require(ratio <= 0.45, "bearing area ratio above 0.45")?;
+        let x = b.a1 / b.hc;
+        let beta = if self.group == 1 {
+            ((1. + 0.3 * x) * (1.5 - 1.1 * ratio)).clamp(1., (1.25 + x / 2.).min(1.5))
+        } else {
+            1.
+        };
+        let ab = b.width * self.t;
+        let nr = beta * ab * fd;
+        r.add(
+            "beam bearing",
+            "EN1996-1-1 6.1.3 (6.10–11)",
+            beam / nr,
+            &[
+                ("ab", ab),
+                ("area_ratio", ratio),
+                ("beta", beta),
+                ("beam", beam),
+                ("nrd", nr),
+            ],
+        )
+    }
+
+    fn shear(&self, a: &MasonryLoad, r: &mut Rows) -> Result {
+        require(
+            a.lc > 0. && a.lc <= self.length && a.compression >= 0. && self.fvk0 >= 0.,
+            "invalid compressed length, shear compression or fvk0",
+        )?;
+        require(
+            self.fvk0.is_finite() && a.compression.is_finite(),
+            "nonfinite shear input",
+        )?;
+        let area = self.t * a.lc;
+        let sigma = a.compression / area;
+        let cap = 0.065 * self.fb;
+        let fvk = (self.fvk0 + 0.4 * sigma).min(cap);
+        let vr = fvk * area / self.gamma_v;
+        require(vr > 0., "no masonry shear resistance")?;
+        r.add(
+            "in-plane shear",
+            "EN1996-1-1 3.6.2 / 6.2",
+            a.v.abs() / vr,
+            &[
+                ("sigma", sigma),
+                ("cap", cap),
+                ("fvk", fvk),
+                ("vrd", vr),
+                ("v", a.v),
+            ],
+        )
+    }
+}

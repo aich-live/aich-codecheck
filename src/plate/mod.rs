@@ -2,6 +2,8 @@
 // The effective depth is measured from the opposite compression face.
 use super::*;
 use libm::{cbrt, sqrt};
+mod footing;
+pub use footing::*;
 mod pad;
 mod punch;
 pub use pad::{Pad, PadLoad, Stability};

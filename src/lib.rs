@@ -11,6 +11,7 @@ mod profile;
 mod shell;
 pub mod steel;
 pub mod timber;
+pub mod walls;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -28,6 +29,9 @@ pub enum Member {
     Timber(timber::Timber),
     Slab(plate::Slab),
     Pad(plate::Pad),
+    Masonry(walls::Masonry),
+    Wall(walls::Wall),
+    Footing(plate::Footing),
 }
 #[derive(Default, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -40,6 +44,9 @@ pub struct Action {
     pub t: f64,
     pub slab: Option<plate::SlabLoad>,
     pub pad: Option<plate::PadLoad>,
+    pub masonry: Option<walls::MasonryLoad>,
+    pub wall: Option<walls::WallLoad>,
+    pub footing: Option<plate::FootingLoad>,
 }
 #[derive(Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -161,42 +168,17 @@ fn validate(g: &Annex) -> Result {
     ])
 }
 pub fn check(input: &Input) -> Result<Report> {
+    envelope(input).map_err(|e| match input.member {
+        Member::Masonry(_) | Member::Wall(_) | Member::Footing(_) => format!("not assessed: {e}"),
+        _ => e,
+    })
+}
+fn envelope(input: &Input) -> Result<Report> {
     let g = &input.annex;
     validate(g)?;
     let mut checks = vec![];
     for (station, a) in input.actions.iter().enumerate() {
-        require(
-            a.t == 0. || matches!(input.member, Member::Steel(_)),
-            "torsion requires separate verification",
-        )?;
-        require(
-            [a.n, a.vy, a.vz, a.my, a.mz, a.t]
-                .iter()
-                .all(|x| x.is_finite()),
-            "invalid action",
-        )?;
-        let r = &mut Rows {
-            station,
-            checks: &mut checks,
-        };
-        require(
-            (a.slab.is_some() == matches!(input.member, Member::Slab(_)))
-                && (a.pad.is_some() == matches!(input.member, Member::Pad(_))),
-            "action must match member",
-        )?;
-        if a.slab.is_some() || a.pad.is_some() {
-            require(
-                [a.n, a.my, a.mz, a.vy, a.vz] == [0.; 5],
-                "place all plate actions inside slab or pad",
-            )?;
-        }
-        match &input.member {
-            Member::Steel(s) => s.run(a, g, r, &input.actions)?,
-            Member::Concrete(c) => c.run(a, g, r)?,
-            Member::Timber(t) => t.run(a, g, r)?,
-            Member::Slab(s) => s.run(a.slab.as_ref().ok_or("missing slab")?, g, r)?,
-            Member::Pad(p) => p.run(a.pad.as_ref().ok_or("missing pad")?, g, r)?,
-        }
+        station_check(input, a, station, &mut checks)?;
     }
     let governing = (0..checks.len())
         .max_by(|&i, &j| checks[i].utilisation.total_cmp(&checks[j].utilisation))
@@ -209,7 +191,67 @@ pub fn check(input: &Input) -> Result<Report> {
         checks,
     })
 }
+fn station_check(input: &Input, a: &Action, station: usize, checks: &mut Vec<Check>) -> Result {
+    let g = &input.annex;
+    require(
+        a.t == 0. || matches!(input.member, Member::Steel(_)),
+        "torsion requires separate verification",
+    )?;
+    require(
+        [a.n, a.vy, a.vz, a.my, a.mz, a.t]
+            .iter()
+            .all(|x| x.is_finite()),
+        "invalid action",
+    )?;
+    let r = &mut Rows { station, checks };
+    require(
+        (a.slab.is_some() == matches!(input.member, Member::Slab(_)))
+            && (a.pad.is_some() == matches!(input.member, Member::Pad(_))),
+        "action must match member",
+    )?;
+    let nested = [a.masonry.is_some(), a.wall.is_some(), a.footing.is_some()];
+    let expected = [
+        matches!(input.member, Member::Masonry(_)),
+        matches!(input.member, Member::Wall(_)),
+        matches!(input.member, Member::Footing(_)),
+    ];
+    require(
+        nested == expected,
+        "missing or mismatched masonry, wall or footing action",
+    )?;
+    if nested.contains(&true) || a.slab.is_some() || a.pad.is_some() {
+        require(
+            [a.n, a.my, a.mz, a.vy, a.vz] == [0.; 5],
+            if nested.contains(&true) {
+                "place all actions inside the matching load object"
+            } else {
+                "place all plate actions inside slab or pad"
+            },
+        )?;
+    }
+    match &input.member {
+        Member::Steel(s) => s.run(a, g, r, &input.actions)?,
+        Member::Concrete(c) => c.run(a, g, r)?,
+        Member::Timber(t) => t.run(a, g, r)?,
+        Member::Slab(s) => s.run(a.slab.as_ref().ok_or("missing slab")?, g, r)?,
+        Member::Pad(p) => p.run(a.pad.as_ref().ok_or("missing pad")?, g, r)?,
+        Member::Masonry(m) => m.run(a.masonry.as_ref().ok_or("missing masonry")?, r)?,
+        Member::Wall(w) => w.run(a.wall.as_ref().ok_or("missing wall")?, g, r)?,
+        Member::Footing(f) => f.run(a.footing.as_ref().ok_or("missing footing")?, g, r)?,
+    }
+    Ok(())
+}
 pub fn json(input: &str) -> Result<String> {
-    let model = serde_json::from_str(input).map_err(|e| e.to_string())?;
+    let model = serde_json::from_str(input).map_err(|e| {
+        if let Ok(v) = serde_json::from_str::<serde_json::Value>(input) {
+            if matches!(
+                v["member"]["code"].as_str(),
+                Some("wall" | "footing" | "masonry")
+            ) {
+                return format!("not assessed: {e}");
+            }
+        }
+        e.to_string()
+    })?;
     serde_json::to_string(&check(&model)?).map_err(|e| e.to_string())
 }

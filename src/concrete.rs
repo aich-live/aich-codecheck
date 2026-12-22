@@ -247,7 +247,7 @@ impl Concrete {
         }
         self.section(&load, fc, fs, nr, r)
     }
-    fn section(&self, load: &Action, fc: f64, fs: f64, nr: f64, r: &mut Rows) -> Result {
+    pub(super) fn section(&self, load: &Action, fc: f64, fs: f64, nr: f64, r: &mut Rows) -> Result {
         if load.n >= nr && load.my + load.mz > 0. {
             // No residual bending resistance. Keep the finite axial ratio in its own row.
             return r.add(
