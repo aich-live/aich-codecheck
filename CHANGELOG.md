@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.0
+
+- Add masonry compression, beam bearing and shear, braced concrete walls and strip footings.
+  See [inputs, calculation references and limits](docs/walls.md).
+- Rust callers using Action literals must add masonry, wall and footing options.
+  Exhaustive Member matches need the three new variants.
+- Add worked checkpoints, adapter parity cases and a byte comparison against 0.5.0.
+
 ## 0.5.0
 
 - Check class 4 CHS shear, torsion and interaction under EN 1993-1-6:2007 with nominal

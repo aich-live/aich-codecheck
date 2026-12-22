@@ -14,6 +14,7 @@ Compute Eurocode utilisation ratios and governing clauses for structural members
 
 - Check steel section resistance and stability under EN 1993-1-1:2005 §§6.2–6.3.
 - Check reinforced concrete beams, columns, slabs and pads under EN 1992-1-1:2004 §§5.8, 6.1–6.4.
+- Check masonry walls under EN 1996-1-1 and concrete walls and strip footings under EN 1992-1-1.
 - Check timber strength and stability under EN 1995-1-1:2004 §§6.1–6.3.
 - Evaluate concurrent actions at each station in N, mm, N mm and MPa. Return the worst ratio.
 
@@ -81,14 +82,16 @@ check(input: string): string
 | Parameter | Unit | Meaning |
 |---|---|---|
 | input | — | JSON string with one member, a nonempty actions array and optional annex |
-| member.code | — | steel, concrete, timber, slab or pad |
+| member.code | — | steel, concrete, timber, slab, pad, masonry, wall or footing |
 | actions[].n | N | Axial force, compression positive |
 | actions[].vy, vz | N | Shears along the local axes |
 | actions[].my, mz, t | N mm | Bending moments and torque |
 | actions[].slab, pad | mixed | Nested SlabLoad or PadLoad |
+| actions[].masonry, wall, footing | mixed | Required nested actions for the matching code |
 | annex | — | Partial factors and national parameters overriding recommended defaults |
 
-Omitted member forces are zero. Keep actions concurrent and stations in order.
+Omitted top-level forces are zero. Supply nested wall and footing loads explicitly.
+Keep actions concurrent and stations in order.
 Include the design maxima needed for stability. Only closed steel sections accept torsion.
 
 The result is a JSON report. Each row in `checks` gives a zero-based station, name, clause,
@@ -114,9 +117,11 @@ Returns a Report containing Check rows or a validation error message.
 | Steel | Steel, Shape, Quality, Method, Lateral, Critical, Load |
 | Concrete | Concrete, Column, Links, Span |
 | Plates | Material, Strip, Slab, Position, SlabLoad, Pad, PadLoad, Stability |
+| Walls and foundations | Masonry, MasonryLoad, Wall, WallLoad, Footing, FootingLoad |
 | Timber | Timber, Grade, Duration, Deflection |
 
-See the [plate loads](https://github.com/aich-live/aich-codecheck/blob/main/docs/plates.md)
+See [walls and strip footings](https://github.com/aich-live/aich-codecheck/blob/main/docs/walls.md),
+[plate loads](https://github.com/aich-live/aich-codecheck/blob/main/docs/plates.md)
 and [member inputs](https://github.com/aich-live/aich-codecheck/blob/main/docs/member-inputs.md).
 
 ### Check JSON in Rust
@@ -173,7 +178,7 @@ See both [hand calculations](https://github.com/aich-live/aich-codecheck/tree/ma
 
 <!-- #region validation -->
 [Release tests](https://github.com/aich-live/aich-codecheck/tree/main/tests) pin complete report hashes.
-Both adapters compare five reports byte for byte with the native executable and test invalid input.
+Both adapters compare ten reports byte for byte with the native executable and test invalid input.
 The reference grid covers 25,368 scalar comparisons at a scaled tolerance of 1e-8.
 Load sweeps hold axial force fixed because compression can increase concrete bending resistance.
 See [independent checks](https://github.com/aich-live/aich-codecheck/blob/main/docs/adjudication.md)
