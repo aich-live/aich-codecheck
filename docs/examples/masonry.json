@@ -1,0 +1,11 @@
+{
+  "member": {
+    "code": "masonry", "t": 150, "length": 1000, "hef": 1725, "modulus": 2182,
+    "gamma_m": 3, "gamma_v": 2.5, "group": 1, "fb": 3.77,
+    "mortar": {"k": 0.70, "fm": 2}, "fvk0": 0.1
+  },
+  "actions": [{"masonry": {
+    "n": [38850, 43771, 48692], "e": [4, 6, 5],
+    "beam": 0, "v": 5000, "compression": 30000, "lc": 1000
+  }}]
+}

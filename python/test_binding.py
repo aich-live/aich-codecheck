@@ -35,6 +35,11 @@ class Binding(unittest.TestCase):
     def test_pad(self) -> None:
         self.compare("pad")
 
+    def test_walls(self) -> None:
+        for name in ("masonry", "wall", "plain-wall", "footing", "plain-footing"):
+            with self.subTest(name=name):
+                self.compare(name)
+
     def test_invalid(self) -> None:
         with self.assertRaises(ValueError):
             aich_codecheck.check("{}")

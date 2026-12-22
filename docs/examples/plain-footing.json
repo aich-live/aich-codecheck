@@ -1,0 +1,7 @@
+{
+  "member": {
+    "code": "footing", "width": 1000, "wall": 200, "allowable": 0.25,
+    "design": {"plain": {"h": 400, "fctd_pl": 1, "fcvd": 0.8, "acc": 200000}}
+  },
+  "actions": [{"footing": {"n": 100000, "e": 100}}]
+}

@@ -1,0 +1,10 @@
+{
+  "member": {
+    "code": "footing", "width": 1400, "wall": 300, "allowable": 0.2611,
+    "design": {"reinforced": {
+      "section": {"h": 500, "fck": 25, "fyk": 500},
+      "x": {"d": 430, "bottom": 628.3}
+    }}
+  },
+  "actions": [{"footing": {"n": 322700, "e": 0}}]
+}

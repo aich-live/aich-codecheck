@@ -1,0 +1,4 @@
+{
+  "member": {"code": "wall", "t": 200, "l0": 3000, "design": {"plain": {"fcd_pl": 12}}},
+  "actions": [{"wall": {"n": 300000, "e": 20}}]
+}
