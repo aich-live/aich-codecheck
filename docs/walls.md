@@ -41,7 +41,9 @@ still apply. No small-area adjustment is implemented, so area must be at least 1
   nearest end clearance a1, bearing height hc and effective spread length lefm at mid-height
   from Figure 6.2. Check interruptions and overlapping spreads separately. The area ratio
   width/lefm must be at most 0.45. Only group 1 receives the bounded enhancement in Eq. 6.11.
-  See the vertical design guide (reference 1).
+  See the vertical design guide (reference 1). A lefm beyond the 60° spread to mid-height is refused.
+  With a beam also supply `under`, the force n and eccentricity e at mid-height within lefm.
+  Include the beam and every load above that strip. The whole wall can pass while this strip fails.
 - Supply in-plane v, compressed length lc and concurrent favourable vertical force compression
   over that length. The filled joint rule (reference 2) uses the smaller of 0.065 fb and
   fvk0 + 0.4 compression/(t lc). Divide by gamma_v and multiply by t lc.
@@ -53,8 +55,10 @@ still apply. No small-area adjustment is implemented, so area must be at least 1
 Use a 1000 mm strip of thickness t and out-of-plane effective length l0. Supply n per strip and
 eccentricity e in mm. The two designs use different imperfection conventions.
 
-- [Plain or lightly reinforced](examples/plain-wall.json) ignores steel. Supply the reduced
-  design compression strength fcd_pl directly and total first-order e including imperfections.
+- [Plain or lightly reinforced](examples/plain-wall.json) ignores steel. Supply the design strength
+  fcd_pl = αcc,pl fck/γC, where the recommended αcc,pl is 0.8 rather than the reinforced value, and
+  the total first-order e including an imperfection of l0/400. Cast walls below 120 mm are outside
+  the scope of §12.9.1.
   EC2 §12.6.5 (reference 3) uses λ = √12 l0/t ≤ 86. With x = 1 − 2|e|/t, resistance is
   1000 t fcd_pl min(x, 1.14x − 0.02 l0/t). A nonpositive factor is outside scope.
 - [Reinforced](examples/wall.json) takes the larger first-order end eccentricity before
@@ -65,6 +69,10 @@ eccentricity e in mm. The two designs use different imperfection conventions.
   max(0.25 vertical, 0.001 gross area). Verify face distribution and national rules separately.
   The existing [column method](member-inputs.md) adds l0/400 imperfection, uses the annex
   concrete and steel factors, and activates nominal curvature beyond the slenderness threshold.
+  Set rm to 1 for moments from soil, wind or other transverse load, and include their mid-height
+  moment in e. The check uses rm = 1 itself where the imperfection or the 20 mm minimum governs.
+  Where bending rather than compression governs, also check each tension face against the slab
+  minimum of §9.2.1.1. The steel row covers only the wall limits of §9.6.
   The curvature row records the threshold with zero demand. The section check uses the
   resulting moment and axial load in one plane with two symmetric layers.
 
@@ -85,7 +93,7 @@ to the wall face for moment, treating the whole resultant as wall load.
   steel inputs are accepted. Zero remaining overhang gives zero shear at d.
 - [Plain](examples/plain-footing.json) takes depth h, design tensile strength fctd_pl,
   design shear strength fcvd and effective shear area acc for the face section.
-  Use independently verified values appropriate to the action. Repeat requests if they change.
+  An fcvd above fctd_pl is refused. Use independently verified values appropriate to the action. Repeat requests if they change.
   Check elastic extreme fibre tension against fctd_pl, face shear (reference 3) 1.5 V/acc against
   fcvd and §12.9.3 projection (reference 5) against 0.85 h √(fctd_pl/(3 qmax)).
   Using peak pressure across the projection is conservative for eccentric loading.
@@ -108,6 +116,7 @@ are illustrative. Tolerances allow for published rounding.
 | [Structville masonry][vertical] | fk 2.182 MPa, middle 88.786 kN | 0.001 MPa, 0.1 kN |
 | [Ytong beam][beam] | 35.53 kN using full precision β | 0.005 kN |
 | [Porotherm wall][porotherm] | fk 3.7 MPa only | 0.05 MPa |
+| Strip under a beam | whole wall 0.918, strip 1.361 | 0.001 |
 | [Facade strip][facade] | λ 50.5, imperfection 8.75 mm, minimum vertical 480 mm² | 0.05, 1e-8, 1e-8 |
 | [Clay strip][clay] | 230.5 kPa and 34.9 kN m | 1e-7 kPa, 0.05 kN m |
 | [Slab C3][slab] | same metre strip shear resistance 60.476 kN | 0.001 kN |

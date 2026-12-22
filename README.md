@@ -117,7 +117,7 @@ Returns a Report containing Check rows or a validation error message.
 | Steel | Steel, Shape, Quality, Method, Lateral, Critical, Load |
 | Concrete | Concrete, Column, Links, Span |
 | Plates | Material, Strip, Slab, Position, SlabLoad, Pad, PadLoad, Stability |
-| Walls and foundations | Masonry, MasonryLoad, Wall, WallLoad, Footing, FootingLoad |
+| Walls and foundations | Masonry, MasonryLoad, Under, Wall, WallLoad, Footing, FootingLoad |
 | Timber | Timber, Grade, Duration, Deflection |
 
 See [walls and strip footings](https://github.com/aich-live/aich-codecheck/blob/main/docs/walls.md),

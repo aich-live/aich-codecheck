@@ -123,6 +123,11 @@ impl Wall {
             a.n / nr,
             &[("n", a.n), ("nr", nr)],
         )?;
+        // EN1992-1-1 5.8.3.1(1): rm is 1 where the moment comes mainly from imperfections.
+        let e = a.e.abs();
+        let ei = self.l0 / 400.;
+        let governed = e <= ei || e + ei < 20_f64.max(self.t / 30.);
+        let rm = if governed { 1. } else { rm };
         let column = Column {
             lengths: [self.l0; 2],
             height: None,

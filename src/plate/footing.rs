@@ -85,6 +85,11 @@ fn plain(material: [f64; 4], loads: [f64; 4], r: &mut Rows) -> Result {
     let [h, ft, fv, acc] = material;
     let [arm, peak, m, v] = loads;
     require(acc <= 1000. * h, "shear area exceeds gross section")?;
+    // EN1992-1-1 12.6.3 without axial compression: fcvd is at most fctd,pl.
+    require(
+        fv <= ft,
+        "plain shear strength exceeds plain tensile strength",
+    )?;
     let mr = ft * 1000. * h * h / 6.;
     r.add(
         "plain flexure",

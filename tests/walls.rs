@@ -54,9 +54,53 @@ fn ytong_beam() {
     m["length"] = json!(3000);
     m["bearing"] = json!({"width":240,"hc":3800,"a1":500,"lefm":1840});
     v["actions"][0]["masonry"]["beam"] = json!(32300);
+    v["actions"][0]["masonry"]["under"] = json!({"n":60000,"e":6});
     near(get(&run(&v), "beam bearing", "nrd"), 35530., 5.);
     v["member"]["group"] = json!(2);
     near(get(&run(&v), "beam bearing", "beta"), 1., 1e-12);
+}
+
+#[test]
+fn strip_under_beam() {
+    // A 3 m wall that passes on its whole length while the 1.1 m below the beam is overloaded.
+    let mut v = model("masonry");
+    v["member"] = json!({"code":"masonry","t":100,"length":3000,"hef":2600,"modulus":3000,
+        "gamma_m":3,"gamma_v":2.5,"group":1,"fb":7,"fk":3,"fvk0":0.1,
+        "bearing":{"width":300,"a1":50,"hc":2600,"lefm":1100.56}});
+    v["actions"][0]["masonry"] = json!({"n":[119000,125000,131000],"e":[6,6,6],"beam":35000,
+        "v":0,"compression":0,"lc":3000});
+    let err = aich_codecheck::json(&v.to_string()).unwrap_err();
+    assert!(err.contains("not assessed") && err.contains("under the beam"));
+    v["actions"][0]["masonry"]["under"] = json!({"n":68016.8,"e":6});
+    let r = run(&v);
+    let rows = |name: &str| r.checks.iter().find(|c| c.name == name).unwrap();
+    assert!(rows("middle").pass && rows("beam bearing").pass);
+    near(rows("middle under beam").utilisation, 1.361, 0.001);
+    v["member"]["bearing"]["lefm"] = json!(1200);
+    let err = aich_codecheck::json(&v.to_string()).unwrap_err();
+    assert!(err.contains("60 degree"));
+}
+
+#[test]
+fn imperfection_moment_is_uniform() {
+    // EN1992-1-1 5.8.3.1(1): the caller's rm cannot relieve a wall bent mainly by imperfection.
+    let mut v = model("wall");
+    v["member"] = json!({"code":"wall","t":150,"l0":2800,"design":{"reinforced":{"fck":25,
+        "fyk":500,"d":110,"vertical":500,"horizontal":200,"creep":1.5,"rm":0}}});
+    v["actions"][0]["wall"] = json!({"n":200000,"e":5});
+    let single = run(&v);
+    near(get(&single, "curvature y", "limit"), 41., 1.);
+    near(get(&single, "curvature y", "total"), 11.3e6, 0.3e6);
+    v["member"]["design"]["reinforced"]["rm"] = json!(1);
+    assert_eq!(
+        serde_json::to_string(&single).unwrap(),
+        serde_json::to_string(&run(&v)).unwrap()
+    );
+    // A real end moment keeps the declared ratio.
+    v["actions"][0]["wall"]["e"] = json!(40);
+    let uniform = get(&run(&v), "curvature y", "limit");
+    v["member"]["design"]["reinforced"]["rm"] = json!(0);
+    assert!(get(&run(&v), "curvature y", "limit") > uniform);
 }
 
 #[test]
@@ -150,6 +194,12 @@ fn named_refusals() {
         ("plain-wall", "/member/l0", 6000, "slenderness"),
         ("wall", "/member/design/reinforced/d", 500, "d < t"),
         ("footing", "/actions/0/footing/e", 300, "partial contact"),
+        (
+            "plain-footing",
+            "/member/design/plain/fcvd",
+            2,
+            "tensile strength",
+        ),
     ] {
         let mut v = model(file);
         *v.pointer_mut(path).unwrap() = json!(value);

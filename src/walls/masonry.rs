@@ -42,9 +42,18 @@ pub struct MasonryLoad {
     pub n: [f64; 3],
     pub e: [f64; 3],
     pub beam: f64,
+    /// Mid-height force and eccentricity within the spread below the beam.
+    pub under: Option<Under>,
     pub v: f64,
     pub compression: f64,
     pub lc: f64,
+}
+
+#[derive(Clone, Copy, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Under {
+    pub n: f64,
+    pub e: f64,
 }
 
 impl Masonry {
@@ -99,46 +108,78 @@ impl Masonry {
             ],
         )?;
         self.vertical(a, lambda, area * fd, r)?;
-        self.local(a.beam, fd, r)?;
+        self.local(a, lambda, fd, r)?;
         self.shear(a, r)
     }
     fn vertical(&self, a: &MasonryLoad, lambda: f64, base: f64, r: &mut Rows) -> Result {
         for (i, name) in ["top", "middle", "bottom"].into_iter().enumerate() {
-            let e = a.e[i].abs();
-            require(e < self.t / 2., "eccentricity outside wall")?;
-            let x = (e / self.t).max(0.05);
-            let u = if i == 1 {
-                (lambda - 0.063) / (0.73 - 1.17 * x)
-            } else {
-                0.
-            };
-            let phi = (1. - 2. * x) * exp(-0.5 * u * u);
-            let nr = phi * base;
-            r.add(
-                name,
-                "EN1996-1-1 6.1.2 / Annex G",
-                a.n[i] / nr,
-                &[
-                    ("n", a.n[i]),
-                    ("e", x * self.t),
-                    ("u", u),
-                    ("phi", phi),
-                    ("nrd", nr),
-                ],
-            )?;
+            self.section(name, [a.n[i], a.e[i]], (i == 1).then_some(lambda), base, r)?;
         }
         Ok(())
     }
 
-    fn local(&self, beam: f64, fd: f64, r: &mut Rows) -> Result {
+    /// Mid-height sections pass their slenderness. Ends have none.
+    fn section(
+        &self,
+        name: &str,
+        [n, e]: [f64; 2],
+        lambda: Option<f64>,
+        base: f64,
+        r: &mut Rows,
+    ) -> Result {
+        require(e.abs() < self.t / 2., "eccentricity outside wall")?;
+        let x = (e.abs() / self.t).max(0.05);
+        let u = lambda.map_or(0., |l| (l - 0.063) / (0.73 - 1.17 * x));
+        let phi = (1. - 2. * x) * exp(-0.5 * u * u);
+        let nr = phi * base;
+        r.add(
+            name,
+            "EN1996-1-1 6.1.2 / Annex G",
+            n / nr,
+            &[
+                ("n", n),
+                ("e", x * self.t),
+                ("u", u),
+                ("phi", phi),
+                ("nrd", nr),
+            ],
+        )
+    }
+
+    // The 60° spread to mid-height, cut off at the wall ends.
+    fn spread(&self, b: &Bearing) -> f64 {
+        let reach = b.hc / 2. / sqrt(3.);
+        b.width + reach.min(b.a1) + reach.min(self.length - b.width - b.a1)
+    }
+
+    fn local(&self, a: &MasonryLoad, lambda: f64, fd: f64, r: &mut Rows) -> Result {
+        let beam = a.beam;
         let Some(b) = &self.bearing else {
-            return require(beam == 0., "missing bearing geometry");
+            return require(beam == 0. && a.under.is_none(), "missing bearing geometry");
         };
         positive(&[b.width, b.hc, b.lefm]).map_err(|_| "invalid bearing dimensions")?;
         require(
             beam >= 0. && b.a1 >= 0. && 2. * b.a1 + b.width <= self.length && b.lefm <= self.length,
             "invalid beam load, end distance or effective length",
         )?;
+        // 0.5% admits a published length rounded to 10 mm.
+        require(
+            b.lefm <= 1.005 * self.spread(b),
+            "effective length exceeds the 60 degree spread below the bearing",
+        )?;
+        if beam > 0. {
+            let under = a
+                .under
+                .as_ref()
+                .ok_or("missing mid-height force under the beam")?;
+            require(
+                under.n.is_finite() && under.n >= beam && under.e.is_finite(),
+                "force under the beam must include the beam load",
+            )?;
+            let base = self.t * b.lefm * fd;
+            let load = [under.n, under.e];
+            self.section("middle under beam", load, Some(lambda), base, r)?;
+        }
         let ratio = b.width / b.lefm;
         require(ratio <= 0.45, "bearing area ratio above 0.45")?;
         let x = b.a1 / b.hc;
