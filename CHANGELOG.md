@@ -1,9 +1,14 @@
 # Changelog
 
+## 0.6.1
+
+- Fix the changelog link that stopped the 0.6.0 release build and decode reference output as UTF-8
+  in the Windows tests. Member calculations are unchanged from the 0.6.0 tag.
+
 ## 0.6.0
 
 - Add masonry compression, beam bearing and shear, braced concrete walls and strip footings.
-  See [inputs, calculation references and limits](docs/walls.md).
+  See [inputs, calculation references and limits](https://github.com/aich-live/aich-codecheck/blob/main/docs/walls.md).
   A wall under a beam needs the mid-height force on the strip below it.
 - Rust callers using Action literals must add masonry, wall and footing options.
   Exhaustive Member matches need the three new variants.

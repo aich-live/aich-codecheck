@@ -16,7 +16,7 @@ class Binding(unittest.TestCase):
         suffix = ".exe" if sys.platform == "win32" else ""
         root = Path(os.environ.get("CARGO_TARGET_DIR", "target"))
         expected = subprocess.check_output(
-            [root / f"release/aich-codecheck{suffix}"], input=source, text=True
+            [root / f"release/aich-codecheck{suffix}"], input=source, encoding="utf8"
         ).strip()
         self.assertEqual(expected, aich_codecheck.check(source))
 
