@@ -56,8 +56,13 @@ impl Masonry {
             (Some(f), None) if *f > 0. && f.is_finite() => Ok(*f),
             (None, Some(m)) => {
                 positive(&[m.k, m.fm]).map_err(|_| "invalid K or mortar strength")?;
+                let (unit_limit, mortar_limit) = match self.group {
+                    1 => (75., 2. * self.fb),
+                    2 => (35., self.fb),
+                    _ => (15., self.fb),
+                };
                 require(
-                    self.fb <= 75. && m.fm <= 20. && m.fm <= 2. * self.fb,
+                    self.fb <= unit_limit && m.fm <= 20. && m.fm <= mortar_limit,
                     "general purpose mortar or unit strength outside formula range",
                 )?;
                 Ok(m.k * pow(self.fb, 0.7) * pow(m.fm, 0.3))

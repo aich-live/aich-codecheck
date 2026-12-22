@@ -166,3 +166,16 @@ fn named_refusals() {
         assert!(err.contains("not assessed") && err.contains("missing field `e`"));
     }
 }
+
+#[test]
+fn general_purpose_limits() {
+    for (group, limit) in [(1, 75), (2, 35), (3, 15), (4, 15)] {
+        let mut v = model("masonry");
+        v["member"]["group"] = json!(group);
+        v["member"]["fb"] = json!(limit);
+        assert!(get(&run(&v), "slenderness", "fk") > 0.);
+        v["member"]["fb"] = json!(limit + 1);
+        let err = aich_codecheck::json(&v.to_string()).unwrap_err();
+        assert!(err.contains("formula range"));
+    }
+}
