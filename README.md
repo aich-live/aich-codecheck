@@ -4,7 +4,6 @@ Compute Eurocode utilisation ratios and governing clauses for structural members
 
 [![CI](https://github.com/aich-live/aich-codecheck/actions/workflows/ci.yml/badge.svg)][ci]
 [![PyPI](https://img.shields.io/pypi/v/aich-codecheck)](https://pypi.org/project/aich-codecheck/)
-[![npm](https://img.shields.io/npm/v/aich-codecheck)](https://www.npmjs.com/package/aich-codecheck)
 [![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)][license]
 
 [ci]: https://github.com/aich-live/aich-codecheck/actions/workflows/ci.yml
@@ -17,10 +16,45 @@ Compute Eurocode utilisation ratios and governing clauses for structural members
 - Check timber strength and stability under EN 1995-1-1:2004 §§6.1–6.3.
 - Evaluate concurrent actions at each station in N, mm, N mm and MPa. Return the worst ratio.
 
+## Why use it
+
+<!-- #region why -->
+- **Find the governing station.** Each report identifies the check with the highest utilisation
+  and gives its clause, station and intermediate values.
+- **Keep forces together.** Supply shear, bending and axial force at each station so a support
+  shear and a midspan moment stay in separate load states.
+- **Use the same input across materials.** Steel, timber and concrete members share the same
+  force units, station format and pass threshold.
+- **Reuse a calculation in the browser.** Python and WebAssembly call the same Rust core and
+  return the same JSON format.
+
+The library checks supplied actions. It does not solve the structure.
+<!-- #endregion why -->
+
+## Performance
+
+<!-- #region performance -->
+One WebAssembly thread on @@MACHINE@@, Node.js @@NODE@@. The floor has 22 timber joists
+and three steel girders at a joist span of 5 m, a load of 5 kN/m² and a joist depth of 225 mm.
+
+| Default floor | Median ms | Median checks/s | Worked examples matched |
+| --- | ---: | ---: | ---: |
+| @@ROWS@@ check rows | @@MS@@ | @@RATE@@ | @@MATCHES@@ |
+
+Each check is one report row at one station. Timing includes action calculations, JSON conversion
+and member checks. It excludes module loading and drawing. Medians cover one minute after one warm-up.
+The steel, timber and concrete examples must match the reference utilisation within 1e-10.
+<!-- #endregion performance -->
+
 ## Install
 
+<!-- #region install -->
 Use `python -m pip install aich-codecheck` with Python 3.9+ on Linux, macOS or Windows.
-Use `npm install aich-codecheck` for Node.js 22+ or a browser with ES modules and WebAssembly.
+
+For WebAssembly, download the `.tgz` from the
+[latest GitHub release](https://github.com/aich-live/aich-codecheck/releases/latest)
+and run `npm install ./aich-codecheck-<version>.tgz` with the downloaded filename.
+<!-- #endregion install -->
 
 ## Quick start
 

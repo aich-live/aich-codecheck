@@ -17,7 +17,7 @@ export default defineConfig({
       { text: "Examples", link: "/examples" },
       { text: "Validation", link: "/validation" },
       { text: "GitHub", link: github },
-      { text: "npm", link: `https://www.npmjs.com/package/${pkg.name}` },
+      { text: "WebAssembly", link: `${github}/releases/latest` },
     ],
     footer: { message: pkg.license },
   },
