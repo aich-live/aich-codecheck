@@ -19,12 +19,13 @@ For effective depths 350 and 250, calculate
 to get 26.096 and 33.983 kNm. The isolated member imperfection is 4000/400 = 10 mm,
 adding 24 kNm on the selected axis. Try each direction separately and retain
 the larger strain utilisation (§5.8.9(2)). Only the selected axis receives the minimum.
-The orthogonal plane uses M02 = |M| and retains its own M2. The library takes rm as the signed ratio M01/M02.
-Planes [bent mainly by imperfection](member-inputs.md#concrete) use rm = 1.
+The orthogonal plane uses M02 = |M| without ei or the minimum and retains its own M2.
+The library takes rm as the signed ratio of the end moments without imperfections.
 
-    M02 = max(|M| + N ei, N max(h/30, 20 mm))
-    M01 = rm M02
-    M0e = max(0.6 M02 + 0.4 M01, 0.4 M02)
+    M02 = |M| + N ei
+    M01 = rm |M| + N ei
+    Mmin = N max(h/30, 20 mm)
+    M0e = max(0.6 M02 + 0.4 M01, 0.4 M02, Mmin)
     MEd = max(M0e + M2, M02, M01 + 0.5 M2)
 
 The [Concrete Centre braced-column guide][guide] gives the envelope.

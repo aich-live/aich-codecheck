@@ -2,16 +2,18 @@
 
 ## Unreleased
 
-- Take rm = 1 for columns in each plane where the first-order moment comes mainly from imperfection
-  or the minimum eccentricity, as reinforced walls already do. This includes a plane without an end
-  moment. See [column inputs](https://github.com/aich-live/aich-codecheck/blob/main/docs/member-inputs.md).
-  - The slenderness limit follows EN 1992-1-1 §5.8.3.1(1). Versions up to 0.6.1 used the declared rm
-    and could omit second-order moments ([#5](https://github.com/aich-live/aich-codecheck/issues/5)).
-  - M01 equals M02 there. Versions up to 0.6.1 scaled the imperfection moment by the declared rm
-    ([#6](https://github.com/aich-live/aich-codecheck/issues/6)).
-  - Slender columns with rm below 1 can report higher utilisation. The reported `limit` falls in
-    every such plane, also where no moment changes. Columns with rm = 1 or larger end moments in
-    both planes are unchanged.
+- Include the imperfection at both ends of columns and reinforced walls with rm below 1:
+  M02 = M + N ei and M01 = rm M + N ei, as in Worked Examples to Eurocode 2, p. 136.
+  Versions up to 0.6.1 scaled the imperfection and minimum moments of columns by rm
+  ([#6](https://github.com/aich-live/aich-codecheck/issues/6)). The minimum eccentricity is now a uniform moment.
+  See [column inputs](https://github.com/aich-live/aich-codecheck/blob/main/docs/member-inputs.md).
+- Use C = 1.7 − M01/M02 with those moments in the slenderness limit, and M01/M02 = 1 for columns
+  where the moment comes mainly from imperfection, as EN 1992-1-1 §5.8.3.1(1) requires. This
+  includes a plane without an end moment. Versions up to 0.6.1 used the declared rm and could omit
+  second-order moments ([#5](https://github.com/aich-live/aich-codecheck/issues/5)).
+- Columns with rm below 1 report equal or higher utilisation and lower `limit` values. Reinforced
+  walls with rm below 1 can change in both directions: walls with l0 above 4 m and e up to l0/400
+  can report less, because 0.6.1 used M01 = M02 there. Results with rm = 1 are unchanged.
 
 ## 0.6.1
 

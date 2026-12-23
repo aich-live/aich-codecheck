@@ -452,9 +452,10 @@ def check_concrete(payload: Dict[str, Any], annex_override: Dict[str, Any] = Non
                 reduction = min(1.0, max(2 / 3, math.sqrt(4000 / height)))
                 ei = l0 * reduction / 400
                 m1 = max(abs(m0) + n_ed * ei, m_min)  # §6.1(4) floor on the first-order moment
+                m02, m01 = abs(m0) + n_ed * ei, rm * abs(m0) + n_ed * ei
                 # §5.8.3.1(1): uniform moment where the end moment is the smaller part of m1
-                uniform = abs(m0) <= n_ed * ei or abs(m0) + n_ed * ei < m_min
-                c_fac = 1.7 - (1.0 if uniform else rm)
+                uniform = abs(m0) <= n_ed * ei or m02 < m_min
+                c_fac = 1.7 - (1.0 if uniform else m01 / m02)
                 lam_lim = 20.0 * a_fac * b_fac * c_fac / math.sqrt(n_rel)  # Eq. (5.13N)
                 if lam > lam_lim:
                     beta = 0.35 + fck / 200.0 - lam / 150.0  # Eq. (5.37)
@@ -471,7 +472,7 @@ def check_concrete(payload: Dict[str, Any], annex_override: Dict[str, Any] = Non
                     "clause": "EN1992-1-1 (5.13N,5.33)",
                     "utilisation": 0.0,
                     "values": {"lambda": lam, "limit": lam_lim, "second": m2, "ei": ei, "total": m1 + m2,
-                               "uniform": float(uniform or rm == 1)},
+                               "equivalent": max(0.6 * m02 + 0.4 * m01, 0.4 * m02, m_min)},
                 })
                 sgn = -1.0 if m0 < 0.0 else 1.0
                 return sgn * (m1 + m2)

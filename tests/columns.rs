@@ -50,18 +50,19 @@ fn house_column() {
 
 #[test]
 fn unequal_end_moments() {
-    // N ei is 24 kNm and the 20 mm minimum gives 48 kNm. M0e = 0.6 M02 + 0.4 rm M02 = 0.8 M02
-    // needs an applied moment above N ei. The other planes use M01 = M02, so M0e = M02.
+    // N ei is 24 kNm and the 20 mm minimum is a uniform 48 kNm. At 60 kNm and rm = 0.5 the end
+    // moments are 84 and 54 kNm, so M0e = 0.6 x 84 + 0.4 x 54 = 72 kNm with the imperfection
+    // and 0.8 x 60 = 48 kNm without it. At 15 kNm the minimum exceeds 0.6 x 39 + 0.4 x 31.5.
     let mut member = column();
     member["column"]["rm"] = json!(0.5);
-    for (my, floor, factor) in [(15e6, 48e6, 1.), (60e6, 84e6, 0.8)] {
+    for (my, without, with) in [(15e6, 12e6, 48e6), (60e6, 48e6, 72e6)] {
         let out = check(&member, 2.4e6, my, 0.);
-        for (index, applied, imperfect, factor) in [(3, my, floor, factor), (4, 0., 48e6, 1.)] {
+        for (index, without, with) in [(3, without, with), (4, 0., 48e6)] {
             let row = &out["checks"][index]["values"];
             let second = row["second"].as_f64().unwrap();
             let total = row["total"].as_f64().unwrap();
-            let first = if row["ei"] == 0. { applied } else { imperfect };
-            assert!((total - factor * first - second).abs() < 1e-6);
+            let first = if row["ei"] == 0. { without } else { with };
+            assert!((total - first - second).abs() < 1e-6);
         }
     }
 }
@@ -165,12 +166,12 @@ fn imperfection_keeps_second_order_moments() {
 fn end_moment_ratio_by_plane() {
     // N ei uses 20 mm at 8 m, 13.3 mm with the height reduction and 6.75 mm at 2.7 m.
     let n = 4e5;
-    for (length, height, eccentricity, imperfect) in [
-        (8000, None, [19., 21.], [true, false]),
-        (8000, None, [21., 0.], [false, true]),
-        (8000, Some(9000), [13., 15.], [true, false]),
+    for (length, height, ei, eccentricity, imperfect) in [
+        (8000, None, 20., [19., 21.], [true, false]),
+        (8000, None, 20., [21., 0.], [false, true]),
+        (8000, Some(9000), 40. / 3., [13., 15.], [true, false]),
         // The 20 mm minimum governs up to 13.25 mm.
-        (2700, None, [13., 14.], [true, false]),
+        (2700, None, 6.75, [13., 14.], [true, false]),
     ] {
         let mut member = column();
         member["column"]["lengths"] = json!([length, length]);
@@ -181,7 +182,9 @@ fn end_moment_ratio_by_plane() {
         let out = check(&member, n, y, z);
         for (plane, mainly) in imperfect.into_iter().enumerate() {
             let limit = |v: &Value| v["checks"][3 + plane]["values"]["limit"].as_f64().unwrap();
-            let expected = if mainly { 1. } else { 1.7 / 0.7 };
+            // With rm = 0 the smaller end keeps only the imperfection.
+            let end = ei / (eccentricity[plane] + ei);
+            let expected = if mainly { 1. } else { (1.7 - end) / 0.7 };
             let ratio = limit(&out) / limit(&uniform);
             assert!((ratio - expected).abs() < 1e-12, "{length} {plane} {ratio}");
         }
@@ -190,13 +193,12 @@ fn end_moment_ratio_by_plane() {
 
 #[test]
 fn imperfection_moment_is_not_reduced() {
-    // The declared rm of -1 would give M0e = 0.4 M02. The imperfection moment peaks along the
-    // height, so M0e = M02. Plane y has 1 kNm. Plane z has 350 kN x 20 mm = 7 kNm.
+    // Plane z has no applied moment, so rm = -1 cannot reduce 350 kN x 20 mm = 7 kNm.
+    // Plane y has 1 kNm at one end and -1 kNm at the other. M0e is 0.4 kNm.
     let text = include_str!("../docs/examples/column.json");
     let out: Value = serde_json::from_str(&aich_codecheck::json(text).unwrap()).unwrap();
-    for (index, first) in [(3, 1e6), (4, 7e6)] {
-        let row = &out["checks"][index]["values"];
-        assert_eq!(row["m02"], first);
-        assert!((row["total"].as_f64().unwrap() - first - 13.853e6).abs() < 5e3);
+    for (index, first) in [(3, 0.4e6), (4, 7e6)] {
+        let total = out["checks"][index]["values"]["total"].as_f64().unwrap();
+        assert!((total - first - 13.853e6).abs() < 5e3);
     }
 }
