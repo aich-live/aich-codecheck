@@ -10,12 +10,13 @@ git rev-parse HEAD
 out=$(mktemp -d)
 echo "Comparison files in $out"
 git archive "$baseline" Cargo.toml Cargo.lock src python wasm | tar -x -C "$out"
-cargo build --manifest-path "$out/Cargo.toml" --release --locked
+# A shared target can leave the baseline build in place when the checkout has older timestamps.
+CARGO_TARGET_DIR="$out/target" cargo build --manifest-path "$out/Cargo.toml" --release --locked
+before="$out/target/release/aich-codecheck"
 driver="$CARGO_TARGET_DIR/release/aich-codecheck"
-cp "$driver" "$out/driver"
 cases=(steel concrete timber slab pad masonry wall plain-wall footing plain-footing)
 for name in "${cases[@]}"; do
-    "$out/driver" < "docs/examples/$name.json" > "$out/$name.before"
+    "$before" < "docs/examples/$name.json" > "$out/$name.before"
 done
 bash tools/verify.sh
 for name in "${cases[@]}"; do
@@ -23,4 +24,4 @@ for name in "${cases[@]}"; do
     cmp "$out/$name.before" "$out/$name.after"
     echo "$name byte-identical"
 done
-python3 tools/validation/baseline.py "$out/driver" "$driver"
+python3 tools/validation/baseline.py "$before" "$driver"

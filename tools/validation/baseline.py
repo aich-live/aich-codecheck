@@ -106,6 +106,7 @@ def main(before: str, after: str) -> None:
         assert old == report(after, wall, loads), wall
         stats['identical wall stations'] += len(loads)
     print(json.dumps(stats, indent=2))
+    assert stats['second-order moment added'], 'both drivers behave alike; check for a stale build'
 
 
 if __name__ == '__main__':
