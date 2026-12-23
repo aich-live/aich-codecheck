@@ -344,6 +344,8 @@ Every disagreement observed across all 1,729 comparisons reduces to **11 distinc
 ## 4. Published Worked Examples (18 Cases)
 
 All 18 worked examples in `tools/independent/worked_examples.py` were executed through the release CLI and compared against the independent reference.
+The column rows WE-C3 to WE-C5 include the rm = 1 rule for planes bent mainly by imperfection.
+The other rows date from 0.2.0.
 
 | ID | Code | Source Citation | Governing CLI | Governing Ref | Abs Diff | Status |
 |---|---|---|---:|---:|---:|---|
@@ -355,9 +357,9 @@ All 18 worked examples in `tools/independent/worked_examples.py` were executed t
 | `WE-S6` | Steel | JRC Report EUR 25178 EN (2012) | `0.725264` | `0.725264` | `0.00e+00` | Exact match |
 | `WE-C1` | Concrete | JRC Report EUR 26566 EN (2014) | `0.868439` | `0.868439` | `0.00e+00` | Exact match |
 | `WE-C2` | Concrete | EC2 Worked Examples Report (2008) | `0.784094` | `0.784094` | `0.00e+00` | Exact match |
-| `WE-C3` | Concrete | EC2 Worked Examples Report (2008) | `0.457211` | `0.457211` | `1.11e-16` | Exact match |
-| `WE-C4` | Concrete | JRC Report EUR 26566 EN (2014) | `0.719993` | `0.835491` | `1.15e-01` | Expl. by **D10** (`e_0` & `c=10`) |
-| `WE-C5` | Concrete | EC2 Worked Examples Report (2008) | `0.797844` | `0.804860` | `7.02e-03` | Expl. by **D10** (`c=10`) |
+| `WE-C3` | Concrete | EC2 Worked Examples Report (2008) | `0.601618` | `0.601388` | `2.30e-04` | Expl. in **§2** (one imperfection per trial, block stress) |
+| `WE-C4` | Concrete | JRC Report EUR 26566 EN (2014) | `0.891996` | `0.892226` | `2.30e-04` | Expl. in **§2** (one imperfection per trial, block stress) |
+| `WE-C5` | Concrete | EC2 Worked Examples Report (2008) | `0.890406` | `0.914897` | `2.45e-02` | Expl. in **§2** (one imperfection per trial, block stress) |
 | `WE-C6` | Concrete | JRC Report EUR 26566 EN (2014) | `0.832776` | `0.832776` | `1.11e-16` | Exact match |
 | `WE-T1` | Timber | Timber Engineering Educ. Material TEM (2008) | `0.811089` | `0.811089` | `0.00e+00` | Exact match |
 | `WE-T2` | Timber | Timber Engineering Educ. Material TEM (2008) | `0.699698` | `0.699698` | `0.00e+00` | Exact match |
