@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Take rm = 1 in the column slenderness limit where the first-order moment in a plane comes mainly
+  from imperfection or the minimum eccentricity, as EN 1992-1-1 §5.8.3.1(1) requires. Versions up
+  to 0.6.1 used the declared rm and could omit second-order moments. Slender columns with rm below 1
+  and a small or zero moment in either plane can now report higher utilisation. The other column
+  results are unchanged. See [column inputs](https://github.com/aich-live/aich-codecheck/blob/main/docs/member-inputs.md).
+
 ## 0.6.1
 
 - Fix the changelog link that stopped the 0.6.0 release build and decode reference output as UTF-8

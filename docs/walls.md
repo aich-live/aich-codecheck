@@ -103,9 +103,11 @@ partial contact and soil resistance separately. No favourable weight relief is d
 
 ## Validation plan
 
-Run `bash tools/verify-walls.sh` with the baseline commit available and an absolute shared
-CARGO_TARGET_DIR. It builds the starting CLI, runs the release gate and compares all five
-old example reports byte for byte. Both bindings compare all ten examples with the native CLI.
+Run `bash tools/verify-baseline.sh` with the baseline commit available and an absolute shared
+CARGO_TARGET_DIR. It builds the 0.6.1 CLI, runs the release gate and compares ten example
+reports, column stations and reinforced walls byte for byte. Column stations covered by the
+rm = 1 rule in [column inputs](member-inputs.md) may differ from 0.6.1.
+Both bindings compare every example with the native CLI.
 These are planned checks, with no execution results recorded here.
 
 [Worked tests](../tests/walls.rs) compare published components in isolation. Other inputs

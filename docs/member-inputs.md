@@ -164,8 +164,11 @@ Check the adverse imperfection Nθi·l0/2 in each plane separately (§5.8.9(2)).
 The reported rows belong to the trial with higher strain utilisation. Only that trial's
 imperfect plane has nonzero ei and uses M02 = max(|M| + N ei, N max(h/30, 20 mm))
 with the dimension in the bending plane. The other plane retains M02 = |M|.
-Both use M01 = rm M02. The [moment envelope](investigation-high-n.md)
-includes nominal curvature (§5.8.8). An inclined partial block uses 0.9 η fcd (§3.1.7(3))
+Both use M01 = rm M02. In the slenderness limit (5.13N), C = 1.7 − rm uses rm = 1 in each plane
+where the first-order moment comes mainly from imperfection (§5.8.3.1(1)): |M| ≤ N θi l0/2, or the
+minimum eccentricity exceeds |M|/N + θi l0/2. The rule applies to the plane in both trials.
+M01 keeps the declared rm. Set rm to 1 for moments from transverse load.
+The [moment envelope](investigation-high-n.md) includes nominal curvature (§5.8.8). An inclined partial block uses 0.9 η fcd (§3.1.7(3))
 for the block and displaced concrete. Full and face-parallel blocks retain η fcd.
 For columns at or above squash load, the axial row gives N/nr and the governing
 `axial limit` row uses the maximum finite float for unbounded fixed-N bending utilisation.

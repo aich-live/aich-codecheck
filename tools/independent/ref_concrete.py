@@ -437,8 +437,6 @@ def check_concrete(payload: Dict[str, Any], annex_override: Dict[str, Any] = Non
             omega = as_total * fyd / (ac * fcd)
             a_fac = 1.0 / (1.0 + 0.2 * creep)
             b_fac = math.sqrt(1.0 + 2.0 * omega)
-            c_fac = 1.7 - rm
-            lam_lim = 20.0 * a_fac * b_fac * c_fac / math.sqrt(n_rel)  # Eq. (5.13N)
 
             nu = 1.0 + omega
             nbal = 0.4
@@ -454,6 +452,10 @@ def check_concrete(payload: Dict[str, Any], annex_override: Dict[str, Any] = Non
                 reduction = min(1.0, max(2 / 3, math.sqrt(4000 / height)))
                 ei = l0 * reduction / 400
                 m1 = max(abs(m0) + n_ed * ei, m_min)  # §6.1(4) floor on the first-order moment
+                # §5.8.3.1(1): uniform moment where the end moment is the smaller part of m1
+                uniform = abs(m0) <= n_ed * ei or abs(m0) + n_ed * ei < m_min
+                c_fac = 1.7 - (1.0 if uniform else rm)
+                lam_lim = 20.0 * a_fac * b_fac * c_fac / math.sqrt(n_rel)  # Eq. (5.13N)
                 if lam > lam_lim:
                     beta = 0.35 + fck / 200.0 - lam / 150.0  # Eq. (5.37)
                     k_phi = max(1.0 + beta * creep, 1.0)

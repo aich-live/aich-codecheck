@@ -144,3 +144,46 @@ fn uniaxial_section_at_high_compression() {
         assert_eq!(out["pass"], false);
     }
 }
+
+#[test]
+fn imperfection_keeps_second_order_moments() {
+    // EN 1992-1-1 5.8.3.1(1) takes C = 1.7 - 1 here. The declared rm of -1 gives a limit of
+    // 77.3 above lambda = 69.3, which omits second-order moments in both planes.
+    let text = include_str!("../docs/examples/column.json");
+    let out: Value = serde_json::from_str(&aich_codecheck::json(text).unwrap()).unwrap();
+    for index in [3, 4] {
+        // The trial has its imperfection in one plane. The rule holds in the other plane too.
+        let row = &out["checks"][index]["values"];
+        assert!((row["limit"].as_f64().unwrap() - 20.05).abs() < 0.01);
+        // N l0^2/10 Kr Kphi fyd/(0.45 d Es) with Kr = 0.83808 and Kphi = 1.00812.
+        assert!((row["second"].as_f64().unwrap() - 13.853e6).abs() < 5e3);
+    }
+    assert_eq!(out["pass"], false);
+}
+
+#[test]
+fn end_moment_ratio_by_plane() {
+    // N ei uses 20 mm at 8 m, 13.3 mm with the height reduction and 6.75 mm at 2.7 m.
+    let n = 4e5;
+    for (length, height, eccentricity, imperfect) in [
+        (8000, None, [19., 21.], [true, false]),
+        (8000, None, [21., 0.], [false, true]),
+        (8000, Some(9000), [13., 15.], [true, false]),
+        // The 20 mm minimum governs up to 13.25 mm.
+        (2700, None, [13., 14.], [true, false]),
+    ] {
+        let mut member = column();
+        member["column"]["lengths"] = json!([length, length]);
+        member["column"]["height"] = json!(height);
+        let [y, z] = eccentricity.map(|e| e * n);
+        let uniform = check(&member, n, y, z);
+        member["column"]["rm"] = json!(0);
+        let out = check(&member, n, y, z);
+        for (plane, mainly) in imperfect.into_iter().enumerate() {
+            let limit = |v: &Value| v["checks"][3 + plane]["values"]["limit"].as_f64().unwrap();
+            let expected = if mainly { 1. } else { 1.7 / 0.7 };
+            let ratio = limit(&out) / limit(&uniform);
+            assert!((ratio - expected).abs() < 1e-12, "{length} {plane} {ratio}");
+        }
+    }
+}

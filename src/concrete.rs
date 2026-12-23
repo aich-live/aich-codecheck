@@ -224,6 +224,7 @@ impl Concrete {
                 // §5.8.9(2): retain one complete governing set of rows.
                 let mut worst = Vec::new();
                 let mut ratio = -1.;
+                let first = c.first_order([self.h, self.b], a);
                 for axis in 0..2 {
                     let mut checks = Vec::new();
                     let mut rows = Rows {
@@ -232,8 +233,8 @@ impl Concrete {
                     };
                     let y = [self.h, self.d, self.fck, fs, n, w];
                     let z = [self.b, c.dz, self.fck, fs, n, w];
-                    let my = c.moment(y, 0, a.n, a.my, axis == 0, &mut rows)?;
-                    let mz = c.moment(z, 1, a.n, a.mz, axis == 1, &mut rows)?;
+                    let my = c.curvature(y, 0, a.n, first[0], axis == 0, &mut rows)?;
+                    let mz = c.curvature(z, 1, a.n, first[1], axis == 1, &mut rows)?;
                     self.section(&Action { my, mz, ..load }, fc, fs, nr, &mut rows)?;
                     let u = checks.last().unwrap().utilisation;
                     if u > ratio {

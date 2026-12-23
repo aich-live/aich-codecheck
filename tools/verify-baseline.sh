@@ -3,7 +3,7 @@
 # Keep both sets of reports for inspection if any comparison fails.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-baseline=f93a8a40e37f16e34c1404f6e3620ee0f399a612
+baseline=4e4fe176efae5e16e008311d942d05be0212fd38 # 0.6.1
 echo "Baseline $baseline"
 git rev-parse HEAD
 [[ ${CARGO_TARGET_DIR:?shared target required} = /* ]]
@@ -12,9 +12,10 @@ echo "Comparison files in $out"
 git archive "$baseline" Cargo.toml Cargo.lock src python wasm | tar -x -C "$out"
 cargo build --manifest-path "$out/Cargo.toml" --release --locked
 driver="$CARGO_TARGET_DIR/release/aich-codecheck"
-cases=(steel concrete timber slab pad)
+cp "$driver" "$out/driver"
+cases=(steel concrete timber slab pad masonry wall plain-wall footing plain-footing)
 for name in "${cases[@]}"; do
-    "$driver" < "docs/examples/$name.json" > "$out/$name.before"
+    "$out/driver" < "docs/examples/$name.json" > "$out/$name.before"
 done
 bash tools/verify.sh
 for name in "${cases[@]}"; do
@@ -22,3 +23,4 @@ for name in "${cases[@]}"; do
     cmp "$out/$name.before" "$out/$name.after"
     echo "$name byte-identical"
 done
+python3 tools/validation/baseline.py "$out/driver" "$driver"
