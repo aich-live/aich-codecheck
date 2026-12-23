@@ -345,7 +345,7 @@ Every disagreement observed across all 1,729 comparisons reduces to **11 distinc
 
 All 18 worked examples in `tools/independent/worked_examples.py` were executed through the release CLI and compared against the independent reference.
 The column rows WE-C3 to WE-C5 include the rm = 1 rule for planes bent mainly by imperfection.
-The other rows date from 0.2.0.
+The other rows are from the original independent review.
 
 | ID | Code | Source Citation | Governing CLI | Governing Ref | Abs Diff | Status |
 |---|---|---|---:|---:|---:|---|
