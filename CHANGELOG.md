@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.2
 
 - Include the imperfection at both ends of columns and reinforced walls with rm below 1:
   M02 = M + N ei and M01 = rm M + N ei, as in Worked Examples to Eurocode 2, p. 136.
