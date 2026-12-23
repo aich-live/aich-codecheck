@@ -834,7 +834,7 @@ def build_error_cases() -> List[Dict[str, Any]]:
 
 
 def check_floor(payload, station, name, rows, reference):
-    """Compare M02 with the original reference before end-moment redistribution."""
+    """Compare M02 and the total with the reference first-order moments."""
     action = payload["actions"][station]
     values = rows[station, name]["values"]
     applied = [rows[station, "curvature " + axis]["values"]["ei"] for axis in "yz"]
@@ -842,12 +842,13 @@ def check_floor(payload, station, name, rows, reference):
     first = reference["total"] - reference["second"]
     if values["ei"]:
         assert math.isclose(values["ei"], reference["ei"])
+        equivalent = reference["equivalent"]
     else:
         # The orthogonal first-order moment is an input, independent of the reference floor.
         first = abs(action.get("m" + name[-1], 0.))
+        equivalent = max(0.6 + 0.4 * payload["member"]["column"]["rm"], 0.4) * first
     assert math.isclose(values["m02"], first)
-    if payload["member"]["column"]["rm"] == 1:
-        assert math.isclose(values["total"], first + reference["second"])
+    assert math.isclose(values["total"], max(equivalent + reference["second"], first))
 
 
 def compare_case(

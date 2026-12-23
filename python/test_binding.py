@@ -26,6 +26,9 @@ class Binding(unittest.TestCase):
     def test_concrete(self) -> None:
         self.compare("concrete")
 
+    def test_column(self) -> None:
+        self.compare("column")
+
     def test_timber(self) -> None:
         self.compare("timber")
 

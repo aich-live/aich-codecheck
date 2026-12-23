@@ -50,19 +50,20 @@ fn house_column() {
 
 #[test]
 fn unequal_end_moments() {
+    // N ei is 24 kNm and the 20 mm minimum is a uniform 48 kNm. At 60 kNm and rm = 0.5 the end
+    // moments are 84 and 54 kNm, so M0e = 0.6 x 84 + 0.4 x 54 = 72 kNm with the imperfection
+    // and 0.8 x 60 = 48 kNm without it. At 15 kNm the minimum exceeds 0.6 x 39 + 0.4 x 31.5.
     let mut member = column();
     member["column"]["rm"] = json!(0.5);
-    let out = check(&member, 2.4e6, 15e6, 0.);
-    for index in [3, 4] {
-        let row = &out["checks"][index]["values"];
-        let second = row["second"].as_f64().unwrap();
-        let total = row["total"].as_f64().unwrap();
-        let first = if row["ei"] == 0. {
-            [15e6, 0.][index - 3]
-        } else {
-            48e6
-        };
-        assert!((total - 0.8 * first - second).abs() < 1e-6);
+    for (my, without, with) in [(15e6, 12e6, 48e6), (60e6, 48e6, 72e6)] {
+        let out = check(&member, 2.4e6, my, 0.);
+        for (index, without, with) in [(3, without, with), (4, 0., 48e6)] {
+            let row = &out["checks"][index]["values"];
+            let second = row["second"].as_f64().unwrap();
+            let total = row["total"].as_f64().unwrap();
+            let first = if row["ei"] == 0. { without } else { with };
+            assert!((total - first - second).abs() < 1e-6);
+        }
     }
 }
 
@@ -142,5 +143,62 @@ fn uniaxial_section_at_high_compression() {
         // Midpoint fibre reference in tools/independent/sections.py.
         assert!((row["utilisation"].as_f64().unwrap() - 1.125046).abs() < 0.001);
         assert_eq!(out["pass"], false);
+    }
+}
+
+#[test]
+fn imperfection_keeps_second_order_moments() {
+    // EN 1992-1-1 5.8.3.1(1) takes C = 1.7 - 1 here. The declared rm of -1 gives a limit of
+    // 77.3 above lambda = 69.3, which omits second-order moments in both planes.
+    let text = include_str!("../docs/examples/column.json");
+    let out: Value = serde_json::from_str(&aich_codecheck::json(text).unwrap()).unwrap();
+    for index in [3, 4] {
+        // The trial has its imperfection in one plane. The rule holds in the other plane too.
+        let row = &out["checks"][index]["values"];
+        assert!((row["limit"].as_f64().unwrap() - 20.05).abs() < 0.01);
+        // N l0^2/10 Kr Kphi fyd/(0.45 d Es) with Kr = 0.838125 and Kphi = 1.00812.
+        assert!((row["second"].as_f64().unwrap() - 13.853e6).abs() < 5e3);
+    }
+    assert_eq!(out["pass"], false);
+}
+
+#[test]
+fn end_moment_ratio_by_plane() {
+    // N ei uses 20 mm at 8 m, 13.3 mm with the height reduction and 6.75 mm at 2.7 m.
+    let n = 4e5;
+    for (length, height, ei, eccentricity, imperfect) in [
+        (8000, None, 20., [19., 21.], [true, false]),
+        (8000, None, 20., [21., 0.], [false, true]),
+        (8000, Some(9000), 40. / 3., [13., 15.], [true, false]),
+        // The 20 mm minimum governs up to 13.25 mm.
+        (2700, None, 6.75, [13., 14.], [true, false]),
+    ] {
+        let mut member = column();
+        member["column"]["lengths"] = json!([length, length]);
+        member["column"]["height"] = json!(height);
+        let [y, z] = eccentricity.map(|e| e * n);
+        let uniform = check(&member, n, y, z);
+        member["column"]["rm"] = json!(0);
+        let out = check(&member, n, y, z);
+        for (plane, mainly) in imperfect.into_iter().enumerate() {
+            let limit = |v: &Value| v["checks"][3 + plane]["values"]["limit"].as_f64().unwrap();
+            // With rm = 0 the smaller end keeps only the imperfection.
+            let end = ei / (eccentricity[plane] + ei);
+            let expected = if mainly { 1. } else { (1.7 - end) / 0.7 };
+            let ratio = limit(&out) / limit(&uniform);
+            assert!((ratio - expected).abs() < 1e-12, "{length} {plane} {ratio}");
+        }
+    }
+}
+
+#[test]
+fn imperfection_moment_is_not_reduced() {
+    // Plane z has no applied moment, so rm = -1 cannot reduce 350 kN x 20 mm = 7 kNm.
+    // Plane y has 1 kNm at one end and -1 kNm at the other. M0e is 0.4 kNm.
+    let text = include_str!("../docs/examples/column.json");
+    let out: Value = serde_json::from_str(&aich_codecheck::json(text).unwrap()).unwrap();
+    for (index, first) in [(3, 0.4e6), (4, 7e6)] {
+        let total = out["checks"][index]["values"]["total"].as_f64().unwrap();
+        assert!((total - first - 13.853e6).abs() < 5e3);
     }
 }

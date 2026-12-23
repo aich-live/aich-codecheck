@@ -69,8 +69,10 @@ eccentricity e in mm. The two designs use different imperfection conventions.
   max(0.25 vertical, 0.001 gross area). Verify face distribution and national rules separately.
   The existing [column method](member-inputs.md) adds l0/400 imperfection, uses the annex
   concrete and steel factors, and activates nominal curvature beyond the slenderness threshold.
+  The strip uses the same end moments M02 = n|e| + n l0/400 and M01 = rm n|e| + n l0/400.
   Set rm to 1 for moments from soil, wind or other transverse load, and include their mid-height
-  moment in e. The check uses rm = 1 itself where the imperfection or the 20 mm minimum governs.
+  moment in e. The slenderness limit uses the ratio 1 where the imperfection or the 20 mm minimum
+  governs.
   Where bending rather than compression governs, also check each tension face against the slab
   minimum of §9.2.1.1. The steel row covers only the wall limits of §9.6.
   The curvature row records the threshold with zero demand. The section check uses the
@@ -103,9 +105,11 @@ partial contact and soil resistance separately. No favourable weight relief is d
 
 ## Validation plan
 
-Run `bash tools/verify-walls.sh` with the baseline commit available and an absolute shared
-CARGO_TARGET_DIR. It builds the starting CLI, runs the release gate and compares all five
-old example reports byte for byte. Both bindings compare all ten examples with the native CLI.
+Run `bash tools/verify-baseline.sh` with the baseline commit available and an absolute shared
+CARGO_TARGET_DIR. It builds the 0.6.1 CLI, runs the release gate and compares ten example
+reports, column stations and reinforced walls byte for byte. Columns and reinforced walls
+with rm below 1 may differ from 0.6.1. See [column inputs](member-inputs.md).
+Both bindings compare every example with the native CLI.
 These are planned checks, with no execution results recorded here.
 
 [Worked tests](../tests/walls.rs) compare published components in isolation. Other inputs

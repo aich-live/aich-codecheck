@@ -162,11 +162,18 @@ EN 1992-1-1 §5.2(5)–(7) gives θi = αh/200 with αm = 1. Optional physical h
 sets αh = clamp(2/√(height/1000), 2/3, 1). Omission uses αh = 1.
 Check the adverse imperfection Nθi·l0/2 in each plane separately (§5.8.9(2)).
 The reported rows belong to the trial with higher strain utilisation. Only that trial's
-imperfect plane has nonzero ei and uses M02 = max(|M| + N ei, N max(h/30, 20 mm))
-with the dimension in the bending plane. The other plane retains M02 = |M|.
-Both use M01 = rm M02. The [moment envelope](investigation-high-n.md)
-includes nominal curvature (§5.8.8). An inclined partial block uses 0.9 η fcd (§3.1.7(3))
-for the block and displaced concrete. Full and face-parallel blocks retain η fcd.
+imperfect plane has nonzero ei. Its end moments include the imperfection at both ends:
+M02 = |M| + N ei and M01 = rm |M| + N ei, as in [Worked Examples to Eurocode 2][we], p. 136.
+The other plane uses |M| and rm |M|. Then M0e = max(0.6 M02 + 0.4 M01, 0.4 M02).
+The minimum N max(h/30, 20 mm), with the dimension in the bending plane, is a uniform moment
+in the imperfect plane. It is a lower bound for M0e and M02 before M2 is added.
+The slenderness limit (5.13N) uses C = 1.7 − M01/M02 with the imperfection in every plane and
+both trials. The ratio is 1 where the moment comes mainly from imperfection (§5.8.3.1(1)):
+|M| ≤ N θi l0/2, or the minimum exceeds |M| + N θi l0/2. The limit steps up where |M| passes that
+bound, and M2 stops where the limit passes the slenderness. A larger moment can then give
+a lower utilisation. Set rm to 1 for moments from transverse load.
+The [moment envelope](investigation-high-n.md) includes nominal curvature (§5.8.8).
+An inclined partial block uses 0.9 η fcd (§3.1.7(3)) for the block and displaced concrete. Full and face-parallel blocks retain η fcd.
 For columns at or above squash load, the axial row gives N/nr and the governing
 `axial limit` row uses the maximum finite float for unbounded fixed-N bending utilisation.
 Optional span uses length, system factor k, required tensile and compression areas and service
@@ -180,3 +187,5 @@ Medium, Short or Instant. Supported grades are C16, C24, C30, GL24h, GL28h and G
 Shear uses the resultant of the two orthogonal stresses. Size and system factors are unity.
 Optional deflection takes nonnegative instantaneous permanent and variable displacements,
 quasi-permanent factor psi2 and the permitted final displacement limit.
+
+[we]: https://www.concretecentre.com/TCC/media/TCCMediaLibrary/Events/Online%20course/CCIP_Worked_Examples_EC2.pdf#page=146

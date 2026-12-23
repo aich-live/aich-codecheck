@@ -1,10 +1,43 @@
-// Nominal curvature for isolated braced columns.
+// Nominal curvature for isolated braced columns and wall strips.
 // Each trial includes an imperfection in a single plane.
 use super::*;
 use crate::concrete::Column;
 use libm::sqrt;
 
+/// Equivalent first-order moment for linear moments between the ends, 5.8.8.2(2).
+fn equivalent(m02: f64, m01: f64) -> f64 {
+    (0.6 * m02 + 0.4 * m01).max(0.4 * m02)
+}
+
 impl Column {
+    /// Imperfection angle and moment in plane `i` with the minimum moment of 6.1(4).
+    /// EN 1992-1-1 5.2(5)-(7), isolated member, alpha_m = 1.
+    fn imperfection(&self, i: usize, h: f64, force: f64) -> [f64; 4] {
+        let ah = self
+            .height
+            .map_or(1., |l| (2. / sqrt(l / 1000.)).clamp(2. / 3., 1.));
+        let theta = ah / 200.;
+        let ei = theta * self.lengths[i] / 2.;
+        [theta, ei, force * ei, force * 20_f64.max(h / 30.)]
+    }
+
+    /// Limiting slenderness (5.13N) from the end moments with imperfections.
+    /// 5.8.3.1(1): rm is 1 where the moment comes mainly from imperfections.
+    fn limit(&self, m: f64, extra: f64, least: f64, n: f64, w: f64) -> f64 {
+        let rm = if m <= extra || m + extra < least {
+            1.
+        } else {
+            (self.rm * m + extra) / (m + extra)
+        };
+        let base = 20. * sqrt(1. + 2. * w) * (1.7 - rm);
+        match self.factor_a {
+            Some(a) => base * a / sqrt(n),
+            None => base / ((1. + 0.2 * self.creep) * sqrt(n)),
+        }
+    }
+
+    /// Design moment in plane `i` for a nonnegative first-order moment `m`.
+    /// The end moments are M02 = m + N ei and M01 = rm m + N ei. The minimum is uniform.
     pub(super) fn moment(
         &self,
         data: [f64; 6],
@@ -17,11 +50,8 @@ impl Column {
         let [h, d, fck, fs, n, w] = data;
         let length = self.lengths[i];
         let lambda = length * sqrt(12.) / h;
-        let base = 20. * sqrt(1. + 2. * w) * (1.7 - self.rm);
-        let limit = match self.factor_a {
-            Some(a) => base * a / sqrt(n),
-            None => base / ((1. + 0.2 * self.creep) * sqrt(n)),
-        };
+        let [theta, ei, extra, least] = self.imperfection(i, h, force);
+        let limit = self.limit(m, extra, least, n, w);
         let kr = ((1. + w - n) / (1. + w - 0.4)).clamp(0., 1.);
         let kphi = (1. + (0.35 + fck / 200. - lambda / 150.) * self.creep).max(1.);
         let curvature = kr * kphi * fs / (200000. * 0.45 * d);
@@ -30,19 +60,14 @@ impl Column {
         } else {
             0.
         };
-        // EN 1992-1-1 5.2(5)-(7), isolated member, alpha_m = 1.
-        let ah = self
-            .height
-            .map_or(1., |l| (2. / sqrt(l / 1000.)).clamp(2. / 3., 1.));
-        let theta = ah / 200.;
-        let ei = if imperfect { theta * length / 2. } else { 0. };
-        let m02 = if imperfect {
-            (m + force * ei).max(force * 20_f64.max(h / 30.))
+        let (ei, m02, m01, m0e) = if imperfect {
+            let (m02, m01) = (m + extra, self.rm * m + extra);
+            let m0e = equivalent(m02, m01).max(equivalent(least, least));
+            (ei, m02.max(least), m01, m0e)
         } else {
-            m
+            let m01 = self.rm * m;
+            (0., m, m01, equivalent(m, m01))
         };
-        let m01 = self.rm * m02;
-        let m0e = (0.6 * m02 + 0.4 * m01).max(0.4 * m02);
         let total = (m0e + second).max(m02).max(m01 + 0.5 * second);
         let name = if i == 0 { "curvature y" } else { "curvature z" };
         r.add(

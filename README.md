@@ -212,7 +212,7 @@ See both [hand calculations](https://github.com/aich-live/aich-codecheck/tree/ma
 
 <!-- #region validation -->
 [Release tests](https://github.com/aich-live/aich-codecheck/tree/main/tests) pin complete report hashes.
-Both adapters compare ten reports byte for byte with the native executable and test invalid input.
+Both adapters compare eleven reports byte for byte with the native executable and test invalid input.
 The reference grid covers 25,368 scalar comparisons at a scaled tolerance of 1e-8.
 Load sweeps hold axial force fixed because compression can increase concrete bending resistance.
 See [independent checks](https://github.com/aich-live/aich-codecheck/blob/main/docs/adjudication.md)

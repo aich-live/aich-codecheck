@@ -48,3 +48,22 @@ For the single-layer variant in the tests, remove the top layer. The block depth
 434782.609 / (20 × 300) = 72.46377 mm. The neutral depth is 72.46377 / 0.8 = 90.57971 mm.
 The bottom trial stress is 700 × (450 / 90.57971 − 1) > 434.783 MPa.
 The moment is 434782.609 × (450 − 72.46377 / 2) = 179899181 N mm.
+
+## Lightly bent column, column.json
+
+1. EN 1992-1-1 §3.1. Design strengths are 24 / 1.5 = 16 and 500 / 1.15 = 434.782609 MPa.
+   Relative force is 350000 / 640000 = 0.546875 and ω is 452.4 × 434.782609 / 640000 = 0.307337.
+2. §5.2. The imperfection is 4000 / 400 = 10 mm. The end moment of 1 kNm is below
+   350 × 0.010 = 3.5 kNm in plane y and zero in plane z.
+3. §5.8.3.1. Both planes therefore take rm = 1 in place of the declared −1. With
+   A = 1 / 1.2 the limit is 20 × 0.833333 × sqrt(1 + 2ω) × 0.7 / sqrt(0.546875) = 20.047.
+   Slenderness is 4000 × sqrt(12) / 200 = 69.282, so second-order moments apply.
+   The declared ratio would give a limit of 77.323 and omit them.
+4. §5.8.8. Kr is (1.307337 − 0.546875) / 0.907337 = 0.838125 and
+   Kφ is 1 + 0.35 + 24/200 − 69.282/150 = 1.008120. Curvature is
+   0.844931 × 434.782609 / (200000 × 0.45 × 165) = 2.47382e-5 per mm.
+   The second-order moment is 350000 × 2.47382e-5 × 4000² / 10 = 13.8534 kNm in each plane.
+5. §5.8.8.2. In plane z both end moments are 350 × 0.010 = 3.5 kNm. The uniform minimum of
+   350 × 0.020 = 7 kNm governs M0e, so the total is 20.8533 kNm.
+   Plane y has no imperfection in this trial. Its end moments are 1 and −1 kNm, so M0e is
+   max(0.6 − 0.4, 0.4) × 1 = 0.4 kNm and the total 14.2533 kNm.
