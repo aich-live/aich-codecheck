@@ -155,7 +155,7 @@ fn imperfection_keeps_second_order_moments() {
         // The trial has its imperfection in one plane. The rule holds in the other plane too.
         let row = &out["checks"][index]["values"];
         assert!((row["limit"].as_f64().unwrap() - 20.05).abs() < 0.01);
-        // N l0^2/10 Kr Kphi fyd/(0.45 d Es) with Kr = 0.83808 and Kphi = 1.00812.
+        // N l0^2/10 Kr Kphi fyd/(0.45 d Es) with Kr = 0.838125 and Kphi = 1.00812.
         assert!((row["second"].as_f64().unwrap() - 13.853e6).abs() < 5e3);
     }
     assert_eq!(out["pass"], false);
