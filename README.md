@@ -9,6 +9,12 @@ Compute Eurocode utilisation ratios and governing clauses for structural members
 [ci]: https://github.com/aich-live/aich-codecheck/actions/workflows/ci.yml
 [license]: https://github.com/aich-live/aich-codecheck/blob/main/LICENSE-MIT
 
+[![Timber and steel floor with the governing Eurocode check of one joist](https://raw.githubusercontent.com/aich-live/aich-codecheck/main/docs/demo.webp)](https://codecheck.aich.live)
+
+**[Live demo](https://codecheck.aich.live)** · [Guide](https://codecheck.aich.live/guide) · [Examples](https://codecheck.aich.live/examples) · [API](https://codecheck.aich.live/api) · [Validation](https://codecheck.aich.live/validation)
+
+**Speed:** 2,114 member checks in 4.0 ms on one WebAssembly thread. [Conditions and more figures](#performance)
+
 ## What it does
 
 - Check steel section resistance and stability under EN 1993-1-1:2005 §§6.2–6.3.
