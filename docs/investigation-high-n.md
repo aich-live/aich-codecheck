@@ -20,6 +20,7 @@ to get 26.096 and 33.983 kNm. The isolated member imperfection is 4000/400 = 10 
 adding 24 kNm on the selected axis. Try each direction separately and retain
 the larger strain utilisation (§5.8.9(2)). Only the selected axis receives the minimum.
 The orthogonal plane uses M02 = |M| and retains its own M2. The library takes rm as the signed ratio M01/M02.
+Planes [bent mainly by imperfection](member-inputs.md#concrete) use rm = 1.
 
     M02 = max(|M| + N ei, N max(h/30, 20 mm))
     M01 = rm M02

@@ -470,7 +470,8 @@ def check_concrete(payload: Dict[str, Any], annex_override: Dict[str, Any] = Non
                     "name": f"curvature {axis_name}",
                     "clause": "EN1992-1-1 (5.13N,5.33)",
                     "utilisation": 0.0,
-                    "values": {"lambda": lam, "limit": lam_lim, "second": m2, "ei": ei, "total": m1 + m2},
+                    "values": {"lambda": lam, "limit": lam_lim, "second": m2, "ei": ei, "total": m1 + m2,
+                               "uniform": float(uniform or rm == 1)},
                 })
                 sgn = -1.0 if m0 < 0.0 else 1.0
                 return sgn * (m1 + m2)

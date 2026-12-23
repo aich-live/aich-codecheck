@@ -15,20 +15,23 @@ impl Column {
         [theta, theta * self.lengths[i] / 2.]
     }
 
-    /// First-order moment and end moment ratio for the slenderness limit in planes y and z.
+    /// Copies for planes y and z with the end moment ratio that applies there.
     /// EN 1992-1-1 5.8.3.1(1): rm is 1 where the moment comes mainly from imperfections.
+    /// That moment peaks along the height, so M01 takes the same ratio as the slenderness limit.
     /// The origin of the moment belongs to the plane, so both trials use the same ratio.
     /// The caller reflects the section, so neither moment is negative.
-    pub(super) fn first_order(&self, sides: [f64; 2], a: &Action) -> [[f64; 2]; 2] {
+    pub(super) fn planes(&self, sides: [f64; 2], a: &Action) -> [Self; 2] {
         [(0, a.my), (1, a.mz)].map(|(i, m)| {
             let [_, ei] = self.imperfection(i);
             let extra = a.n * ei;
             let imperfect = m <= extra || m + extra < a.n * 20_f64.max(sides[i] / 30.);
-            [m, if imperfect { 1. } else { self.rm }]
+            Self {
+                rm: if imperfect { 1. } else { self.rm },
+                ..self.clone()
+            }
         })
     }
 
-    /// Moment with the declared ratio in both the slenderness limit and M01.
     pub(super) fn moment(
         &self,
         data: [f64; 6],
@@ -38,24 +41,10 @@ impl Column {
         imperfect: bool,
         r: &mut Rows,
     ) -> Result<f64> {
-        self.curvature(data, i, force, [m, self.rm], imperfect, r)
-    }
-
-    /// `first` is one plane of `first_order`.
-    pub(super) fn curvature(
-        &self,
-        data: [f64; 6],
-        i: usize,
-        force: f64,
-        first: [f64; 2],
-        imperfect: bool,
-        r: &mut Rows,
-    ) -> Result<f64> {
-        let [m, ratio] = first;
         let [h, d, fck, fs, n, w] = data;
         let length = self.lengths[i];
         let lambda = length * sqrt(12.) / h;
-        let base = 20. * sqrt(1. + 2. * w) * (1.7 - ratio);
+        let base = 20. * sqrt(1. + 2. * w) * (1.7 - self.rm);
         let limit = match self.factor_a {
             Some(a) => base * a / sqrt(n),
             None => base / ((1. + 0.2 * self.creep) * sqrt(n)),

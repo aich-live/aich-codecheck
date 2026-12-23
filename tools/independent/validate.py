@@ -846,7 +846,7 @@ def check_floor(payload, station, name, rows, reference):
         # The orthogonal first-order moment is an input, independent of the reference floor.
         first = abs(action.get("m" + name[-1], 0.))
     assert math.isclose(values["m02"], first)
-    if payload["member"]["column"]["rm"] == 1:
+    if reference["uniform"]:
         assert math.isclose(values["total"], first + reference["second"])
 
 

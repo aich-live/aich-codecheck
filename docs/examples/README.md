@@ -63,3 +63,6 @@ The moment is 434782.609 × (450 − 72.46377 / 2) = 179899181 N mm.
    Kφ is 1 + 0.35 + 24/200 − 69.282/150 = 1.008120. Curvature is
    0.844931 × 434.782609 / (200000 × 0.45 × 165) = 2.47382e-5 per mm.
    The second-order moment is 350000 × 2.47382e-5 × 4000² / 10 = 13.8534 kNm in each plane.
+5. §5.8.8.2. With M01 = M02 the equivalent first-order moment is M02. In plane z the 20 mm
+   minimum exceeds 0 + 10 mm, so M02 is 350 × 0.020 = 7 kNm and the total 20.8533 kNm.
+   Plane y has no imperfection in this trial. Its total is 1 + 13.8534 = 14.8534 kNm.

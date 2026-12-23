@@ -2,8 +2,8 @@
 Usage: python tools/validation/baseline.py BEFORE AFTER
 
 Reports must match byte for byte unless rm is below 1 and the first-order moment in a plane
-comes mainly from imperfection (EN 1992-1-1 5.8.3.1(1)). There only the limit may change,
-unless the lower limit adds a second-order moment.
+comes mainly from imperfection (EN 1992-1-1 5.8.3.1(1)). There the limit may fall and the
+first-order and second-order moments may rise. No utilisation may fall.
 """
 from collections import Counter, defaultdict
 from collections.abc import Iterator
@@ -75,17 +75,21 @@ def compare_affected(old: list[Check], new: list[Check], stats: Counter[str]) ->
     curves = [[c['values'] for c in v if c['name'].startswith('curvature')] for v in (old, new)]
     assert all(a['limit'] <= b['limit'] for b, a in zip(*curves)), (old, new)
     before, after = (max(c['utilisation'] for c in v) for v in (old, new))
-    if all(a['lambda'] <= a['limit'] or b['second'] > 0 or a['kr'] == 0 for b, a in zip(*curves)):
-        for row in curves[0] + curves[1]:
-            row.pop('limit')
-        assert old == new, (old, new)
+    added = any(b['second'] < a['second'] for b, a in zip(*curves))
+    same_trial = all(b['ei'] == a['ei'] for b, a in zip(*curves))
+    raised = any(b['total'] < a['total'] for b, a in zip(*curves))
+    for row in curves[0] + curves[1]:
+        row.pop('limit')
+    if old == new:
         stats['limit value only'] += 1
         return
-    stats['second-order moment added'] += 1
-    stats['of these, utilisation unchanged'] += after == before
-    stats['of these, utilisation lower'] += after < before
-    stats['of these, pass to fail'] += before <= 1 < after
-    stats['of these, fail to pass'] += after <= 1 < before
+    assert added or raised or not same_trial, (old, new)
+    # Bisection leaves differences near rounding error.
+    assert after >= before*(1 - 1e-9), (old, new)
+    name = 'second-order moment added' if added else 'first-order moment raised only'
+    stats[name] += 1
+    stats['changed moments, utilisation higher'] += after > before*(1 + 1e-9)
+    stats['changed moments, pass to fail'] += before <= 1 < after
 
 
 def main(before: str, after: str) -> None:
@@ -106,7 +110,7 @@ def main(before: str, after: str) -> None:
         assert old == report(after, wall, loads), wall
         stats['identical wall stations'] += len(loads)
     print(json.dumps(stats, indent=2))
-    assert stats['second-order moment added'], 'both drivers behave alike; check for a stale build'
+    assert stats['changed moments, utilisation higher'], 'both drivers behave alike; check for a stale build'
 
 
 if __name__ == '__main__':

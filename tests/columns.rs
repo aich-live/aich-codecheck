@@ -50,19 +50,19 @@ fn house_column() {
 
 #[test]
 fn unequal_end_moments() {
+    // N ei is 24 kNm and the 20 mm minimum gives 48 kNm. M0e = 0.6 M02 + 0.4 rm M02 = 0.8 M02
+    // needs an applied moment above N ei. The other planes use M01 = M02, so M0e = M02.
     let mut member = column();
     member["column"]["rm"] = json!(0.5);
-    let out = check(&member, 2.4e6, 15e6, 0.);
-    for index in [3, 4] {
-        let row = &out["checks"][index]["values"];
-        let second = row["second"].as_f64().unwrap();
-        let total = row["total"].as_f64().unwrap();
-        let first = if row["ei"] == 0. {
-            [15e6, 0.][index - 3]
-        } else {
-            48e6
-        };
-        assert!((total - 0.8 * first - second).abs() < 1e-6);
+    for (my, floor, factor) in [(15e6, 48e6, 1.), (60e6, 84e6, 0.8)] {
+        let out = check(&member, 2.4e6, my, 0.);
+        for (index, applied, imperfect, factor) in [(3, my, floor, factor), (4, 0., 48e6, 1.)] {
+            let row = &out["checks"][index]["values"];
+            let second = row["second"].as_f64().unwrap();
+            let total = row["total"].as_f64().unwrap();
+            let first = if row["ei"] == 0. { applied } else { imperfect };
+            assert!((total - factor * first - second).abs() < 1e-6);
+        }
     }
 }
 
@@ -185,5 +185,18 @@ fn end_moment_ratio_by_plane() {
             let ratio = limit(&out) / limit(&uniform);
             assert!((ratio - expected).abs() < 1e-12, "{length} {plane} {ratio}");
         }
+    }
+}
+
+#[test]
+fn imperfection_moment_is_not_reduced() {
+    // The declared rm of -1 would give M0e = 0.4 M02. The imperfection moment peaks along the
+    // height, so M0e = M02. Plane y has 1 kNm. Plane z has 350 kN x 20 mm = 7 kNm.
+    let text = include_str!("../docs/examples/column.json");
+    let out: Value = serde_json::from_str(&aich_codecheck::json(text).unwrap()).unwrap();
+    for (index, first) in [(3, 1e6), (4, 7e6)] {
+        let row = &out["checks"][index]["values"];
+        assert_eq!(row["m02"], first);
+        assert!((row["total"].as_f64().unwrap() - first - 13.853e6).abs() < 5e3);
     }
 }
