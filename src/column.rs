@@ -18,8 +18,9 @@ impl Column {
     /// First-order moment and end moment ratio for the slenderness limit in planes y and z.
     /// EN 1992-1-1 5.8.3.1(1): rm is 1 where the moment comes mainly from imperfections.
     /// The origin of the moment belongs to the plane, so both trials use the same ratio.
+    /// The caller reflects the section, so neither moment is negative.
     pub(super) fn first_order(&self, sides: [f64; 2], a: &Action) -> [[f64; 2]; 2] {
-        [(0, a.my.abs()), (1, a.mz.abs())].map(|(i, m)| {
+        [(0, a.my), (1, a.mz)].map(|(i, m)| {
             let [_, ei] = self.imperfection(i);
             let extra = a.n * ei;
             let imperfect = m <= extra || m + extra < a.n * 20_f64.max(sides[i] / 30.);
