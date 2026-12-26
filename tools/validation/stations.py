@@ -76,7 +76,7 @@ GROUPS: dict[str, tuple[Iterator[Request], int]] = {
 def fixed() -> float:
     start = perf_counter()
     total = 0.
-    for i in range(1_500_000):
+    for i in range(5_000_000):
         total += sin(i)
     assert total
     return perf_counter() - start
