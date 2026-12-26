@@ -22,8 +22,8 @@ fn piece(p: &Published) -> Report {
     )
 }
 
-#[test]
-fn published_pieces() {
+/// JRC wall W2, a brick wall, a calcium silicate wall and a 4 m wall with its opened joint.
+fn pieces() -> [Published; 4] {
     let member = |t: u32, length: u32, fk: f64, fb: f64, gamma: f64, fvk0: f64, stiffness: f64| {
         json!({"code":"masonry","t":t,"length":length,"hef":2600,"modulus":stiffness * fk,
             "gamma_m":gamma,"gamma_v":gamma,"group":1,"fb":fb,"fk":fk,"fvk0":fvk0})
@@ -58,7 +58,13 @@ fn published_pieces() {
         e: 900.,
         lc: 3300.,
     };
-    for p in [&jaeger, &brick, &block, &page] {
+    [jaeger, brick, block, page]
+}
+
+#[test]
+fn published_pieces() {
+    let all = pieces();
+    for p in &all {
         let r = piece(p);
         let shear = &row(&r, "in-plane shear").values;
         near(shear["lc"], p.lc, 1.);
@@ -70,7 +76,7 @@ fn published_pieces() {
         );
     }
     // The slide takes the strength on the whole 2.24 m, 106.7 kN. The pressed 1.65 m give 78.4.
-    let r = piece(&jaeger);
+    let r = piece(&all[0]);
     let shear = &row(&r, "in-plane shear").values;
     near(shear["fvk"], 0.336, 0.001);
     near(
@@ -80,7 +86,7 @@ fn published_pieces() {
     );
     near(shear["vrd"] * shear["c"], 78.41e3, 10.);
     near(
-        row(&piece(&brick), "in-plane shear").values["strain"],
+        row(&piece(&all[1]), "in-plane shear").values["strain"],
         1.4e-5,
         0.05e-5,
     );

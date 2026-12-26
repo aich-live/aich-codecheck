@@ -125,6 +125,7 @@ Published examples, with the tests in [published.rs](../tests/masonry_wind/publi
 | [J] pp. 9–15, wall W2, case 6 | e 570, lc 1650 mm, 106.7 kN on 2.24 m | 570, 1651, 78.4 kN on lc |
 | [AMz] example 4, pp. 27–29 | e 875, lc 1875 mm, strain 1.4 × 10⁻⁵, 112 kN | 875, 1875, 1.4 × 10⁻⁵, 84 kN without 4/3 |
 | [KS] 9.16, pp. 182–190 | e 1030, lc 1210 mm with rounding | 1030, 1231 |
+| [SB] 4 m wall | e 900, block 2 (L/2 − e) = 2200 mm | 900, 3300 |
 | [KS] 9.13, pp. 159–162 | pinned moment 0.81 kN m/m | 0.81 |
 
 `python tools/validation/masonry_wind.py DRIVER WORKERS` compares the built CLI with calculations that share
@@ -154,6 +155,7 @@ pressed with 1–45 % of A fd.
   [Lateral resistance][l3], The Concrete Centre.
 - [KS]: Graubner and Schmitt, [Kalksandstein Statikhandbuch][ks], 3rd edition, 2014.
 - [AMz]: [Bemessung von Ziegelmauerwerk nach DIN EN 1996-3/NA][amz], 2021.
+- [SB]: Structural Basics, [Unreinforced masonry shear wall][sb].
 
 [j]: https://eurocodes.jrc.ec.europa.eu/sites/default/files/2022-06/3_am_Jaeger_a.pdf
 [h]: https://eurocodes.jrc.ec.europa.eu/sites/default/files/2022-06/3_am_Haseltine_a.pdf
@@ -161,3 +163,4 @@ pressed with 1–45 % of A fd.
 [l3]: https://www.brick.org.uk/uploads/downloads/d-eurocode-6-masonry-lateral-resistance.pdf
 [ks]: https://www.heinze.de/m2/42/63442/pdf/55/15229355px595x842.pdf
 [amz]: https://www.schlagmann.de/media/upload/service/download/Bro-BemessungMauerwerk2021.pdf
+[sb]: https://www.structuralbasics.com/unreinforced-masonry-shear-wall/
