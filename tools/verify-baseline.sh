@@ -14,7 +14,7 @@ git archive "$baseline" Cargo.toml Cargo.lock src python wasm | tar -x -C "$out"
 CARGO_TARGET_DIR="$out/target" cargo build --manifest-path "$out/Cargo.toml" --release --locked
 before="$out/target/release/aich-codecheck"
 driver="$CARGO_TARGET_DIR/release/aich-codecheck"
-cases=(steel concrete timber slab pad masonry wall plain-wall footing plain-footing)
+cases=(steel concrete timber slab pad wall plain-wall footing plain-footing)
 for name in "${cases[@]}"; do
     "$before" < "docs/examples/$name.json" > "$out/$name.before"
 done
@@ -25,3 +25,4 @@ for name in "${cases[@]}"; do
     echo "$name byte-identical"
 done
 python3 tools/validation/baseline.py "$before" "$driver"
+python3 tools/validation/masonry_baseline.py "$before" "$driver"
