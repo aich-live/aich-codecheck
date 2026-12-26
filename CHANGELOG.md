@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Fail a beam with unequal bars where its moments are too small for its axial force. Above the tension that the
+  section holds without a moment, the moments need a least size. Versions up to 0.6.3 checked only the largest
+  one and could pass moments that no strain distribution holds. Where the rectangular block has no equilibrium,
+  the parabola-rectangle law now decides in place of an infinite utilisation
+  ([#12](https://github.com/aich-live/aich-codecheck/issues/12)). Rows that rest on this law have the clause
+  `EN1992-1-1 3.1.7(1) / 6.1` and the values `least` and `most`. All other results are unchanged.
+  See [the limits of the moments](https://github.com/aich-live/aich-codecheck/blob/main/docs/member-inputs.md).
 - Check concrete stations in less time with byte-identical reports. The search for the neutral axis takes
   fewer halvings and computes the axial force alone until it ends
   ([#8](https://github.com/aich-live/aich-codecheck/issues/8)).
