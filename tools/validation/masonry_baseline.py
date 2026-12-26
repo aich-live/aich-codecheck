@@ -13,7 +13,7 @@ from typing import Any
 
 Model = dict[str, Any]
 SHEAR = 'in-plane shear'
-WALLS = 1000
+WALLS = 1200
 
 
 def known() -> list[tuple[Model, list[Model]]]:

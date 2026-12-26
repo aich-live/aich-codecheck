@@ -146,6 +146,9 @@ fn refusals() {
     let mut v = push(wall(1000.), 1000.);
     set(&mut v, &[("in_plane.arm", json!(0))]);
     refused(&v, "height above the base");
+    let mut v = push(wall(1000.), 1000.);
+    v["actions"][0]["masonry"]["wind"]["in_plane"]["service"]["v"] = json!(0);
+    refused(&v, "characteristic shear");
     for (group, key) in [
         ("in_plane", "offset"),
         ("facing", "base"),

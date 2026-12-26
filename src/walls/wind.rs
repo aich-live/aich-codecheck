@@ -75,13 +75,17 @@ const STRAIN: f64 = 1e-4;
 
 impl InPlane {
     fn accept(&self) -> Result {
-        let s = self.service.unwrap_or(Service { v: 0., n: 1. });
+        let s = self.service.unwrap_or(Service { v: self.v, n: 1. });
         let all = [self.v, self.m, self.offset, s.v];
         require(
             all.iter().all(|x| x.is_finite()),
             "nonfinite in-plane action",
         )?;
         positive(&[self.n, s.n]).map_err(|_| "no permanent force presses the piece")?;
+        require(
+            s.v != 0. || self.v == 0.,
+            "the characteristic shear is zero while v is not",
+        )?;
         require(
             self.n_max.is_finite() && self.n_max >= self.n,
             "n_max is below n",
