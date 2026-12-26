@@ -44,12 +44,46 @@ fn compare(c: &Concrete, view: &View, n: f64, law: &Law) -> bool {
     start.steps < whole.steps
 }
 
+/// Bisect the load up to which the search skips halvings. Also give the depth where they end.
+fn decision(c: &Concrete, view: &View, law: &Law, size: f64) -> (f64, f64) {
+    let (mut low, mut high) = (-2. * size, 2. * size);
+    let steps = c.whole().steps;
+    let known = c.start(view, low, law);
+    assert!(known.steps < steps && c.start(view, high, law).steps == steps);
+    for _ in 0..60 {
+        let middle = (low + high) / 2.;
+        if c.start(view, middle, law).steps < steps {
+            low = middle;
+        } else {
+            high = middle;
+        }
+    }
+    (low, known.high)
+}
+
+/// Loads around the one where the choice between the two starts changes, around the force where the known
+/// halvings end, around both ends of the forces, and anywhere between and beyond them.
+fn loads(r: &mut Random, c: &Concrete, view: &View, law: &Law) -> Vec<f64> {
+    let steel = law.fs * c.bars.iter().map(|bar| bar[2]).sum::<f64>();
+    let size = c.b * c.h * law.fc + steel;
+    let (flip, known) = decision(c, view, law, size);
+    let [edge] = c.forces::<1>(view, known, law);
+    let [last] = c.forces::<1>(view, c.whole().high, law);
+    assert!(flip <= edge && known < c.whole().high);
+    let near = [-1e-3, -1e-6, -1e-9, -1e-12, 0., 1e-12, 1e-9, 1e-6, 1e-3];
+    [flip, edge, last, -steel]
+        .into_iter()
+        .flat_map(|n| near.map(|e| n + e * size))
+        .chain((0..12).map(|_| r.between(-1.2 * steel, 1.2 * last.max(edge))))
+        .collect()
+}
+
 #[test]
 fn skipped_halvings_keep_the_depth() {
     use std::f64::consts::FRAC_PI_2;
     let mut r = Random(1);
     let mut counts = [0; 2];
-    for _ in 0..4000 {
+    for _ in 0..2500 {
         let c = section(&mut r);
         let angle = r.pick(&[0., FRAC_PI_2, 1e-9, 1.]) + r.pick(&[0., 1.]) * r.between(-3., 3.);
         let view = c.view(angle);
@@ -61,26 +95,11 @@ fn skipped_halvings_keep_the_depth() {
                 curved,
                 partial_to,
             };
-            // The section carries `edge` where the known halvings end. Loads around it, at the least and the
-            // largest force and beyond them decide between the two starts.
-            let known = c.start(&view, f64::NEG_INFINITY, &law).high;
-            let [edge] = c.forces::<1>(&view, known, &law);
-            let [last] = c.forces::<1>(&view, c.whole().high, &law);
-            let steel: f64 = c.bars.iter().map(|bar| bar[2]).sum();
-            let near = [-1e-3, -1e-6, -1e-9, -1e-12, 0., 1e-12, 1e-9, 1e-6, 1e-3];
-            let loads = [edge, last, -steel * fs]
-                .into_iter()
-                .flat_map(|n| near.map(|e| n + e * (c.b * c.h * fc + steel * fs)))
-                .chain((0..12).map(|_| r.between(-1.2 * steel * fs, 1.2 * last.max(edge))))
-                .collect::<Vec<_>>();
-            for n in loads {
+            for n in loads(&mut r, &c, &view, &law) {
                 counts[usize::from(compare(&c, &view, n, &law))] += 1;
             }
         }
     }
-    println!(
-        "{} whole searches, {} with skipped halvings",
-        counts[0], counts[1]
-    );
+    println!("[whole, skipped] searches: {counts:?}");
     assert!(counts.iter().all(|&count| count > 100_000), "{counts:?}");
 }
