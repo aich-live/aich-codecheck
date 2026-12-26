@@ -105,19 +105,19 @@ fn length_that_the_plane_leaves() {
     let still = blow(wall(2000.), 0.0004, "pinned");
     let pushed = push(still.clone(), 8700.);
     let [a, b] = [&still, &pushed].map(run);
-    let s = |r: &Report| row(r, "sliding across").clone();
+    let s = |r: &Report| row(r, "sliding across").utilisation;
     let (a, b) = (s(&a), s(&b));
-    assert!(b.utilisation > a.utilisation);
+    assert!(b > a);
     let mut unknown = pushed.clone();
     set(&mut unknown, &[("in_plane.service", Value::Null)]);
     let c = s(&run(&unknown));
-    assert!(c.utilisation > b.utilisation);
+    assert!(c > b);
     // A piece that turns over holds nothing across either.
     let over = run(&push(
         blow(loaded(2000., 2., 150.), 0.0004, "pinned"),
         8700.,
     ));
-    assert_eq!(s(&over).utilisation, f64::MAX);
+    assert_eq!(s(&over), f64::MAX);
 }
 
 #[test]

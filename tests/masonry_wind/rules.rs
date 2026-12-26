@@ -37,7 +37,8 @@ fn forces_below_the_roof_and_above_it() {
     // With twice the height as arm half of the moment enters at the roof, where the load is least.
     let mut v = push(loaded(3000., 3., 150.), 4000.);
     set(&mut v, &[("in_plane.arm", json!(5600))]);
-    let turning = row(&run(&v), "overturning").clone();
+    let r = run(&v);
+    let turning = row(&r, "overturning");
     assert_eq!(turning.values["height"], 2800.);
     near(turning.values["m"], 4000. * 2800., 1e-6);
 }
@@ -117,7 +118,8 @@ fn section_near_the_roof() {
         &mut v,
         &[("member.fk", json!(10)), ("member.modulus", json!(10000))],
     );
-    let f = row(&run(&v), "facing wall").clone();
+    let r = run(&v);
+    let f = row(&r, "facing wall");
     let x = 1. - f.values["height"] / 2800.;
     assert!(x > 0.001 && x < 1. / 60., "{x}");
     let e = |x: f64| 392e3 * x * (1. - x) / (1. + 15120. * x);
