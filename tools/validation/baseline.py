@@ -2,8 +2,8 @@
 Usage: python tools/validation/baseline.py BEFORE AFTER
 
 Reports with rm from 0 to 1 or without compression must match byte for byte. With rm below 0 the
-total may rise to |M01| + M2/2, the moment at the far end in double curvature. Every other column
-value stays the same unless the other trial governs. Utilisation may not fall.
+total may rise to |rm M| + N ei + M2/2, the moment at the far end in double curvature. Every other
+column value stays the same unless the other trial governs. Utilisation may not fall.
 """
 from collections import Counter, defaultdict
 from collections.abc import Iterator
@@ -73,7 +73,7 @@ def classify(old: list[Check], new: list[Check], rm: float, action: Action) -> l
     names = ['report changed', *passing]
     if [v['ei'] for v in before] == [v['ei'] for v in after]:
         for b, a, moment in zip(before, after, moments, strict=True):
-            far = abs(rm*abs(moment) + action['n']*b['ei']) + b['second']/2
+            far = abs(rm*moment) + action['n']*b['ei'] + b['second']/2
             assert a == b | {'total': a['total']}, (b, a)
             assert isclose(a['total'], max(b['total'], far), rel_tol=1e-12), (b, a, far)
     else:

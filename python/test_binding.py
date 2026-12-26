@@ -39,7 +39,7 @@ class Binding(unittest.TestCase):
         self.compare("pad")
 
     def test_walls(self) -> None:
-        for name in ("masonry", "wall", "plain-wall", "footing", "plain-footing"):
+        for name in ("masonry", "wall", "double-curvature", "plain-wall", "footing", "plain-footing"):
             with self.subTest(name=name):
                 self.compare(name)
 

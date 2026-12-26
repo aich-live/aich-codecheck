@@ -596,6 +596,15 @@ def build_concrete_cases() -> List[Dict[str, Any]]:
         },
         "actions": [{"n": 400000.0, "my": 10000000.0}],
     })
+    # The far end governs in double curvature with the imperfection in the same plane.
+    add("conc_col_double_curvature", {
+        "member": {
+            "code": "concrete", "b": 900.0, "h": 250.0, "d": 200.0, "fck": 30.0, "fyk": 500.0,
+            "bars": [[-400.0, -75.0, 500.0], [400.0, -75.0, 500.0], [-400.0, 75.0, 500.0], [400.0, 75.0, 500.0]],
+            "column": {"lengths": [5500.0, 2500.0], "creep": 1.5, "rm": -1.0, "dz": 850.0},
+        },
+        "actions": [{"n": 1500000.0, "my": 120000000.0}],
+    })
 
     # 7. Span-to-depth: rho < rho0, rho == rho0, rho > rho0
     for tag, req, comp, ksys in [

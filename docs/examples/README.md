@@ -67,3 +67,20 @@ The moment is 434782.609 × (450 − 72.46377 / 2) = 179899181 N mm.
    350 × 0.020 = 7 kNm governs M0e, so the total is 20.8533 kNm.
    Plane y has no imperfection in this trial. Its end moments are 1 and −1 kNm, so M0e is
    max(0.6 − 0.4, 0.4) × 1 = 0.4 kNm and the total 14.2533 kNm.
+
+## Slender wall in double curvature, double-curvature.json
+
+1. EN 1992-1-1 §3.1. Design strengths are 30 / 1.5 = 20 and 500 / 1.15 = 434.782609 MPa.
+   Relative force is 2000000 / 4000000 = 0.5 and ω is 1600 × 434.782609 / 4000000 = 0.173913.
+2. §5.2. The end moments from analysis are 2000 × 0.040 = 80 and −80 kNm. The imperfection is
+   3800 / 400 = 9.5 mm and adds 19 kNm, so M02 is 99 and M01 is −61 kNm.
+3. §5.8.3.1. C is 1.7 + 61/99 = 2.316162. With A = 1 / 1.3 the limit is
+   20 × 0.769231 × sqrt(1 + 2ω) × 2.316162 / sqrt(0.5) = 58.504.
+   Slenderness is 3800 × sqrt(12) / 200 = 65.818, so second-order moments apply.
+4. §5.8.8. Kr is (1.173913 − 0.5) / 0.773913 = 0.870787 and
+   Kφ is 1 + 1.5 × (0.35 + 30/200 − 65.818/150) = 1.091821. Curvature is
+   0.950743 × 434.782609 / (200000 × 0.45 × 160) = 2.87060e-5 per mm.
+   The second-order moment is 2000000 × 2.87060e-5 × 3800² / 10 = 82.903 kNm.
+5. §5.8.8.2. At mid-height the uniform minimum of 2000 × 0.020 = 40 kNm governs M0e, giving 122.903 kNm.
+   The far end has 80 + 19 + 82.903/2 = 140.451 kNm and governs. The section check gives 1.082, so the
+   wall fails. Mid-height alone would give 0.947.

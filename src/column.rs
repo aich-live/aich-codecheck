@@ -10,10 +10,10 @@ fn equivalent(m02: f64, m01: f64) -> f64 {
 }
 
 /// Largest moment of a braced column at mid-height, at the end of M02 and at the end of M01.
-/// Moments at restrained ends oppose M2 at mid-height. In double curvature M01 opposes it too, so
-/// both add up at that end. With M01 on the side of M02, M0e + M2 exceeds M01 + M2/2.
-fn envelope(m0e: f64, m02: f64, m01: f64, second: f64) -> f64 {
-    (m0e + second).max(m02).max(m01.abs() + 0.5 * second)
+/// Moments at restrained ends oppose M2 at mid-height. In double curvature the moment `far` at the
+/// end of M01 opposes it too, so both add up there. Otherwise M0e + M2 exceeds `far` + M2/2.
+fn envelope(m0e: f64, m02: f64, far: f64, second: f64) -> f64 {
+    (m0e + second).max(m02).max(far + 0.5 * second)
 }
 
 impl Column {
@@ -45,6 +45,7 @@ impl Column {
 
     /// Design moment in plane `i` for a nonnegative first-order moment `m`.
     /// The end moments are M02 = m + N ei and M01 = rm m + N ei. The minimum is uniform.
+    /// The imperfection may act either way, so the far end alone is checked for |rm| m + N ei.
     pub(super) fn moment(
         &self,
         data: [f64; 6],
@@ -67,15 +68,15 @@ impl Column {
         } else {
             0.
         };
-        let (ei, m02, m01, m0e) = if imperfect {
-            let (m02, m01) = (m + extra, self.rm * m + extra);
-            let m0e = equivalent(m02, m01).max(equivalent(least, least));
-            (ei, m02.max(least), m01, m0e)
+        let (m01, far) = (self.rm * m, self.rm.abs() * m);
+        let (ei, m02, far, m0e) = if imperfect {
+            let m02 = m + extra;
+            let m0e = equivalent(m02, m01 + extra).max(equivalent(least, least));
+            (ei, m02.max(least), far + extra, m0e)
         } else {
-            let m01 = self.rm * m;
-            (0., m, m01, equivalent(m, m01))
+            (0., m, far, equivalent(m, m01))
         };
-        let total = envelope(m0e, m02, m01, second);
+        let total = envelope(m0e, m02, far, second);
         let name = if i == 0 { "curvature y" } else { "curvature z" };
         r.add(
             name,

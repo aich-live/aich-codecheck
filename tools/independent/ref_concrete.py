@@ -472,7 +472,8 @@ def check_concrete(payload: Dict[str, Any], annex_override: Dict[str, Any] = Non
                     "clause": "EN1992-1-1 (5.13N,5.33)",
                     "utilisation": 0.0,
                     "values": {"lambda": lam, "limit": lam_lim, "second": m2, "ei": ei, "total": m1 + m2,
-                               "equivalent": max(0.6 * m02 + 0.4 * m01, 0.4 * m02, m_min), "far": abs(m01)},
+                               "equivalent": max(0.6 * m02 + 0.4 * m01, 0.4 * m02, m_min),
+                               "far": abs(rm * m0) + n_ed * ei},
                 })
                 sgn = -1.0 if m0 < 0.0 else 1.0
                 return sgn * (m1 + m2)

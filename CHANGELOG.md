@@ -2,15 +2,15 @@
 
 ## Unreleased
 
-- Check the far end of columns and reinforced walls in double curvature for |M01| + 0.5 M2, as drawn in
-  Concise Eurocode 2 for Bridges, Figure 5.8, and Concise Eurocode 2, Figure 5.10. Versions up to 0.6.2 added
-  M01 with its sign, so this check never governed
-  ([#7](https://github.com/aich-live/aich-codecheck/issues/7)).
+- Check the far end of columns and reinforced walls in double curvature for |rm| M + N ei + 0.5 M2, as in
+  How to Design Concrete Structures using Eurocode 2, 2nd edition 2018, p. 41 and Figure 4. The imperfection
+  and half of M2 act there on the side of the end moment. Versions up to 0.6.2 added rm M + N ei with its
+  sign, so this check never governed ([#7](https://github.com/aich-live/aich-codecheck/issues/7)).
   See [column inputs](https://github.com/aich-live/aich-codecheck/blob/main/docs/member-inputs.md).
 - Slender columns and reinforced walls with rm below 0 can report a higher utilisation and can fail where
-  0.6.2 passed. In the release comparison 338 of 42,034 passing column stations with rm below 0 rose, by at
-  most 21.1 %, and 56 of them now fail. Of 3,640 such wall stations one rose, by 5.1 %, and now fails.
-  No result falls. Results with rm of 0 or above are unchanged.
+  0.6.2 passed. In the release comparison 352 of 42,034 passing column stations with rm below 0 rose, by at
+  most 29.7 %, and 78 of them now fail. Of 3,640 such wall stations seven rose, by at most 29.6 %, and two
+  now fail. No result falls. Results with rm of 0 or above are unchanged.
 
 ## 0.6.2
 

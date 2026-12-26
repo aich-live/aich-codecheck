@@ -165,13 +165,20 @@ The reported rows belong to the trial with higher strain utilisation. Only that 
 imperfect plane has nonzero ei. Its end moments include the imperfection at both ends:
 M02 = |M| + N ei and M01 = rm |M| + N ei, as in [Worked Examples to Eurocode 2][we], p. 136.
 The other plane uses |M| and rm |M|. Then M0e = max(0.6 M02 + 0.4 M01, 0.4 M02).
-The design moment is MEd = max(M0e + M2, M02, |M01| + 0.5 M2), with M2 on the side of M02 at mid-height.
-In double curvature M01 and 0.5 M2 act on the same side at the far end, so their magnitudes add.
-[Concise Eurocode 2 for Bridges][bridges], Figure 5.8 (p. 35), and [Concise Eurocode 2][concise],
-Figure 5.10 (p. 31), draw them that way. The example on p. 136 of the Worked Examples has signed end
-moments but M2 = 0, so it does not settle the sign. With signs the third term could never govern,
-because M01 ≤ M0e. The sum of magnitudes is never below the signed sum, so it never passes a column
-that signed values fail. Reinforced walls use the same rule.
+The design moment is MEd = max(M0e + M2, M02, |rm M| + N ei + 0.5 M2), without N ei in the other plane.
+M2 acts on the side of M02 at mid-height. In double curvature the far end moment and 0.5 M2 act on
+the same side, and the imperfection can act in either direction, so the far end takes it on that side
+too. [How to Design Concrete Structures using Eurocode 2][how], 2nd edition 2018, p. 41 and Figure 4,
+writes this as |M01 − 0.5 M2 − 2 N ei|. [Concise Eurocode 2 for Bridges][bridges], Figure 5.8 (p. 35),
+and [Concise Eurocode 2][concise], Figure 5.10 (p. 31), draw 0.5 M2 on the side of the far end moment
+and the imperfection outside the moment line at both ends. The example on p. 136 of the Worked Examples
+does not settle the third term: its column has M2 = 0, and it ends with M01 = M02 although its M0e uses
+M01 = −38.5 + 12.9 kNm. With signs the third term could never govern, because M01 ≤ M0e. For rm of 0 or
+above it never exceeds M0e + M2. Reinforced walls use the same rule.
+One rm serves both planes. Where the two ratios differ, rm = 1 covers both.
+The end value 0.5 M2 is an approximation. For a sinusoidal M2 between points of contraflexure it is
+exceeded where l0 is below 0.75 l with equal end restraint, or below 0.86 l with one pinned end. The
+input has no clear height l, so check the ends of such members separately.
 The minimum N max(h/30, 20 mm), with the dimension in the bending plane, is a uniform moment
 in the imperfect plane. It is a lower bound for M0e and M02 before M2 is added.
 The slenderness limit (5.13N) uses C = 1.7 − M01/M02 with the imperfection in every plane and
@@ -197,4 +204,5 @@ quasi-permanent factor psi2 and the permitted final displacement limit.
 
 [bridges]: https://www.concretecentre.com/TCC/media/TCCMediaLibrary/Events/Online%20course/CCIP_EC2_Bridges.pdf#page=49
 [concise]: https://www.concretecentre.com/TCC/media/TCCMediaLibrary/Events/Online%20course/CCIP_Concise_EC2.pdf#page=41
+[how]: https://www.concretecentre.com/TCC/media/TCCMediaLibrary/Events/Online%20course/CCIP_HowToComp_Feb18.pdf#page=45
 [we]: https://www.concretecentre.com/TCC/media/TCCMediaLibrary/Events/Online%20course/CCIP_Worked_Examples_EC2.pdf#page=146
