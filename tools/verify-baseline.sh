@@ -3,7 +3,7 @@
 # Keep both sets of reports for inspection if any comparison fails.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-baseline=4e4fe176efae5e16e008311d942d05be0212fd38 # 0.6.1
+baseline=1b41da24ede5575571ae5699b9f54dab5d203dbd # 0.6.2
 echo "Baseline $baseline"
 git rev-parse HEAD
 [[ ${CARGO_TARGET_DIR:?shared target required} = /* ]]

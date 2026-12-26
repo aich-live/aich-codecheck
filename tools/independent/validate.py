@@ -842,13 +842,14 @@ def check_floor(payload, station, name, rows, reference):
     first = reference["total"] - reference["second"]
     if values["ei"]:
         assert math.isclose(values["ei"], reference["ei"])
-        equivalent = reference["equivalent"]
+        equivalent, far = reference["equivalent"], reference["far"]
     else:
         # The orthogonal first-order moment is an input, independent of the reference floor.
         first = abs(action.get("m" + name[-1], 0.))
-        equivalent = max(0.6 + 0.4 * payload["member"]["column"]["rm"], 0.4) * first
+        rm = payload["member"]["column"]["rm"]
+        equivalent, far = max(0.6 + 0.4 * rm, 0.4) * first, abs(rm) * first
     assert math.isclose(values["m02"], first)
-    assert math.isclose(values["total"], max(equivalent + reference["second"], first))
+    assert math.isclose(values["total"], max(equivalent + reference["second"], first, far + reference["second"] / 2))
 
 
 def compare_case(

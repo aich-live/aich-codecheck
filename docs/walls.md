@@ -70,6 +70,7 @@ eccentricity e in mm. The two designs use different imperfection conventions.
   The existing [column method](member-inputs.md) adds l0/400 imperfection, uses the annex
   concrete and steel factors, and activates nominal curvature beyond the slenderness threshold.
   The strip uses the same end moments M02 = n|e| + n l0/400 and M01 = rm n|e| + n l0/400.
+  With rm below 0 the far end is checked for |M01| + 0.5 M2, as for columns.
   Set rm to 1 for moments from soil, wind or other transverse load, and include their mid-height
   moment in e. The slenderness limit uses the ratio 1 where the imperfection or the 20 mm minimum
   governs.
@@ -106,9 +107,9 @@ partial contact and soil resistance separately. No favourable weight relief is d
 ## Validation plan
 
 Run `bash tools/verify-baseline.sh` with the baseline commit available and an absolute shared
-CARGO_TARGET_DIR. It builds the 0.6.1 CLI, runs the release gate and compares ten example
+CARGO_TARGET_DIR. It builds the 0.6.2 CLI, runs the release gate and compares ten example
 reports, column stations and reinforced walls byte for byte. Columns and reinforced walls
-with rm below 1 may differ from 0.6.1. See [column inputs](member-inputs.md).
+with rm below 0 may differ from 0.6.2. See [column inputs](member-inputs.md).
 Both bindings compare every example with the native CLI.
 These are planned checks, with no execution results recorded here.
 

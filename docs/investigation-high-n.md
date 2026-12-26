@@ -26,9 +26,10 @@ The library takes rm as the signed ratio of the end moments without imperfection
     M01 = rm |M| + N ei
     Mmin = N max(h/30, 20 mm)
     M0e = max(0.6 M02 + 0.4 M01, 0.4 M02, Mmin)
-    MEd = max(M0e + M2, M02, M01 + 0.5 M2)
+    MEd = max(M0e + M2, M02, |M01| + 0.5 M2)
 
-The [Concrete Centre braced-column guide][guide] gives the envelope.
+The [Concrete Centre braced-column guide][guide] gives the envelope. Its Figure 5.8 draws M01 and
+0.5 M2 on the same side in double curvature, so their magnitudes add.
 The Concrete Centre, [Concise Eurocode 2][concise], CCIP-005, p. 35, places
 minimum eccentricity after the imperfection in M02 and before adding M2.
 The floor above applies to the selected plane only.

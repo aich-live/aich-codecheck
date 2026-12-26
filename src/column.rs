@@ -9,6 +9,13 @@ fn equivalent(m02: f64, m01: f64) -> f64 {
     (0.6 * m02 + 0.4 * m01).max(0.4 * m02)
 }
 
+/// Largest moment of a braced column at mid-height, at the end of M02 and at the end of M01.
+/// Moments at restrained ends oppose M2 at mid-height. In double curvature M01 opposes it too, so
+/// both add up at that end. With M01 on the side of M02, M0e + M2 exceeds M01 + M2/2.
+fn envelope(m0e: f64, m02: f64, m01: f64, second: f64) -> f64 {
+    (m0e + second).max(m02).max(m01.abs() + 0.5 * second)
+}
+
 impl Column {
     /// Imperfection angle and moment in plane `i` with the minimum moment of 6.1(4).
     /// EN 1992-1-1 5.2(5)-(7), isolated member, alpha_m = 1.
@@ -68,7 +75,7 @@ impl Column {
             let m01 = self.rm * m;
             (0., m, m01, equivalent(m, m01))
         };
-        let total = (m0e + second).max(m02).max(m01 + 0.5 * second);
+        let total = envelope(m0e, m02, m01, second);
         let name = if i == 0 { "curvature y" } else { "curvature z" };
         r.add(
             name,

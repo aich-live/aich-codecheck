@@ -165,6 +165,13 @@ The reported rows belong to the trial with higher strain utilisation. Only that 
 imperfect plane has nonzero ei. Its end moments include the imperfection at both ends:
 M02 = |M| + N ei and M01 = rm |M| + N ei, as in [Worked Examples to Eurocode 2][we], p. 136.
 The other plane uses |M| and rm |M|. Then M0e = max(0.6 M02 + 0.4 M01, 0.4 M02).
+The design moment is MEd = max(M0e + M2, M02, |M01| + 0.5 M2), with M2 on the side of M02 at mid-height.
+In double curvature M01 and 0.5 M2 act on the same side at the far end, so their magnitudes add.
+[Concise Eurocode 2 for Bridges][bridges], Figure 5.8 (p. 35), and [Concise Eurocode 2][concise],
+Figure 5.10 (p. 31), draw them that way. The example on p. 136 of the Worked Examples has signed end
+moments but M2 = 0, so it does not settle the sign. With signs the third term could never govern,
+because M01 ≤ M0e. The sum of magnitudes is never below the signed sum, so it never passes a column
+that signed values fail. Reinforced walls use the same rule.
 The minimum N max(h/30, 20 mm), with the dimension in the bending plane, is a uniform moment
 in the imperfect plane. It is a lower bound for M0e and M02 before M2 is added.
 The slenderness limit (5.13N) uses C = 1.7 − M01/M02 with the imperfection in every plane and
@@ -188,4 +195,6 @@ Shear uses the resultant of the two orthogonal stresses. Size and system factors
 Optional deflection takes nonnegative instantaneous permanent and variable displacements,
 quasi-permanent factor psi2 and the permitted final displacement limit.
 
+[bridges]: https://www.concretecentre.com/TCC/media/TCCMediaLibrary/Events/Online%20course/CCIP_EC2_Bridges.pdf#page=49
+[concise]: https://www.concretecentre.com/TCC/media/TCCMediaLibrary/Events/Online%20course/CCIP_Concise_EC2.pdf#page=41
 [we]: https://www.concretecentre.com/TCC/media/TCCMediaLibrary/Events/Online%20course/CCIP_Worked_Examples_EC2.pdf#page=146
