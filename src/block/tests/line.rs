@@ -93,7 +93,12 @@ fn crossings_match_a_scan() {
             );
             found[usize::from(limits.is_some())] += 1;
             if let (Some([near, far]), Some([low, high])) = (limits, expected) {
-                largest = largest.max((near - low).abs().max((far - high).abs()) / (high - low));
+                let gap = (near - low).abs().max((far - high).abs()) / (high - low);
+                if gap > 0.01 {
+                    let fine = scan(&Line::new(&c, &a, FC, FS), 100_000);
+                    println!("EXPLORE gap n {n} aim {aim} turn {turn} search {near} {far} scan {low} {high} fine {fine:?} {:?}", c.bars);
+                }
+                largest = largest.max(gap);
             }
         }
     }
@@ -176,7 +181,14 @@ fn no_step_at_the_border() {
                 [1. - 1e-7, 1. + 1e-7].map(|f| row(&c, &action(n * f, direction)).utilisation);
             // Only moments that the section resists by more than 1 N m.
             if before < 1e3 {
-                largest = largest.max((after / before - 1.).abs());
+                let step = (after / before - 1.).abs();
+                if step > 1e-3 {
+                    for f in [1. - 1e-7, 1. + 1e-7] {
+                        let a = action(n * f, direction);
+                        println!("EXPLORE step n {n} direction {direction} uses {before} {after} search {:?} fine {:?} {} {:?}", crossings(&c, &a), scan(&Line::new(&c, &a, FC, FS), 100_000), row(&c, &a).clause, c.bars);
+                    }
+                }
+                largest = largest.max(step);
             }
         }
     }
