@@ -1,0 +1,223 @@
+// One masonry piece under one vertical force: a strip from floor to roof across the wall and,
+// with the same forces, the piece turning over in its plane. Joints carry no tension.
+use super::{
+    masonry::{reduction, Masonry},
+    wind::{Base, Wind},
+};
+use libm::sqrt;
+
+const SECTIONS: usize = 60;
+/// Steps of the restraint at a bearing base between nothing and its limit.
+const SHARES: usize = 4;
+
+/// One checked section.
+#[derive(Clone, Copy)]
+pub(super) struct Section {
+    /// Distance from the roof over the height.
+    pub below: f64,
+    pub n: f64,
+    pub m: f64,
+    /// Largest eccentricity across the wall, or moment resistance in its plane.
+    pub limit: f64,
+    /// Factor across the wall in this section.
+    pub phi: f64,
+    /// Restraining moment at the base.
+    pub mb: f64,
+    pub ratio: f64,
+}
+
+/// The section with the higher ratio.
+pub(super) fn worst(a: Section, b: Section) -> Section {
+    if b.ratio > a.ratio {
+        b
+    } else {
+        a
+    }
+}
+
+/// Demand without resistance gives the largest finite number.
+pub(super) fn ratio(demand: f64, resistance: f64) -> f64 {
+    if resistance > 0. {
+        demand / resistance
+    } else {
+        f64::MAX
+    }
+}
+
+fn centre(x: f64, lambda: f64) -> f64 {
+    if x < 0.5 {
+        reduction(x.max(0.05), Some(lambda))[1]
+    } else {
+        0.
+    }
+}
+
+/// Eccentricity over thickness at which the mid-height factor still carries the force.
+fn widest(target: f64, lambda: f64) -> f64 {
+    if centre(0.05, lambda) <= target {
+        return 0.;
+    }
+    let (mut low, mut high) = (0.05, 0.5);
+    for _ in 0..60 {
+        let x = (low + high) / 2.;
+        if centre(x, lambda) > target {
+            low = x;
+        } else {
+            high = x;
+        }
+    }
+    low
+}
+
+fn share(i: usize) -> f64 {
+    i as f64 / SECTIONS as f64
+}
+
+pub(super) struct Strip<'a> {
+    wall: &'a Masonry,
+    a: &'a Wind,
+    /// Force from the roof.
+    roof: f64,
+    /// Area times design strength.
+    squash: f64,
+    pub lambda: f64,
+    /// Initial eccentricity.
+    pub bow: f64,
+    limits: Vec<f64>,
+}
+
+impl<'a> Strip<'a> {
+    /// `extra` is a force above the permanent one. It comes from the roof.
+    pub fn new(wall: &'a Masonry, a: &'a Wind, fk: f64, extra: f64) -> Self {
+        let height = a.facing.h.max(wall.hef);
+        let mut s = Self {
+            wall,
+            a,
+            roof: a.facing.n_top + extra,
+            squash: wall.t * wall.length * fk / wall.gamma_m,
+            lambda: height / wall.t * sqrt(fk / wall.modulus),
+            bow: height / 450.,
+            limits: vec![],
+        };
+        s.limits = (0..SECTIONS).map(|i| s.limit(share(i))).collect();
+        s
+    }
+
+    pub fn force(&self, below: f64) -> f64 {
+        self.roof + self.a.facing.weight * below
+    }
+
+    fn limit(&self, below: f64) -> f64 {
+        widest(self.force(below) / self.squash, self.lambda) * self.wall.t
+    }
+
+    /// Four times the moment of the wind at mid-height of a pinned strip.
+    fn wind(&self) -> f64 {
+        let f = &self.a.facing;
+        f.q.abs() * f.width * f.h * f.h / 2.
+    }
+
+    fn top(&self) -> f64 {
+        self.roof * self.a.facing.e_top.abs()
+    }
+
+    fn across(&self, below: f64, mb: f64) -> f64 {
+        (self.top() + self.wind() * below) * (1. - below) - mb * below
+    }
+
+    /// Covers any arrangement of forces on the height whose resultant is v at the arm.
+    pub fn along(&self, below: f64) -> f64 {
+        let p = &self.a.in_plane;
+        let arm = (p.arm * below).max(p.arm - self.a.facing.h * (1. - below));
+        p.v.abs() * arm + p.m.abs() + self.force(1.) * p.offset.abs()
+    }
+
+    /// A bearing base turns the strip back with its resultant at most t/3 from the middle.
+    fn restraint(&self) -> f64 {
+        if self.a.facing.base == Base::Pinned {
+            return 0.;
+        }
+        let n = self.force(1.);
+        let t = self.wall.t;
+        let reach = (t / 3.).min(t / 2. * (1. - n / self.squash)).max(0.);
+        (n * reach).min(self.wind() / 4. + self.top() / 2.)
+    }
+
+    /// Where the moment over the force is largest. Under a light roof this is near the top.
+    fn leanest(&self, mb: f64) -> f64 {
+        let (q, w, n) = (self.wind(), self.a.facing.weight, self.roof);
+        let slope = (q - self.top() - mb) * n - w * self.top();
+        let x = if q > 0. {
+            (sqrt(q * q * n * n + q * w * slope.max(0.)) - q * n) / (q * w)
+        } else {
+            0.
+        };
+        x.clamp(0.001, 0.999)
+    }
+
+    fn facing(&self, mb: f64) -> Section {
+        let section = |below: f64, limit: f64| {
+            let (n, m) = (self.force(below), self.across(below, mb).max(0.));
+            Section {
+                below,
+                n,
+                m,
+                limit,
+                phi: self.factor(below, mb),
+                mb,
+                ratio: ratio(m, n * (limit - self.bow)),
+            }
+        };
+        let lean = self.leanest(mb);
+        (1..SECTIONS)
+            .map(|i| section(share(i), self.limits[i]))
+            .fold(section(lean, self.limit(lean)), worst)
+    }
+
+    /// End factor at the base and where the restraint bends the strip back, else the mid-height factor.
+    fn factor(&self, below: f64, mb: f64) -> f64 {
+        let (e, t) = (self.across(below, mb) / self.force(below), self.wall.t);
+        if below == 1. || e < 0. {
+            1. - 2. * (e.abs() / t).max(0.05)
+        } else {
+            centre((e + self.bow) / t, self.lambda)
+        }
+    }
+
+    fn turning(&self, mb: f64) -> Section {
+        let section = |below: f64| {
+            let (n, m) = (self.force(below), self.along(below));
+            let phi = self.factor(below, mb);
+            let toe = if phi > 0. {
+                (1. - n / (phi * self.squash)).max(0.)
+            } else {
+                0.
+            };
+            let limit = n * self.wall.length / 2. * toe;
+            Section {
+                below,
+                n,
+                m,
+                limit,
+                phi,
+                mb,
+                ratio: if m > 0. { ratio(m, limit) } else { 0. },
+            }
+        };
+        (1..SECTIONS)
+            .map(|i| section(share(i)))
+            .fold(section(1.), worst)
+    }
+
+    /// Facing and turning section. Any restraint up to the limit is in equilibrium, so take the one
+    /// that leaves the lowest ratio in both.
+    pub fn check(&self) -> [Section; 2] {
+        let most = self.restraint();
+        let shares = if most > 0. { SHARES } else { 0 };
+        let state = |mb: f64| [self.facing(mb), self.turning(mb)];
+        let high = |s: &[Section; 2]| s[0].ratio.max(s[1].ratio);
+        (1..=shares)
+            .map(|k| state(most * k as f64 / SHARES as f64))
+            .fold(state(0.), |a, b| if high(&b) < high(&a) { b } else { a })
+    }
+}
