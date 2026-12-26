@@ -4,7 +4,7 @@
 // passes it by.
 use super::{depth::Law, State};
 use crate::{concrete::Concrete, Action};
-use std::f64::consts::{FRAC_PI_2, TAU};
+use std::f64::consts::TAU;
 
 /// Directions of the neutral axis at which the curve is looked at first.
 const DIRECTIONS: usize = 32;
@@ -64,26 +64,6 @@ impl<'a> Line<'a> {
             along: (f[1] * y + f[2] * z) / self.moment,
             across: (f[2] * y - f[1] * z) / self.moment,
         }
-    }
-
-    /// Whether the near limit surely stays below 1/`far`, so that it cannot govern. `far` times the moments are
-    /// in equilibrium.
-    ///
-    /// It is enough that one multiple of the moments up to 1/`far` lies within the curve. Two are tried, zero
-    /// and one at most halfway to the far limit, against the four states with the neutral axis parallel to a
-    /// face. The curve comes closest to zero at one of these where the bars lie near a face. The margin covers
-    /// a curve that is not quite convex. Without an answer [`Self::crossings`] decides.
-    pub fn far_governs(&self, far: f64) -> bool {
-        let states = [0., 1., 2., 3.].map(|turn| self.at(turn * FRAC_PI_2).state);
-        let size = states.iter().map(State::moment).fold(0., f64::max);
-        [0., (1. / far).min(far / 2.)].into_iter().any(|multiple| {
-            let [my, mz] = [self.action.my, self.action.mz].map(|m| m * multiple);
-            (0..4).all(|i| {
-                let [[y, z], [v, w]] =
-                    [i, (i + 1) % 4].map(|k| [states[k].f[1] - my, states[k].f[2] - mz]);
-                y * w - z * v > 1e-3 * size * libm::hypot(v - y, w - z)
-            })
-        })
     }
 
     /// The states with the least and the largest multiple of the moments, negative ones included. None if

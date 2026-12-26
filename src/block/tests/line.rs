@@ -155,41 +155,6 @@ fn border(c: &Concrete) -> f64 {
     high
 }
 
-/// The short way must never contradict the search, and it must decide most stations. Close to the far limit it
-/// may not, because a use near 1 leaves no room between the limits.
-#[test]
-fn short_way_agrees_with_the_search() {
-    let mut r = Random(6);
-    let (mut decided, mut total) = (0, 0);
-    for _ in 0..60 {
-        let c = beam(&mut r);
-        let n = border(&c);
-        for share in [0.1, 0.5, 0.9, 0.99, 1., 1.01, 1.1, 1.5, 3.] {
-            let direction = r.between(0., TAU);
-            let Some([near, far]) = crossings(&c, &action(share * n, direction)) else {
-                continue;
-            };
-            if far <= 0. {
-                continue;
-            }
-            for factor in [0.01, 0.1, 0.5, 0.9, 1.5] {
-                // Moments of `factor` times the far limit.
-                let mut a = action(share * n, direction);
-                [a.my, a.mz] = [a.my, a.mz].map(|m| m * factor * far);
-                let governs = Line::new(&c, &a, FC, FS).far_governs(1. / factor);
-                assert!(
-                    !governs || near / (factor * far) < factor,
-                    "{share} {factor}"
-                );
-                decided += usize::from(governs);
-                total += 1;
-            }
-        }
-    }
-    println!("{decided} of {total} decided the short way");
-    assert!(decided > total / 2);
-}
-
 /// The near limit grows from zero, so nothing steps where the section stops holding the tension alone.
 #[test]
 fn no_step_at_the_border() {
