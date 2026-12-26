@@ -40,6 +40,7 @@ fn typed_input() {
         fk: Some(2.5),
         mortar: None,
         fvk0: 0.2,
+        fvk0_above: None,
         fxk1: None,
         bearing: None,
     };

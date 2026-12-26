@@ -32,7 +32,11 @@ State every field, zeroes included. Only `service` may be left out. `in_plane` h
 | `base` | `pinned`, or `bears` where the wall stands with its full thickness on a rigid base |
 
 Signs do not matter: wind acts both ways and every eccentricity adds to it.
-Take `t` as the masonry alone, without plaster. Set `fvk0` to 0 where a membrane lies in the joint.
+Take `t` as the masonry alone, without plaster.
+
+`fvk0` of the member is the initial shear strength of the joint at the base, with any membrane in it, and holds
+for every joint of the piece. The optional `fvk0_above` replaces it in the joints above the base, the one
+below the roof slab included. State the weakest of them. It can be below or above `fvk0`.
 How the wind reaches the wall is the caller's: the share of each piece in the horizontal force, the
 roof acting as a diaphragm, the ties at the top and the load factors are not checked here.
 
@@ -55,10 +59,15 @@ Both `n` and `n_max` are checked, and each row reports the worse one.
   mid-height factor above it, which is conservative near the base. The use is N/(φ A fd) + 2e/L. `mrd`
   is the moment resistance N L/2 (1 − N/(φ A fd)). It is not the divisor of the use, but both reach their
   limit together.
-- **`in-plane shear`** at the base. The pressed length is `lc` = 3 (L/2 − e) ≤ L, and VRd = min(fvk0 + 0.4
-  σ, 0.065 fb) t lc/(γv c), with σ on the same length and `c` = 0.5 (1 + arm/L) between 1 and 1.5. Where the
-  joint opens, fvk0 counts only if the strain of the opened edge, 2N/(lc t E) (L/lc − 1), stays within 10⁻⁴
-  under the `service` forces. Without `service` it does not count. `bond` is the value used.
+- **`in-plane shear`** in every bed joint, from the one below the roof slab to the one at the base. Each
+  carries the whole `v`, which is conservative where part of it enters below the roof. In each joint the
+  pressed length is `lc` = 3 (L/2 − e) ≤ L with N and e of that joint, and VRd = min(fvk0 + 0.4 σ,
+  0.065 fb) t lc/(γv c), with σ on the same length and `c` = 0.5 (1 + arm/L) between 1 and 1.5. Where the
+  joint opens, its bond counts only if the strain of the opened edge, 2N/(lc t E) (L/lc − 1), stays within
+  10⁻⁴ under the `service` forces. Without `service` it does not count. The row gives the joint with the
+  least resistance: its `height` above the base, 0 at the base and `h` below the roof, `n`, the stated
+  strength it was held to as `fvk0`, and the part of it that counts as `bond`. Where the wall stays pressed
+  over its whole length the joint below the roof governs, because it carries the least weight.
 
 A piece that turns over is a failed row, not a refusal.
 
@@ -69,6 +78,7 @@ A piece that turns over is a failed row, not a refusal.
 | N ≤ (1 − 2e/L) φ t L fd, least and largest N | [KS] 7.22 and 7.28, pp. 76–78; [AMz] (36)–(39), pp. 26–27 |
 | lc = 3 (L/2 − e) | [KS] 7.31, p. 79; [AMz] (27), p. 24; [J] p. 12 |
 | Shear strength, EN 1996-1-1 §§3.6.2 and 6.2; `c` | [J] p. 2, [L3] pp. 6–7; [KS] 7.30, p. 78 |
+| Initial strength of a joint with a membrane | [V] table 4 and conclusions |
 | Edge strain | [KS] 7.48–7.50, p. 84; [AMz] (33), p. 26 |
 | Factor and h/450 across the wall, §§5.5.1.1 and 6.1.2.2, Annex G | [H] pp. 6–7 |
 | Moment of a pinned strip | [R] slide 11 |
@@ -85,6 +95,9 @@ Published methods differ. These are the readings used here.
 - **Least load.** [KS] 6.11, p. 58, and [AMz] (22), p. 22, require N ≥ 3 q h² b/(16 (t − h/300)). This
   counts restraint at floor and roof. For the wall above it gives 0.67, against 1.40 here with a pinned
   base.
+- **Joints with a membrane.** [V] recommends an initial shear strength of zero. Its tests give 0.02–0.10 MPa,
+  below the plain joint in each comparable pair. One series with a membrane has a characteristic friction
+  coefficient of 0.32. The 0.4 of EN 1996-1-1 §3.6.2 is used here for every joint.
 - **Bending strength of the joint.** [L3] p. 1 admits `fxk1` in bearing walls for passing loads. [KS] p. 34
   excludes it apart from some thin-joint walls. It is not used, and a stated `fxk1` is refused.
 
@@ -104,8 +117,9 @@ unless stated.
 | --- | ---: | ---: |
 | Roof load that may be absent, 4 of 8 kN/m, 2 m piece | 0.94 | 1.17 |
 | A lintel brings the load 200 mm off the middle, 2 m piece | 0.94 | 1.15 |
-| A membrane in the joint, 4 m piece, 2 kN/m | 0.16 | 1.42 |
-| Bond in an opened joint without the characteristic forces, 2 m piece | 0.82 | 2.10 |
+| A membrane at the base, 4 m piece, 2 kN/m, `fvk0` 0 and `fvk0_above` 0.2 | 0.18 | 1.42 |
+| Bond in an opened joint without the characteristic forces, 2 m piece | 0.82 | 3.23 |
+| Shear at the base only, 8 m piece, 64 kN, fvk0 0.1 | 0.97 | 1.10 |
 | `bears` stated for a base that does not | 0.84 | 1.40 |
 | 12.5 mm of plaster on each face counted as masonry, 14 kN/m, 0.85 kN/m² | 0.67 | 1.06 |
 | 1 m pier between openings of 1.5 m without their wind, 20 kN/m | 0.48 | 1.40 |
@@ -113,7 +127,7 @@ unless stated.
 | Only the section at mid-height, 240 mm, 2 kN/m, pinned | 0.90 | 1.06 |
 | Wind across the wall left out of the toe, 3 m piece, 19.1 kN | 0.93 | 1.07 |
 
-The pinned wall in line 5 has its resultant inside the thickness, bow included, and still fails: only the
+The pinned wall in line 6 has its resultant inside the thickness, bow included, and still fails: only the
 factor for buckling shows it. Tension in the joint and a top that nothing holds are refused.
 
 ## Validation
@@ -154,8 +168,7 @@ pressed with 1–45 % of A fd.
 - Cavity walls and ties, chases and recesses, panels held at their sides, arching.
 - Walls with a free top, uplift, more than one storey, earthquakes.
 - Timber walls and earth walls.
-- Shear in bed joints above the base. They carry the same `v` under less weight, so where fvk0 is low and the
-  weight of the wall is a large part of `n`, check them separately.
+- Joints with a friction coefficient below 0.4.
 - How wind reaches the wall, as stated above, and the strength of the roof ties and of the base.
 
 ## Sources
@@ -165,6 +178,8 @@ pressed with 1–45 % of A fd.
   [Lateral resistance][l3], The Concrete Centre.
 - [KS]: Graubner and Schmitt, [Kalksandstein Statikhandbuch][ks], 3rd edition, 2014.
 - [AMz]: [Bemessung von Ziegelmauerwerk nach DIN EN 1996-3/NA][amz], 2021.
+- [V]: Vanheukelom, Das, Degée and Vandoren, [Experimental characterization of the initial shear strength of
+  composite masonry including AAC blocks and DPC layers][v], Sustainability 13 (2021), 12749.
 - [SB]: Structural Basics, [Unreinforced masonry shear wall][sb].
 
 [j]: https://eurocodes.jrc.ec.europa.eu/sites/default/files/2022-06/3_am_Jaeger_a.pdf
@@ -173,4 +188,5 @@ pressed with 1–45 % of A fd.
 [l3]: https://www.brick.org.uk/uploads/downloads/d-eurocode-6-masonry-lateral-resistance.pdf
 [ks]: https://www.heinze.de/m2/42/63442/pdf/55/15229355px595x842.pdf
 [amz]: https://www.schlagmann.de/media/upload/service/download/Bro-BemessungMauerwerk2021.pdf
+[v]: https://doi.org/10.3390/su132212749
 [sb]: https://www.structuralbasics.com/unreinforced-masonry-shear-wall/

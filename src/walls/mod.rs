@@ -1,5 +1,6 @@
 // Braced concrete walls in out-of-plane compression and bending.
 // Reinforced strips use the same curvature and equilibrium as columns.
+mod joint;
 mod masonry;
 mod strip;
 mod wind;

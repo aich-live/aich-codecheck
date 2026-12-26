@@ -6,7 +6,7 @@ use super::{
 };
 use libm::sqrt;
 
-const SECTIONS: usize = 60;
+pub(super) const SECTIONS: usize = 60;
 /// Steps of the restraint at a bearing base between nothing and its limit.
 const SHARES: usize = 4;
 
@@ -69,7 +69,7 @@ fn widest(target: f64, lambda: f64) -> f64 {
     low
 }
 
-fn share(i: usize) -> f64 {
+pub(super) fn share(i: usize) -> f64 {
     i as f64 / SECTIONS as f64
 }
 
@@ -125,11 +125,20 @@ impl<'a> Strip<'a> {
         (self.top() + self.wind() * below) * (1. - below) - mb * below
     }
 
-    /// Covers any arrangement of forces on the height whose resultant is v at the arm.
-    pub fn along(&self, below: f64) -> f64 {
+    /// Height above the base.
+    pub fn height(&self, below: f64) -> f64 {
+        self.a.facing.h * (1. - below)
+    }
+
+    /// Covers any arrangement of forces on the height whose resultant is v at the arm. n is at the base.
+    pub fn moment(&self, v: f64, n: f64, below: f64) -> f64 {
         let p = &self.a.in_plane;
-        let arm = (p.arm * below).max(p.arm - self.a.facing.h * (1. - below));
-        p.v.abs() * arm + p.m.abs() + self.force(1.) * p.offset.abs()
+        let arm = (p.arm * below).max(p.arm - self.height(below));
+        v.abs() * arm + p.m.abs() + n * p.offset.abs()
+    }
+
+    pub fn along(&self, below: f64) -> f64 {
+        self.moment(self.a.in_plane.v, self.force(1.), below)
     }
 
     /// A bearing base turns the strip back with its resultant at most t/3 from the middle.

@@ -13,7 +13,7 @@ Verify adopted national parameters and applicability before using any result.
 full bedding, filled perpendicular joints, no longitudinal joint, net thickness t and length
 along the wall. Supply effective height hef, elastic modulus, unit group 1–4, normalised unit
 strength fb, material divisors gamma_m for compression and gamma_v for shear, and initial
-shear strength fvk0. Use characteristic values before division.
+shear strength fvk0, with fvk0_above for the joints above the base where it differs. Use characteristic values before division.
 
 Supply either fk or mortar with general-purpose strength fm and the coefficient k for the unit
 material, group and annex. Equation 3.2 uses k fb^0.7 fm^0.3. The formula follows the conservative

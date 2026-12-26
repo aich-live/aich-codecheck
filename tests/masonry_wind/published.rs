@@ -11,13 +11,14 @@ struct Published {
     lc: f64,
 }
 
+/// The published joint is the one at the base, so nearly all of the force comes from above.
 fn piece(p: &Published) -> Report {
     let ([v, arm, n], length) = (p.force, p.member["length"].as_f64().unwrap());
     run(
         &json!({"member":p.member,"actions":[{"masonry":{"n":[n,n,n],"e":[0,0,0],"beam":0,
         "wind":{"in_plane":{"v":v,"arm":arm,"m":0,"n":n,"n_max":n,"offset":0,
                 "service":{"v":p.service,"n":n}},
-            "facing":{"q":0,"width":length,"h":2600,"n_top":n / 2.,"weight":n / 2.,"e_top":0,
+            "facing":{"q":0,"width":length,"h":2600,"n_top":n - 1.,"weight":1,"e_top":0,
                 "top":"tied","base":"pinned"}}}}]}),
     )
 }

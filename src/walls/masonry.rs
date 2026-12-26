@@ -17,8 +17,10 @@ pub struct Masonry {
     pub fb: f64,
     pub fk: Option<f64>,
     pub mortar: Option<Mortar>,
-    /// Of the weakest bed joint, with any membrane in it.
+    /// Of the joint at the base, with any membrane in it.
     pub fvk0: f64,
+    /// Of the weakest joint above the base. Without it fvk0 holds for every joint.
+    pub fvk0_above: Option<f64>,
     /// Bending strength across the bed joints. Refused, because no check counts it.
     pub fxk1: Option<f64>,
     pub bearing: Option<Bearing>,
@@ -70,7 +72,11 @@ impl Masonry {
         require((1..=4).contains(&self.group), "unit group outside 1–4")?;
         positive(&[self.fb, self.gamma_m, self.gamma_v, self.modulus])
             .map_err(|_| "invalid unit strength, partial factor or modulus")?;
-        require(self.fvk0.is_finite() && self.fvk0 >= 0., "invalid fvk0")?;
+        let bond = [self.fvk0, self.fvk0_above.unwrap_or(0.)];
+        require(
+            bond.iter().all(|f| f.is_finite() && *f >= 0.),
+            "invalid fvk0 or fvk0_above",
+        )?;
         require(
             self.fxk1.is_none(),
             "fxk1 is not used: a wall is held by its weight and its joints carry no tension",

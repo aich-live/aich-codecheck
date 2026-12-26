@@ -2,7 +2,7 @@
 // Rules, sources and limits are in docs/masonry-wind.md.
 use super::{
     masonry::Masonry,
-    strip::{ratio, worst, Section, Strip},
+    strip::{worst, Section, Strip},
 };
 use crate::{positive, require, Deserialize, Result, Rows};
 
@@ -27,7 +27,7 @@ pub struct InPlane {
     pub n_max: f64,
     /// Distance of n from the middle of the piece.
     pub offset: f64,
-    /// Characteristic forces. Without them an opened joint counts no fvk0.
+    /// Characteristic forces. Without them an opened joint counts no bond.
     pub service: Option<Service>,
 }
 
@@ -69,9 +69,6 @@ pub enum Base {
     Pinned,
     Bears,
 }
-
-/// Edge strain up to which an opened joint keeps its bond.
-const STRAIN: f64 = 1e-4;
 
 impl InPlane {
     fn accept(&self) -> Result {
@@ -144,7 +141,7 @@ impl Masonry {
             let [f, t] = Strip::new(self, a, fk, extra).check();
             (facing, turning) = (worst(facing, f), worst(turning, t));
         }
-        let height = |s: &Section| a.facing.h * (1. - s.below);
+        let height = |s: &Section| least.height(s.below);
         r.add(
             "facing wall",
             "EN1996-1-1 6.1.2.2 / Annex G",
@@ -175,55 +172,5 @@ impl Masonry {
             ],
         )?;
         self.shear(&a.in_plane, &least, r)
-    }
-
-    /// Length that stays pressed under a linear pressure without tension.
-    fn pressed(&self, e: f64) -> f64 {
-        (3. * (self.length / 2. - e)).clamp(0., self.length)
-    }
-
-    /// Strain at the opened edge under the characteristic forces, none if the piece turns over.
-    fn strain(&self, a: &InPlane) -> Option<f64> {
-        let s = a.service?;
-        let e = (s.v.abs() * a.arm + a.m.abs()) / s.n + a.offset.abs();
-        let lc = self.pressed(e);
-        let edge = 2. * s.n / (lc * self.t) / self.modulus;
-        (lc > 0.).then(|| edge * (self.length / lc - 1.))
-    }
-
-    /// At the base, on the pressed length only.
-    fn shear(&self, a: &InPlane, strip: &Strip, r: &mut Rows) -> Result {
-        let n = strip.force(1.);
-        let lc = self.pressed(strip.along(1.) / n);
-        let strain = if lc < self.length {
-            self.strain(a)
-        } else {
-            Some(0.)
-        };
-        let bond = if strain.is_some_and(|s| s <= STRAIN) {
-            self.fvk0
-        } else {
-            0.
-        };
-        let area = self.t * lc;
-        let sigma = if lc > 0. { n / area } else { 0. };
-        let cap = 0.065 * self.fb;
-        let fvk = (bond + 0.4 * sigma).min(cap);
-        let c = (1. + 0.5 * (a.arm / self.length - 1.)).clamp(1., 1.5);
-        let vr = fvk * area / self.gamma_v / c;
-        let mut values = vec![
-            ("lc", lc),
-            ("sigma", sigma),
-            ("bond", bond),
-            ("cap", cap),
-            ("fvk", fvk),
-            ("c", c),
-            ("vrd", vr),
-            ("v", a.v),
-        ];
-        values.extend(strain.map(|s| ("strain", s)));
-        let v = a.v.abs();
-        let u = if v > 0. { ratio(v, vr) } else { 0. };
-        r.add("in-plane shear", "EN1996-1-1 3.6.2 / 6.2", u, &values)
     }
 }

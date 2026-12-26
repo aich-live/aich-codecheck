@@ -83,11 +83,13 @@ The moment is 434782.609 × (450 − 72.46377 / 2) = 179899181 N mm.
    The moment in the plane is 12000 × 1260 = 15120000 N mm and the eccentricity 331.521 mm.
    The factor across the wall is 0.194192, so the use is 45608 / (0.194192 × 555556)
    + 2 × 331.521 / 3000 = 0.422748 + 0.221014 = 0.643762.
-5. §6.2, shear at the base. The eccentricity is 12000 × 2800 / 62240 = 539.846 mm and the pressed length
+5. §6.2, shear. The joint below the roof carries the least weight, 32000 N, and stays pressed over its whole
+   length. The stress is 32000 / (200 × 3000) = 0.053333 MPa and the strength 0.2 + 0.4 × 0.053333 =
+   0.221333 MPa. The ratio is 12000 × 2.5 / (0.221333 × 200 × 3000) = 0.225904.
+6. At the base the eccentricity is 12000 × 2800 / 62240 = 539.846 mm and the pressed length
    3 × (1500 − 539.846) = 2880.463 mm. The joint opens. Under the characteristic forces it stays closed,
-   8000 × 2800 / 62240 = 359.897 mm against 3000/6, so the bond counts.
-   The stress is 62240 / (200 × 2880.463) = 0.108038 MPa and the strength 0.2 + 0.4 × 0.108038 = 0.243215 MPa.
-   The ratio is 12000 × 2.5 / (0.243215 × 200 × 2880.463) = 0.214110.
+   8000 × 2800 / 62240 = 359.897 mm against 3000/6, so the bond counts. The strength is
+   0.2 + 0.4 × 62240 / (200 × 2880.463) = 0.243215 MPa and the ratio 0.214110, below the one at the roof.
 
 ## Slender wall in double curvature, double-curvature.json
 

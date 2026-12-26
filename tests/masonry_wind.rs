@@ -43,16 +43,66 @@ fn weight_left_out() {
 fn bond_left_out() {
     let long = push(loaded(4000., 2., 150.), 8700.);
     let mut membrane = long.clone();
-    set(&mut membrane, &[("member.fvk0", json!(0))]);
-    caught("in-plane shear", &long, &membrane, [0.1608, 1.4219]);
+    set(
+        &mut membrane,
+        &[("member.fvk0", json!(0)), ("member.fvk0_above", json!(0.2))],
+    );
+    caught("in-plane shear", &long, &membrane, [0.1765, 1.4219]);
     // An opened joint keeps no bond without the characteristic forces.
     let two = push(wall(2000.), 8700.);
     let mut unknown = two.clone();
     set(&mut unknown, &[("in_plane.service", Value::Null)]);
-    caught("in-plane shear", &two, &unknown, [0.8216, 2.0967]);
+    caught("in-plane shear", &two, &unknown, [0.8216, 3.2344]);
     assert!(!row(&run(&unknown), "in-plane shear")
         .values
         .contains_key("strain"));
+}
+
+/// Height, stated strength and use of the joint that governs the shear.
+fn joint(v: &Value) -> [f64; 3] {
+    let r = run(v);
+    let shear = row(&r, "in-plane shear");
+    let use_ = shear.utilisation;
+    [shear.values["height"], shear.values["fvk0"], use_]
+}
+
+#[test]
+fn joint_below_the_roof() {
+    // 8 m of wall. The joint at the base passes with 0.970, the one below the roof does not.
+    let mut v = push(wall(8000.), 64000.);
+    set(&mut v, &[("member.fvk0", json!(0.1))]);
+    let [height, fvk0, top] = joint(&v);
+    assert_eq!([height, fvk0], [2800., 0.1]);
+    near(top, 64000. * 2.5 / (0.1 * 1.2e6 + 0.4 * 64000.), 1e-12);
+    assert!((1.05..1.15).contains(&top) && !run(&v).pass);
+    // The value holds for a membrane at the base. The joints above it are stronger.
+    set(&mut v, &[("member.fvk0_above", json!(0.2))]);
+    let [height, fvk0, base] = joint(&v);
+    assert_eq!([height, fvk0], [0., 0.1]);
+    near(base, 0.9697, 0.0005);
+    assert!(run(&v).pass);
+    // A weaker joint above the base governs again.
+    let weaker = [
+        ("member.fvk0", json!(0.2)),
+        ("member.fvk0_above", json!(0.1)),
+    ];
+    set(&mut v, &weaker);
+    assert_eq!(joint(&v), [2800., 0.1, top]);
+}
+
+#[test]
+fn joint_between_roof_and_base() {
+    // Without the characteristic forces the bond ends where the joint opens, 28 % down the wall.
+    let mut v = push(wall(2000.), 8700.);
+    set(&mut v, &[("in_plane.service", Value::Null)]);
+    let below = 16000. / (8700. * 2800. * 3. / 1000. - 15120.);
+    let [height, _, use_] = joint(&v);
+    near(height, 2800. * (1. - below), 1e-6);
+    near(
+        use_,
+        8700. * 2.5 * 1.2 / (0.4 * (16000. + 15120. * below)),
+        1e-6,
+    );
 }
 
 #[test]
@@ -136,6 +186,7 @@ fn directions_do_not_matter() {
 fn refusals() {
     let cases = [
         ("member.fxk1", json!(0.25), "carry no tension"),
+        ("member.fvk0_above", json!(-0.1), "invalid fvk0"),
         ("facing.top", json!("free"), "nothing holds the top"),
         ("facing.top", json!("open"), "unknown variant"),
         ("facing.n_top", json!(-3000), "tension"),
