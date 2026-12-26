@@ -134,19 +134,10 @@ fn moments_on_an_axis_of_symmetry() {
 #[test]
 fn zero_lies_inside_without_axial_force() {
     let mut r = Random(3);
-    let mut short = 0;
     for _ in 0..200 {
-        let c = beam(&mut r);
-        let direction = r.between(0., TAU);
-        let [near, far] = crossings(&c, &action(0., direction)).unwrap();
+        let [near, far] = crossings(&beam(&mut r), &action(0., r.between(0., TAU))).unwrap();
         assert!(near < 0. && far > 0., "{near} {far}");
-        // The short way must never contradict the search.
-        let a = action(r.between(0., 1.) * tension(&c), direction);
-        let holds = Line::new(&c, &a, FC, FS).holds_alone(1.);
-        assert!(!holds || crossings(&c, &a).unwrap()[0] < 0.);
-        short += usize::from(holds);
     }
-    println!("{short} of 200 decided the short way");
 }
 
 /// The tension at which zero reaches the edge of the curve.
@@ -162,6 +153,25 @@ fn border(c: &Concrete) -> f64 {
         }
     }
     high
+}
+
+/// The short way decides most stations below the border and none beyond it.
+#[test]
+fn short_way_agrees_with_the_search() {
+    let mut r = Random(6);
+    let mut decided = 0;
+    for _ in 0..60 {
+        let c = beam(&mut r);
+        let n = border(&c);
+        for share in [0.1, 0.5, 0.9, 0.99, 0.999, 1., 1.001, 1.01] {
+            let a = action(share * n, r.between(0., TAU));
+            let holds = Line::new(&c, &a, FC, FS).holds_alone();
+            assert!(!holds || crossings(&c, &a).unwrap()[0] < 0., "{share}");
+            decided += usize::from(holds && share < 0.6);
+        }
+    }
+    println!("{decided} of 120 decided the short way");
+    assert!(decided > 100);
 }
 
 /// The near limit grows from zero, so nothing steps where the section stops holding the tension alone.

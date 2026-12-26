@@ -109,7 +109,7 @@ impl Concrete {
         let line = Line::new(self, a, fc, fs);
         // Without axial force the compression balances the bars in tension. These lie behind it in every
         // direction, so there is a resistance to all sides of zero.
-        if block.is_some_and(|far| a.n == 0. || line.holds_alone(far)) {
+        if block.is_some() && (a.n == 0. || line.holds_alone()) {
             return None;
         }
         let [near, far] = line.crossings()?;

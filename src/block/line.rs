@@ -66,29 +66,17 @@ impl<'a> Line<'a> {
         }
     }
 
-    /// Whether the section surely holds the axial force without a moment: a chord between two states passes
-    /// behind zero. `far` is a multiple of the moments in equilibrium. The margin covers a curve that is not
-    /// quite convex. Without an answer after a few states [`Self::crossings`] decides.
-    pub fn holds_alone(&self, far: f64) -> bool {
-        let mut left = self.at(self.direction + FRAC_PI_2);
-        let mut right = self.at(self.direction + 3. * FRAC_PI_2);
-        for _ in 0..6 {
-            if !left.left() || right.left() {
-                return false;
-            }
-            let chord = (right.along * left.across - left.along * right.across)
-                / (left.across - right.across);
-            if chord < -1e-3 * far {
-                return true;
-            }
-            let middle = self.at((left.state.angle + right.state.angle) / 2.);
-            if middle.left() {
-                left = middle;
-            } else {
-                right = middle;
-            }
-        }
-        false
+    /// Whether the section surely holds the axial force without a moment: zero lies within the four states
+    /// with the neutral axis parallel to a face. The curve comes closest to zero at one of them where the bars
+    /// lie near a face. The margin covers a curve that is not quite convex. Otherwise [`Self::crossings`]
+    /// decides.
+    pub fn holds_alone(&self) -> bool {
+        let states = [0., 1., 2., 3.].map(|turn| self.at(turn * FRAC_PI_2).state);
+        let size = states.iter().map(State::moment).fold(0., f64::max);
+        (0..4).all(|i| {
+            let ([_, y, z], [_, v, w]) = (states[i].f, states[(i + 1) % 4].f);
+            y * w - z * v > 1e-3 * size * libm::hypot(v - y, w - z)
+        })
     }
 
     /// The states with the least and the largest multiple of the moments, negative ones included. None if
