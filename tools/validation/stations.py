@@ -2,7 +2,8 @@
 Usage: python tools/validation/stations.py BEFORE AFTER [ROUNDS], each a directory with the installed package.
 
 Every call holds one station, as a frame check makes it. Both releases run in turn, in one process and in
-eight. A fixed calculation before and after each turn shows the state of the machine: a turn is void when
+eight. The binding holds the global interpreter lock during a call, so eight threads would run one after
+another. A fixed calculation before and after each turn shows the state of the machine: a turn is void when
 the two differ by more than 10 %. Both releases must return the same bytes for every station.
 """
 from collections.abc import Callable, Iterator
@@ -60,16 +61,17 @@ def walls() -> Iterator[Request]:
                    actions=[dict(wall=dict(n=t*(3000 + 1500*sin(i)), e=t*.1*(1 + sin(2*i))))])
 
 
-# Each group with its stations in the mix. The shares are assumed: in a space frame most beams bend about
-# both axes with some axial force, and a moment about exactly one axis is the exception.
+# Each group with its stations in the mix, in typical shares of small house frames under gravity and wind: two
+# fifths columns, most of them slender, and three fifths beams, nearly all with moments about both axes. The
+# other groups are rare there and keep a few stations.
 GROUPS: dict[str, tuple[Iterator[Request], int]] = {
-    'slender columns': (columns(4800), 1000),
-    'stocky columns': (columns(1200), 1000),
-    'beams in bending': (beams(0, 0), 500),
-    'beams with compression': (beams(.3, 0), 300),
-    'beams with compression, both axes': (beams(.3, .05), 500),
-    'beams with tension, both axes': (beams(-.2, .05), 500),
-    'walls': (walls(), 300),
+    'slender columns': (columns(4800), 1400),
+    'stocky columns': (columns(1200), 200),
+    'beams in bending': (beams(0, 0), 40),
+    'beams with compression': (beams(.3, 0), 40),
+    'beams with compression, both axes': (beams(.3, .05), 1160),
+    'beams with tension, both axes': (beams(-.2, .05), 1160),
+    'walls': (walls(), 40),
 }
 
 
