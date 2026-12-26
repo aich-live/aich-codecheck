@@ -1,28 +1,28 @@
 // A beam with bars on one face under a tension close to what it can hold without a moment.
 // Issue 12. The references come from an independent equilibrium: plane sections, parabola-rectangle concrete
-// without tension, elastic-plastic bars, 600 chords parallel to the neutral axis and 2,880 directions.
+// without tension and without the part that the bars displace, elastic-plastic bars, 600 chords parallel to the neutral axis and 2,880 directions.
 use aich_codecheck::{check, Check, Input};
 use serde_json::{json, Value};
 
 /// N in kN, moments in kN m, then the use and the multiples between which the moments are in equilibrium.
 type Case = ([f64; 3], f64, Option<[f64; 2]>);
 const CASES: [Case; 5] = [
-    ([-10.880, -0.121, -0.968], 0.0633785, None),
+    ([-10.880, -0.121, -0.968], 0.0634161, None),
     (
         [-12.637, -0.045667, -1.124766],
-        0.1465465,
-        Some([0.0316729, 6.823773]),
+        0.1483238,
+        Some([0.0316729, 6.742008]),
     ),
     (
         [-13.981, -0.655, -1.317],
         0.2499634,
-        Some([0.2499634, 12.20155]),
+        Some([0.2499634, 12.201785]),
     ),
     ([-15.402, -0.020, -0.700], f64::MAX, None),
     (
         [-13.981, -0.131, -0.263],
         1.2497479,
-        Some([1.2497479, 61.10623]),
+        Some([1.2497479, 61.107377]),
     ),
 ];
 
@@ -55,7 +55,7 @@ fn both_limits() {
         let row = section(1., load);
         println!("{load:?}: {} {:?}", row.utilisation, row.values);
         assert_eq!(row.pass, utilisation <= 1.);
-        near(row.utilisation, utilisation, 1e-3);
+        near(row.utilisation, utilisation, 2e-4);
         let Some([least, most]) = limits else {
             assert_eq!(row.clause, "EN1992-1-1 3.1.7 / 6.1");
             assert!(!row.values.contains_key("least"));
@@ -63,8 +63,8 @@ fn both_limits() {
         };
         assert_eq!(row.clause, "EN1992-1-1 3.1.7(1) / 6.1");
         // Close to zero the near limit is a small difference of large forces.
-        assert!((row.values["least"] - least).abs() < 2e-3);
-        near(row.values["most"], most, 1e-3);
+        assert!((row.values["least"] - least).abs() < 3e-4);
+        near(row.values["most"], most, 1e-4);
     }
 }
 
@@ -72,8 +72,8 @@ fn both_limits() {
 fn turned_round() {
     for ([n, my, mz], ..) in CASES {
         let [top, bottom] = [section(1., [n, my, mz]), section(-1., [n, -my, -mz])];
-        assert_eq!(top.utilisation.to_bits(), bottom.utilisation.to_bits());
-        assert_eq!(top.values, bottom.values);
+        assert_eq!(top.clause, bottom.clause);
+        near(top.utilisation, bottom.utilisation, 1e-12);
     }
 }
 

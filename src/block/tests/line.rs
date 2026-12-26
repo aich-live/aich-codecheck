@@ -84,7 +84,13 @@ fn crossings_match_a_scan() {
             let expected = scan(&Line::new(&c, &a, FC, FS), 720);
             let limits = crossings(&c, &a);
             // The search may find a chord between two directions of the scan, but never the reverse.
-            assert!(limits.is_some() || expected.is_none(), "{a:?} {expected:?}");
+            assert!(
+                limits.is_some() || expected.is_none(),
+                "{} {} {} {expected:?}",
+                a.n,
+                a.my,
+                a.mz
+            );
             found[usize::from(limits.is_some())] += 1;
             if let (Some([near, far]), Some([low, high])) = (limits, expected) {
                 largest = largest.max((near - low).abs().max((far - high).abs()) / (high - low));
