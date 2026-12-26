@@ -4,9 +4,10 @@ Usage: python tools/validation/stations.py BEFORE AFTER [ROUNDS], each a directo
 Every call holds one station, as a frame check makes it. Both releases run in turn, in one process and in
 eight. The binding holds the global interpreter lock during a call, so eight threads would run one after
 another. A fixed calculation before and after each turn shows the state of the machine: a turn is void when
-the two differ by more than 10 %. Both releases must return the same bytes for every station.
+the two differ by more than 10 %, or when one takes over 20 % longer than the shortest of all turns, as on a
+machine that another program slows down all the time. Both releases must return the same bytes for every station.
 """
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from hashlib import sha256
 from itertools import cycle, islice, product
 import json
@@ -109,8 +110,11 @@ def worker() -> None:
     print(json.dumps(dict(before=before, times=times, after=fixed(), digest=digest)))
 
 
-def turn(site: str, jobs: int, digests: set[str]) -> tuple[dict[str, float], float]:
-    """Mean seconds of the processes in one turn, and the drift of the fixed calculation."""
+Turn = tuple[dict[str, float], float, float]
+
+
+def turn(site: str, jobs: int, digests: set[str]) -> Turn:
+    """Mean seconds of the processes in one turn, and of the fixed calculation before and after it."""
     command = [sys.executable, __file__, 'worker']
     env = {**os.environ, 'PYTHONPATH': site}
     processes = [subprocess.Popen(command, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
@@ -122,25 +126,32 @@ def turn(site: str, jobs: int, digests: set[str]) -> tuple[dict[str, float], flo
     results = [json.loads(process.communicate()[0]) for process in processes]
     digests.update(r['digest'] for r in results)
     assert len(digests) == 1, 'the reports differ'
-    before, after = (sum(r[key] for r in results) for key in ('before', 'after'))
-    times = {name: sum(r['times'][name] for r in results)/jobs for name in GROUPS}
-    print(f'  fixed calculation {before/jobs:.4f} s before, {after/jobs:.4f} s after')
-    return times, max(before, after)/min(before, after) - 1
+    before, after = (sum(r[key] for r in results)/jobs for key in ('before', 'after'))
+    print(f'  fixed calculation {before:.4f} s before, {after:.4f} s after', flush=True)
+    return {name: sum(r['times'][name] for r in results)/jobs for name in GROUPS}, before, after
+
+
+def valid(turns: list[list[Turn]]) -> list[list[dict[str, float]]]:
+    """Times of the turns on an even and undisturbed machine, for each release."""
+    best = min(min(before, after) for side in turns for _, before, after in side)
+    return [[times for times, *fixed in side if max(fixed) <= 1.1*min(fixed) and max(fixed) <= 1.2*best]
+            for side in turns]
+
+
+def collect(sites: Sequence[str], jobs: int, rounds: int) -> list[list[dict[str, float]]]:
+    """Turns of the releases one after another until each has enough valid ones, at most five times as many."""
+    digests: set[str] = set()
+    turns: list[list[Turn]] = [[turn(site, jobs, digests)] for site in sites]
+    while min(map(len, valid(turns))) < rounds and len(turns[0]) < 5*rounds:
+        for site, side in zip(sites, turns, strict=True):
+            side.append(turn(site, jobs, digests))
+    kept = valid(turns)
+    print(f'{jobs} process(es): {[len(side) for side in kept]} valid turns of {len(turns[0])} each, same reports')
+    return kept
 
 
 def measure(sites: tuple[str, str], jobs: int, rounds: int) -> None:
-    kept: tuple[list[dict[str, float]], list[dict[str, float]]] = [], []
-    void = 0
-    digests: set[str] = set()
-    while min(map(len, kept)) < rounds and void < 4*rounds:
-        for side in sorted((0, 1), key=lambda s: len(kept[s])):
-            times, drift = turn(sites[side], jobs, digests)
-            if drift > .1:
-                void += 1
-                print(f'  void: {drift:.0%}')
-            else:
-                kept[side].append(times)
-    print(f'{jobs} process(es): {len(kept[0])} and {len(kept[1])} turns, {void} void, same reports')
+    kept = collect(sites, jobs, rounds)
     if not all(kept):
         return
     total = [median(sum(t.values()) for t in side) for side in kept]

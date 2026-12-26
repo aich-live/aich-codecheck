@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Check concrete stations in less time with byte-identical reports. The search for the neutral axis takes
+  fewer halvings and computes the axial force alone until it ends
+  ([#8](https://github.com/aich-live/aich-codecheck/issues/8)).
+  See [the search](https://github.com/aich-live/aich-codecheck/blob/main/docs/validation.md#search-for-the-neutral-axis).
 - Check the far end of columns and reinforced walls in double curvature for |rm| M + N ei + 0.5 M2, as in
   How to Design Concrete Structures using Eurocode 2, 2nd edition 2018, p. 41 and Figure 4. The imperfection
   and half of M2 act there on the side of the end moment. Versions up to 0.6.2 added rm M + N ei with its
