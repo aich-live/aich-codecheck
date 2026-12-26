@@ -98,8 +98,13 @@ impl Concrete {
         }
     }
 
-    /// The limits of the moments where the section cannot hold the axial force without a moment, or where
-    /// the stress block has no equilibrium. `block` is the multiple of the moments that the block resists.
+    /// The limits of the moments where the stress block does not give the result. `block` is the multiple
+    /// of the moments that it resists.
+    ///
+    /// The section may not hold the axial force without a moment. It then needs a least multiple of the
+    /// moments, a small difference of large forces. The stress block with its reduction for an inclined
+    /// axis is too coarse for that, and close to the edge it can have no equilibrium where the
+    /// parabola-rectangle law has one.
     fn limits(&self, a: &Action, fc: f64, fs: f64, block: Option<f64>) -> Option<[Point; 2]> {
         let line = Line::new(self, a, fc, fs);
         // Without axial force the compression balances the bars in tension. These lie behind it in every
@@ -108,8 +113,11 @@ impl Concrete {
             return None;
         }
         let [near, far] = line.crossings()?;
-        let outside = near.along > 0.;
-        (far.along > 0. && (outside || block.is_none())).then_some([near, far])
+        let governs = match block {
+            Some(far) => near.along > 1. / far,
+            None => far.along > 0.,
+        };
+        governs.then_some([near, far])
     }
 
     pub(super) fn capacity(&self, a: &Action, fc: f64, fs: f64, r: &mut Rows) -> Result {
@@ -124,7 +132,7 @@ impl Concrete {
         // Bars alike on all sides hold every axial force without a moment.
         if !symmetric {
             if let Some(limits) = self.limits(a, fc, fs, usable.then(|| m / demand)) {
-                return between(limits, r);
+                return between(limits, usable, r);
             }
         }
         r.add(
@@ -137,9 +145,10 @@ impl Concrete {
 }
 
 /// The moments must reach the near limit and must not exceed the far one. A near limit below zero sets none.
-fn between([near, far]: [Point; 2], r: &mut Rows) -> Result {
+/// With `least_governs` the stress block has a far limit, and the near one lies closer.
+fn between([near, far]: [Point; 2], least_governs: bool, r: &mut Rows) -> Result {
     let [least, most] = [near.along.max(0.), far.along];
-    let (state, utilisation) = if least > 1. / most {
+    let (state, utilisation) = if least_governs || least > 1. / most {
         (near.state, least)
     } else {
         (far.state, 1. / most)

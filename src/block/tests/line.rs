@@ -1,22 +1,21 @@
-// Both limits of the moments against a scan of many directions, and the step where the law changes.
+// Both limits of the moments against a scan of many directions, and the steps where the stress law changes.
 use super::super::line::Line;
 use super::Random;
-use crate::{concrete::Concrete, Action, Rows};
+use crate::{concrete::Concrete, Action, Check, Rows};
 use serde_json::json;
+use std::f64::consts::TAU;
 
 const FC: f64 = 25. / 1.5;
 const FS: f64 = 500. / 1.15;
 
-/// A beam with 0.3 to 1.5 % of steel below and none, some or as much above.
+/// A beam with 0.3 to 1.5 % of steel below and none to 80 % of it above.
 fn beam(r: &mut Random) -> Concrete {
-    let (b, h) = (
-        r.pick(&[200., 250., 300., 400.]),
-        r.pick(&[300., 400., 500., 600.]),
-    );
+    let b = r.pick(&[200., 250., 300., 400.]);
+    let h = r.pick(&[300., 400., 500., 600.]);
     let (cover, area) = (r.between(30., 50.), r.between(0.003, 0.015) * b * h);
     let (x, y) = (b / 2. - cover, h / 2. - cover);
-    let top = r.pick(&[0., 0., 0.2, 0.5, 0.8]) * area;
     let mut bars = vec![[-x, -y, area / 2.], [x, -y, area / 2.]];
+    let top = r.pick(&[0., 0.2, 0.5, 0.8]) * area;
     if top > 0. {
         bars.extend([[-x, y, top / 2.], [x, y, top / 2.]]);
     }
@@ -24,212 +23,194 @@ fn beam(r: &mut Random) -> Concrete {
         .unwrap()
 }
 
-fn steel(c: &Concrete) -> f64 {
-    c.bars.iter().map(|bar| bar[2]).sum()
+fn tension(c: &Concrete) -> f64 {
+    -FS * c.bars.iter().map(|bar| bar[2]).sum::<f64>()
 }
 
-fn action(n: f64, moment: f64, direction: f64) -> Action {
+/// 1 kN m about an axis `direction` from that of my.
+fn action(n: f64, direction: f64) -> Action {
     Action {
         n,
-        my: moment * libm::cos(direction),
-        mz: moment * libm::sin(direction),
+        my: 1e6 * libm::cos(direction),
+        mz: 1e6 * libm::sin(direction),
         ..Default::default()
     }
 }
 
-/// Least and largest multiple from `count` directions, with the reach of the curve on both sides of the line.
-fn scan(line: &Line, count: usize) -> (Option<[f64; 2]>, [f64; 2]) {
-    let points: Vec<_> = (0..count)
-        .map(|i| line.at(1e-4 + std::f64::consts::TAU * i as f64 / count as f64))
-        .collect();
-    let mut limits: Option<[f64; 2]> = None;
-    let mut reach = [f64::MAX, f64::MIN];
-    for (i, p) in points.iter().enumerate() {
-        let q = points[(i + 1) % count];
-        reach = [reach[0].min(p.across), reach[1].max(p.across)];
-        if (p.across > 0.) != (q.across > 0.) {
-            let along = p.along + (q.along - p.along) * p.across / (p.across - q.across);
-            let [low, high] = limits.unwrap_or([along; 2]);
-            limits = Some([low.min(along), high.max(along)]);
-        }
-    }
-    (limits, reach)
+fn crossings(c: &Concrete, a: &Action) -> Option<[f64; 2]> {
+    let found = Line::new(c, a, FC, FS).crossings()?;
+    Some(found.map(|p| p.along))
 }
 
-fn utilisation(c: &Concrete, a: &Action) -> f64 {
+fn row(c: &Concrete, a: &Action) -> Check {
     let mut checks = vec![];
     let mut rows = Rows {
         station: 0,
         checks: &mut checks,
     };
     c.capacity(a, FC, FS, &mut rows).unwrap();
-    checks[0].utilisation
+    checks.remove(0)
 }
 
-fn percentiles(name: &str, mut v: Vec<f64>) {
-    v.sort_by(f64::total_cmp);
-    let at = |p: f64| v[((v.len() - 1) as f64 * p) as usize];
-    println!(
-        "EXPLORE {name}: {} cases, 0/1/10/50/90/99/100 % {:?}",
-        v.len(),
-        [0., 0.01, 0.1, 0.5, 0.9, 0.99, 1.].map(|p| (at(p) * 1e4).round() / 1e4)
-    );
+/// Least and largest multiple between neighbours out of `count` directions.
+fn scan(line: &Line, count: usize) -> Option<[f64; 2]> {
+    let points: Vec<_> = (0..count)
+        .map(|i| line.at(1e-4 + TAU * i as f64 / count as f64))
+        .collect();
+    let mut limits: Option<[f64; 2]> = None;
+    for (i, p) in points.iter().enumerate() {
+        let q = points[(i + 1) % count];
+        if (p.across > 0.) != (q.across > 0.) {
+            let along = p.along + (q.along - p.along) * p.across / (p.across - q.across);
+            let [low, high] = limits.unwrap_or([along; 2]);
+            limits = Some([low.min(along), high.max(along)]);
+        }
+    }
+    limits
+}
+
+/// Aim at a point of the curve and turn away a little, so that many lines only touch the curve.
+#[test]
+fn crossings_match_a_scan() {
+    let mut r = Random(12);
+    let (mut found, mut largest) = ([0; 2], 0_f64);
+    for _ in 0..60 {
+        let c = beam(&mut r);
+        let n = r.between(0.01, 0.98) * tension(&c);
+        let edge = Line::new(&c, &action(n, 0.), FC, FS).at(r.between(0., TAU));
+        let aim = libm::atan2(edge.state.f[2], edge.state.f[1]);
+        for turn in [-0.01, 1e-6, 0.01] {
+            let a = action(n, aim + turn);
+            let expected = scan(&Line::new(&c, &a, FC, FS), 720);
+            let limits = crossings(&c, &a);
+            // The search may find a chord between two directions of the scan, but never the reverse.
+            assert!(limits.is_some() || expected.is_none(), "{a:?} {expected:?}");
+            found[usize::from(limits.is_some())] += 1;
+            if let (Some([near, far]), Some([low, high])) = (limits, expected) {
+                largest = largest.max((near - low).abs().max((far - high).abs()) / (high - low));
+            }
+        }
+    }
+    println!("[none, some] lines {found:?}, largest gap over the chord {largest:e}");
+    assert!(found[1] > 100, "{found:?}");
+    assert!(largest < 0.01);
+}
+
+/// With the moments on an axis of symmetry the first direction lies on the line itself, and rounding alone
+/// puts it to one side. Both crossings must be found all the same.
+#[test]
+fn moments_on_an_axis_of_symmetry() {
+    let mut r = Random(4);
+    for _ in 0..200 {
+        let c = beam(&mut r);
+        for share in [0., 0.001, 0.01] {
+            for my in [1e6, -1e6] {
+                let limits = |mz: f64| {
+                    let n = share * tension(&c);
+                    let a = Action {
+                        n,
+                        my,
+                        mz,
+                        ..Default::default()
+                    };
+                    crossings(&c, &a).unwrap()
+                };
+                let [near, far] = limits(0.);
+                let [next, last] = limits(1.);
+                assert!((near - next).abs() + (far - last).abs() < 1e-3 * (far - near));
+            }
+        }
+    }
 }
 
 #[test]
-fn explore() {
-    let mut r = Random(12);
-    let count: usize = std::env::var("COUNT").map_or(40, |v| v.parse().unwrap());
-    // Search against scan, with lines aimed close to the border of the curve.
-    let (mut missed, mut extra, mut total, mut gaps) = (0, 0, 0, vec![]);
-    for _ in 0..count {
+fn zero_lies_inside_without_axial_force() {
+    let mut r = Random(3);
+    let mut short = 0;
+    for _ in 0..200 {
         let c = beam(&mut r);
-        let tension = steel(&c) * FS;
-        let squash = (c.b * c.h - steel(&c)) * FC + steel(&c) * 400.;
-        let n = r.pick(&[-0.02, -0.1, -0.5, -0.95, 0.1, 0.5, 0.9, 0.99]);
-        let n = n * r.between(0.8, 1.) * if n < 0. { tension } else { squash };
-        let probe = action(n, 1e6, r.between(-3., 3.));
-        let line = Line::new(&c, &probe, FC, FS);
-        // Aim at a point of the curve and turn a little to either side.
-        let p = line.at(r.between(0., 6.28)).state;
-        let aim = libm::atan2(p.f[2], p.f[1]);
-        for turn in [1e-3] {
-            for sign in [-1., 1.] {
-                let a = action(n, 1e6, aim + sign * turn);
-                let line = Line::new(&c, &a, FC, FS);
-                let (expected, reach) = scan(&line, 2000);
-                total += 1;
-                match (line.crossings(), expected) {
-                    (None, Some(e)) => {
-                        missed += 1;
-                        println!(
-                            "EXPLORE missed {n} {aim} {turn} {e:?} {reach:?} {:?}",
-                            c.bars
-                        );
-                    }
-                    (Some(_), None) => extra += 1,
-                    (Some([near, far]), Some(e)) => {
-                        let size = e[1] - e[0];
-                        gaps.push((near.along - e[0]).abs().max((far.along - e[1]).abs()) / size);
-                    }
-                    (None, None) => {}
-                }
-            }
-        }
+        let direction = r.between(0., TAU);
+        let [near, far] = crossings(&c, &action(0., direction)).unwrap();
+        assert!(near < 0. && far > 0., "{near} {far}");
+        // The short way must never contradict the search.
+        let a = action(r.between(0., 1.) * tension(&c), direction);
+        let holds = Line::new(&c, &a, FC, FS).holds_alone(1.);
+        assert!(!holds || crossings(&c, &a).unwrap()[0] < 0.);
+        short += usize::from(holds);
     }
-    println!("EXPLORE {total} lines, {missed} missed, {extra} found by the search alone");
-    percentiles("gap over the length inside", gaps);
-    border(&mut r, count);
+    println!("{short} of 200 decided the short way");
 }
 
-fn border(r: &mut Random, count: usize) {
-    let mut steps: Vec<Vec<f64>> = vec![vec![]; 8];
-    let mut zero = vec![vec![]; 2];
-    let (mut exact, mut flips) = (vec![vec![]; 2], vec![]);
-    for _ in 0..count {
-        let c = beam(r);
-        let tension = -steel(&c) * FS;
-        let squash = (c.b * c.h - steel(&c)) * FC + steel(&c) * 400.;
-        for (side, end) in [tension, squash].into_iter().enumerate() {
-            let outside = |n: f64| {
-                let a = action(n, 1e6, 0.);
-                let limits = Line::new(&c, &a, FC, FS).crossings();
-                limits.is_none_or(|[near, far]| near.along > 0. || far.along < 0.)
+/// The tension at which zero reaches the edge of the curve.
+fn border(c: &Concrete) -> f64 {
+    let inside = |n: f64| crossings(c, &action(n, 0.)).is_some_and(|[near, _]| near < 0.);
+    let (mut low, mut high) = (0., tension(c));
+    for _ in 0..50 {
+        let middle = (low + high) / 2.;
+        if inside(middle) {
+            low = middle;
+        } else {
+            high = middle;
+        }
+    }
+    high
+}
+
+/// The near limit grows from zero, so nothing steps where the section stops holding the tension alone.
+#[test]
+fn no_step_at_the_border() {
+    let mut r = Random(5);
+    let mut largest = 0_f64;
+    for _ in 0..20 {
+        let c = beam(&mut r);
+        let n = border(&c);
+        for i in 0..36 {
+            let direction = 0.01 + f64::from(i) * TAU / 36.;
+            let [before, after] =
+                [1. - 1e-7, 1. + 1e-7].map(|f| row(&c, &action(n * f, direction)).utilisation);
+            // Only moments that the section resists by more than 1 N m.
+            if before < 1e3 {
+                largest = largest.max((after / before - 1.).abs());
+            }
+        }
+    }
+    println!("largest step {largest:e}");
+    assert!(largest < 1e-3, "{largest}");
+}
+
+/// Beyond the border the line can leave the curve of the stress block and still meet the other one.
+#[test]
+fn step_where_the_block_ends() {
+    let mut r = Random(7);
+    let mut steps = vec![];
+    for _ in 0..40 {
+        let c = beam(&mut r);
+        let n = border(&c);
+        for share in [0.1, 0.3, 0.6, 0.9] {
+            let n = n + share * (tension(&c) - n);
+            // The far limit in use, and whether the block gives it.
+            let far = |i: i32| {
+                let a = action(n, f64::from(i) * TAU / 720.);
+                let (state, bracketed) = c.limiting_state(&a, FC, FS, false);
+                let along = (state.f[1] * a.my + state.f[2] * a.mz) / 1e12;
+                if bracketed && along > 0. {
+                    return Some((along, true));
+                }
+                let [_, far] = crossings(&c, &a)?;
+                (far > 0.).then_some((far, false))
             };
-            let (mut low, mut high) = (0., end * (1. - 1e-6));
-            if !outside(high) {
-                continue;
-            }
-            for _ in 0..50 {
-                let middle = (low + high) / 2.;
-                if outside(middle) {
-                    high = middle;
-                } else {
-                    low = middle;
-                }
-            }
-            let [low, high] = [low * (1. - 1e-7), high * (1. + 1e-7)];
-            let all: Vec<[f64; 3]> = (0..72)
-                .map(|i| {
-                    let direction = 0.0123 + f64::from(i) * std::f64::consts::TAU / 72.;
-                    let [inside, beyond] =
-                        [low, high].map(|n| 1. / utilisation(&c, &action(n, 1e6, direction)));
-                    [direction, inside, beyond]
-                })
-                .collect();
-            for direction in [0., std::f64::consts::PI] {
-                let [inside, beyond] =
-                    [low, high].map(|n| 1. / utilisation(&c, &action(n, 1e6, direction)));
-                if inside.max(beyond) > 1e-3 {
-                    exact[side].push(inside / beyond - 1.);
-                }
-            }
-            // The other choice keeps the block for the far limit as long as it has one.
-            if side == 0 {
-                for share in [0.1, 0.3, 0.6, 0.9] {
-                    let n = high + share * (end - high);
-                    let far = |direction: f64| {
-                        let a = action(n, 1e6, direction);
-                        let (state, bracketed) = c.limiting_state(&a, FC, FS, false);
-                        let along = state.f[1] * a.my + state.f[2] * a.mz;
-                        (bracketed && along > 0.).then(|| state.moment() / 1e6)
-                    };
-                    let mut before = far(0.);
-                    for i in 1..=720 {
-                        let direction = f64::from(i) * std::f64::consts::TAU / 720.;
-                        let now = far(direction);
-                        if before.is_some() != now.is_some() {
-                            let a = action(n, 1e6, direction);
-                            if let Some([_, p]) = Line::new(&c, &a, FC, FS).crossings() {
-                                if p.along > 0. {
-                                    flips.push(before.or(now).unwrap() / p.along - 1.);
-                                }
-                            }
-                        }
-                        before = now;
-                    }
-                }
-            }
-            let size = all.iter().map(|v| v[1].max(v[2])).fold(0., f64::max);
-            for [direction, inside, beyond] in all {
-                if inside.max(beyond) > 0.05 * size {
-                    let from_axis = direction.sin().abs().asin().to_degrees();
-                    let class = [5., 30., 60., 90.1].iter().position(|&d| from_axis < d);
-                    let step = inside / beyond.max(1e-9) - 1.;
-                    steps[4 * side + class.unwrap()].push(step);
-                    if !(-0.05..0.05).contains(&step) {
-                        println!(
-                            "EXPLORE step n {low} of {end}, {from_axis} from my, {} resists {inside} {beyond} of {size}",
-                            direction.cos().signum()
-                        );
-                    }
+            let all: Vec<_> = (0..=720).map(far).collect();
+            for pair in all.windows(2) {
+                if let [Some((p, true)), Some((q, false))] | [Some((q, false)), Some((p, true))] =
+                    pair
+                {
+                    steps.push(p / q - 1.);
                 }
             }
         }
-        for i in 0..72 {
-            let direction = 0.0123 + f64::from(i) * std::f64::consts::TAU / 72.;
-            let a = action(-1e-3, 1e6, direction);
-            let inside = utilisation(&c, &a);
-            let [_, far] = Line::new(&c, &a, FC, FS).crossings().unwrap();
-            zero[usize::from(direction.cos() < 0.)].push(1. / far.along / inside - 1.);
-        }
     }
-    percentiles("block lost inside the zone", flips);
-    for (name, v) in ["my alone, tension", "my alone, compression"]
-        .into_iter()
-        .zip(exact)
-    {
-        percentiles(name, v);
-    }
-    for (k, v) in steps.into_iter().enumerate() {
-        let from = ["below 5", "5 to 30", "30 to 60", "60 to 90"][k % 4];
-        let side = ["tension", "compression"][k / 4];
-        percentiles(&format!("border in {side}, {from} degrees from my"), v);
-    }
-    for (name, v) in ["no axial force, sagging", "no axial force, hogging"]
-        .into_iter()
-        .zip(zero)
-    {
-        percentiles(name, v);
-    }
+    steps.sort_by(f64::total_cmp);
+    let share = [0., 0.01, 0.5, 0.99, 1.].map(|p| steps[((steps.len() - 1) as f64 * p) as usize]);
+    println!("{} places, 0/1/50/99/100 %: {share:?}", steps.len());
+    assert!(steps.len() > 100 && steps.iter().all(|s| s.abs() < 0.2));
 }
