@@ -119,12 +119,13 @@ fn explore() {
     }
     println!("EXPLORE {total} lines, {missed} missed, {extra} found by the search alone");
     percentiles("gap over the length inside", gaps);
-    border(&mut r, 2 * count);
+    border(&mut r, count);
 }
 
 fn border(r: &mut Random, count: usize) {
     let mut steps: Vec<Vec<f64>> = vec![vec![]; 8];
     let mut zero = vec![vec![]; 2];
+    let (mut exact, mut flips) = (vec![vec![]; 2], vec![]);
     for _ in 0..count {
         let c = beam(r);
         let tension = -steel(&c) * FS;
@@ -156,6 +157,39 @@ fn border(r: &mut Random, count: usize) {
                     [direction, inside, beyond]
                 })
                 .collect();
+            for direction in [0., std::f64::consts::PI] {
+                let [inside, beyond] =
+                    [low, high].map(|n| 1. / utilisation(&c, &action(n, 1e6, direction)));
+                if inside.max(beyond) > 1e-3 {
+                    exact[side].push(inside / beyond - 1.);
+                }
+            }
+            // The other choice keeps the block for the far limit as long as it has one.
+            if side == 0 {
+                for share in [0.1, 0.3, 0.6, 0.9] {
+                    let n = high + share * (end - high);
+                    let far = |direction: f64| {
+                        let a = action(n, 1e6, direction);
+                        let (state, bracketed) = c.limiting_state(&a, FC, FS, false);
+                        let along = state.f[1] * a.my + state.f[2] * a.mz;
+                        (bracketed && along > 0.).then(|| state.moment() / 1e6)
+                    };
+                    let mut before = far(0.);
+                    for i in 1..=720 {
+                        let direction = f64::from(i) * std::f64::consts::TAU / 720.;
+                        let now = far(direction);
+                        if before.is_some() != now.is_some() {
+                            let a = action(n, 1e6, direction);
+                            if let Some([_, p]) = Line::new(&c, &a, FC, FS).crossings() {
+                                if p.along > 0. {
+                                    flips.push(before.or(now).unwrap() / p.along - 1.);
+                                }
+                            }
+                        }
+                        before = now;
+                    }
+                }
+            }
             let size = all.iter().map(|v| v[1].max(v[2])).fold(0., f64::max);
             for [direction, inside, beyond] in all {
                 if inside.max(beyond) > 0.05 * size {
@@ -179,6 +213,13 @@ fn border(r: &mut Random, count: usize) {
             let [_, far] = Line::new(&c, &a, FC, FS).crossings().unwrap();
             zero[usize::from(direction.cos() < 0.)].push(1. / far.along / inside - 1.);
         }
+    }
+    percentiles("block lost inside the zone", flips);
+    for (name, v) in ["my alone, tension", "my alone, compression"]
+        .into_iter()
+        .zip(exact)
+    {
+        percentiles(name, v);
     }
     for (k, v) in steps.into_iter().enumerate() {
         let from = ["below 5", "5 to 30", "30 to 60", "60 to 90"][k % 4];
