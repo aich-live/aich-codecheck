@@ -1,7 +1,7 @@
 // Shear in the plane of a masonry piece. Every bed joint carries the same force on the length that
 // stays pressed, from the joint below the roof to the one at the base.
 use super::{
-    masonry::Masonry,
+    masonry::{Masonry, FRICTION},
     strip::{ratio, share, Strip, SECTIONS},
     wind::InPlane,
 };
@@ -10,6 +10,13 @@ use crate::{Result, Rows};
 /// Edge strain up to which an opened joint keeps its bond.
 const STRAIN: f64 = 1e-4;
 
+/// Stated initial strength and friction of a joint.
+#[derive(Clone, Copy)]
+struct Stated {
+    fvk0: f64,
+    friction: f64,
+}
+
 struct Joint {
     /// Distance from the roof over the height.
     below: f64,
@@ -17,8 +24,8 @@ struct Joint {
     lc: f64,
     /// At the opened edge under the characteristic forces, none if it is unknown.
     strain: Option<f64>,
-    /// Stated initial strength, and the part that counts.
-    fvk0: f64,
+    stated: Stated,
+    /// The part of the initial strength that counts.
     bond: f64,
     sigma: f64,
     fvk: f64,
@@ -40,7 +47,7 @@ impl Masonry {
         (lc > 0.).then(|| edge * (self.length / lc - 1.))
     }
 
-    fn joint(&self, a: &InPlane, strip: &Strip, below: f64, fvk0: f64) -> Joint {
+    fn joint(&self, a: &InPlane, strip: &Strip, below: f64, stated: Stated) -> Joint {
         let n = strip.force(below);
         let lc = self.pressed(strip.along(below), n);
         let strain = if lc < self.length {
@@ -49,24 +56,24 @@ impl Masonry {
             Some(0.)
         };
         let held = strain.is_some_and(|s| s <= STRAIN);
-        let bond = if held { fvk0 } else { 0. };
+        let bond = if held { stated.fvk0 } else { 0. };
         let sigma = if lc > 0. { n / (self.t * lc) } else { 0. };
         Joint {
             below,
             n,
             lc,
             strain,
-            fvk0,
+            stated,
             bond,
             sigma,
-            fvk: (bond + 0.4 * sigma).min(0.065 * self.fb),
+            fvk: (bond + stated.friction * sigma).min(0.065 * self.fb),
         }
     }
 
     /// The highest joint without bond, where the joints lose it on the way down.
-    fn unbonded(&self, a: &InPlane, strip: &Strip, fvk0: f64) -> Option<Joint> {
+    fn unbonded(&self, a: &InPlane, strip: &Strip, stated: Stated) -> Option<Joint> {
         let held = |x: f64| {
-            let strain = self.joint(a, strip, x, fvk0).strain;
+            let strain = self.joint(a, strip, x, stated).strain;
             strain.is_some_and(|s| s <= STRAIN)
         };
         let (mut high, mut low) = (0., 1.);
@@ -81,17 +88,24 @@ impl Masonry {
                 low = x;
             }
         }
-        Some(self.joint(a, strip, low, fvk0))
+        Some(self.joint(a, strip, low, stated))
     }
 
     /// The joint with the least resistance. The height of a course is unknown, so the first joint
     /// above the base is taken right on it.
     pub(super) fn shear(&self, a: &InPlane, strip: &Strip, r: &mut Rows) -> Result {
-        let above = self.fvk0_above.unwrap_or(self.fvk0);
+        let base = Stated {
+            fvk0: self.fvk0,
+            friction: self.friction.unwrap_or(FRICTION),
+        };
+        let above = Stated {
+            fvk0: self.fvk0_above.unwrap_or(base.fvk0),
+            friction: self.friction_above.unwrap_or(base.friction),
+        };
         let j = (0..=SECTIONS)
             .map(|i| self.joint(a, strip, share(i), above))
             .chain(self.unbonded(a, strip, above))
-            .fold(self.joint(a, strip, 1., self.fvk0), |j, k| {
+            .fold(self.joint(a, strip, 1., base), |j, k| {
                 if k.fvk * k.lc < j.fvk * j.lc {
                     k
                 } else {
@@ -105,7 +119,8 @@ impl Masonry {
             ("n", j.n),
             ("lc", j.lc),
             ("sigma", j.sigma),
-            ("fvk0", j.fvk0),
+            ("fvk0", j.stated.fvk0),
+            ("friction", j.stated.friction),
             ("bond", j.bond),
             ("cap", 0.065 * self.fb),
             ("fvk", j.fvk),

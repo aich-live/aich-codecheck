@@ -98,6 +98,28 @@ fn joint_below_the_roof() {
 }
 
 #[test]
+fn slippery_membrane() {
+    // Nothing but friction holds the joint at the base, 0.4 if nothing else is stated.
+    let mut v = push(loaded(4000., 2., 150.), 8700.);
+    let strength = [("member.fvk0", json!(0)), ("member.fvk0_above", json!(0.2))];
+    set(&mut v, &strength);
+    let friction = |v: &Value| row(&run(v), "in-plane shear").values["friction"];
+    let [height, _, code] = joint(&v);
+    assert_eq!([height, friction(&v)], [0., 0.4]);
+    set(&mut v, &[("member.friction", json!(0.32))]);
+    let [height, _, tested] = joint(&v);
+    assert_eq!([height, friction(&v)], [0., 0.32]);
+    near(tested, code * 1.25, 1e-12);
+    // It holds for the joints above as well until theirs is stated.
+    let top = |f: f64| 8700. * 2.5 / (f * 8000.);
+    set(&mut v, &[("member.fvk0_above", json!(0))]);
+    near(joint(&v)[2], top(0.32), 1e-12);
+    set(&mut v, &[("member.friction_above", json!(0.4))]);
+    near(joint(&v)[2], top(0.4), 1e-12);
+    assert_eq!([joint(&v)[0], friction(&v)], [2800., 0.4]);
+}
+
+#[test]
 fn joint_without_weight() {
     // Nothing from the roof: the top joint holds by its bond alone, and not at all once a moment opens it.
     let mut v = push(loaded(4000., 0., 150.), 5000.);
@@ -205,6 +227,8 @@ fn refusals() {
     let cases = [
         ("member.fxk1", json!(0.25), "carry no tension"),
         ("member.fvk0_above", json!(-0.1), "invalid fvk0"),
+        ("member.friction", json!(-0.1), "friction"),
+        ("member.friction_above", json!(0.41), "friction"),
         ("facing.top", json!("free"), "nothing holds the top"),
         ("facing.top", json!("open"), "unknown variant"),
         ("facing.n_top", json!(-3000), "tension"),

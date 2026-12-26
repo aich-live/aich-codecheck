@@ -39,6 +39,10 @@ for every joint of the piece. The optional `fvk0_above` replaces it in the joint
 below the roof slab included. State the weakest of them. It can be below or above `fvk0`.
 For a membrane of unknown strength state 0.
 
+`friction` and `friction_above` are the characteristic friction coefficients of the same joints. Without
+`friction` it is the 0.4 of EN 1996-1-1 §3.6.2, and without `friction_above` it is `friction` in every joint.
+Values below 0.4 come from tests of the membrane. Values above 0.4 are refused, because the code gives no more.
+
 How the wind reaches the wall is the caller's: the share of each piece in the horizontal force, the
 roof acting as a diaphragm, the ties at the top and the load factors are not checked here.
 
@@ -63,13 +67,13 @@ Both `n` and `n_max` are checked, and each row reports the worse one.
   limit together.
 - **`in-plane shear`** in every bed joint, from the one below the roof slab to the one at the base. Each
   carries the whole `v`, which is conservative where part of it enters below the roof. In each joint the
-  pressed length is `lc` = 3 (L/2 − e) ≤ L with N and e of that joint, and VRd = min(fvk0 + 0.4 σ,
+  pressed length is `lc` = 3 (L/2 − e) ≤ L with N and e of that joint, and VRd = min(fvk0 + μ σ,
   0.065 fb) t lc/(γv c), with σ on the same length and `c` = 0.5 (1 + arm/L) between 1 and 1.5. Where the
   joint opens, its bond counts only if the strain of the opened edge, 2N/(lc t E) (L/lc − 1), stays within
   10⁻⁴ under the `service` forces. Without `service` it does not count. The row gives the joint with the
   least resistance. The first joint above the base is taken right on it, because the height of a course is not
   stated. The row has its `height` above the base, 0 at the base and `h` below the roof, `n`, the stated
-  strength it was held to as `fvk0`, and the part of it that counts as `bond`. Where the wall stays pressed
+  strength it was held to as `fvk0`, the part of it that counts as `bond`, and μ as `friction`. Where the wall stays pressed
   over its whole length the joint below the roof governs, because it carries the least weight.
 
 A piece that turns over is a failed row, not a refusal.
@@ -100,14 +104,14 @@ Published methods differ. These are the readings used here.
   base.
 - **Joints with a membrane.** [V] recommends an initial shear strength of zero. Its tests give 0.02–0.10 MPa,
   below the plain joint in each comparable pair. One series with a membrane has a characteristic friction
-  coefficient of 0.32. The 0.4 of EN 1996-1-1 §3.6.2 is used here for every joint. For a joint with 0.32 and
-  no initial strength the reported resistance is 25 % too high.
+  coefficient of 0.32, others 0.42–0.58. This is why `friction` can be stated: for a joint with 0.32 and no
+  initial strength the 0.4 of the code gives 25 % too much.
 - **Bending strength of the joint.** [L3] p. 1 admits `fxk1` in bearing walls for passing loads. [KS] p. 34
   excludes it apart from some thin-joint walls. It is not used, and a stated `fxk1` is refused.
 
 ## Refused
 
-These inputs give "not assessed" with the reason: a stated `fxk1`, a `free` top, `n_top` below zero, `n` of
+These inputs give "not assessed" with the reason: a stated `fxk1`, a friction outside 0 to 0.4, a `free` top, `n_top` below zero, `n` of
 zero or less, `n_max` below `n`, `n` that differs from `n_top` plus `weight`, a shear force without `arm`, a
 characteristic shear of zero beside a design shear, a `width` shorter than the piece and h/t above 27.
 
@@ -150,7 +154,7 @@ Published examples, with the tests in [published.rs](../tests/masonry_wind/publi
 [no formula](../tools/independent/no_tension.py) with it: a strip without tension, elastic up to fd and
 integrated in its deflected shape until no equilibrium is left, and rows of fibres in the plane. The strip has
 no limit on the strain beyond fd. For the shear 101 joints over the height slide on 100 fibres each. The
-friction of 0.4, the cap and the strain limit are the rules themselves and the same in both. The limits were
+friction, here 0.4, the cap and the strain limit are the rules themselves and the same in both. The limits were
 fixed before the first run.
 
 | Compared | Cases | Limits | Result |
@@ -176,7 +180,6 @@ pressed with 1–45 % of A fd. For the shear they are 1–6 m long and 2.6 m hig
 - Cavity walls and ties, chases and recesses, panels held at their sides, arching.
 - Walls with a free top, uplift, more than one storey, earthquakes.
 - Timber walls and earth walls.
-- Joints with a friction coefficient below 0.4.
 - How wind reaches the wall, as stated above, and the strength of the roof ties and of the base.
 
 ## Sources

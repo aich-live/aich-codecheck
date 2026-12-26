@@ -21,6 +21,10 @@ pub struct Masonry {
     pub fvk0: f64,
     /// Of the weakest joint above the base. Without it fvk0 holds for every joint.
     pub fvk0_above: Option<f64>,
+    /// Characteristic coefficient of the joint at the base, 0.4 if it is not stated.
+    pub friction: Option<f64>,
+    /// Of the joints above the base. Without it friction holds for every joint.
+    pub friction_above: Option<f64>,
     /// Bending strength across the bed joints. Refused, because no check counts it.
     pub fxk1: Option<f64>,
     pub bearing: Option<Bearing>,
@@ -61,6 +65,9 @@ pub struct Under {
     pub e: f64,
 }
 
+/// Coefficient of EN 1996-1-1 §3.6.2.
+pub(super) const FRICTION: f64 = 0.4;
+
 /// Annex G: u and the reduction factor at e/t = x. Ends have no slenderness.
 pub(super) fn reduction(x: f64, lambda: Option<f64>) -> [f64; 2] {
     let u = lambda.map_or(0., |l| (l - 0.063) / (0.73 - 1.17 * x));
@@ -76,6 +83,14 @@ impl Masonry {
         require(
             bond.iter().all(|f| f.is_finite() && *f >= 0.),
             "invalid fvk0 or fvk0_above",
+        )?;
+        let friction = [self.friction, self.friction_above];
+        require(
+            friction
+                .iter()
+                .flatten()
+                .all(|f| (0. ..=FRICTION).contains(f)),
+            "friction or friction_above outside 0 to 0.4",
         )?;
         require(
             self.fxk1.is_none(),
