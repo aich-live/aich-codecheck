@@ -146,24 +146,32 @@ Published examples, with the tests in [published.rs](../tests/masonry_wind/publi
 
 `python tools/validation/masonry_wind.py DRIVER WORKERS` compares the built CLI with calculations that share
 [no formula](../tools/independent/no_tension.py) with it: a strip without tension, elastic up to fd and
-integrated in its deflected shape until no equilibrium is left, and 4,000 fibres in the plane. The limits
-were fixed before the first run. The strip has no limit on the strain beyond fd.
+integrated in its deflected shape until no equilibrium is left, and rows of fibres in the plane. The strip has
+no limit on the strain beyond fd. For the shear 101 joints over the height slide on 100 fibres each. The
+friction of 0.4, the cap and the strain limit are the rules themselves and the same in both. The limits were
+fixed before the first run.
 
 | Compared | Cases | Limits | Result |
 | --- | ---: | --- | --- |
 | Pressure allowed by `facing wall` over that of the strip, pinned | 3,448 walls | ≤ 1.03, median ≥ 0.70 | largest 1.030, median 0.88 |
 | The same on a bearing base | 3,448 walls | ≤ 1.03, median ≥ 0.60 | largest 0.961, median 0.79 |
 | Moment allowed by `overturning` over that of the fibres | 1,456 pieces | ≤ 1.02, median ≥ 0.95 | largest 0.999, median 0.99 |
+| Shear carried by the weakest joint over that of the fibres | 5,800 loads | ≤ 1.02, median ≥ 0.95 | largest 1.017, median 1.00 |
 | `lc` against the fibres, opened and elastic | 1,248 joints | within 1 % | within 0.12 % |
 
-The largest value belongs to a pinned wall of 300 mm, 2.4 m high, with 10 kN/m from the roof t/6 off its
+The largest ratio for the facing wall belongs to a pinned one of 300 mm, 2.4 m high, with 10 kN/m from the roof t/6 off its
 middle. Of 4,032 walls 576 are refused as too slender, and eight stand under no wind in either calculation.
 Of 1,568 pieces 112 are refused for an area below 0.1 m². The grid does not reach a bearing base together
-with a force in the plane, nor `n_max`, `c` and the strain rule. These rest on the examples and tests above.
+with a force in the plane, nor `n_max`, `m` and `c`. These rest on the examples and tests above.
+
+The largest ratio for the shear occurs where `fvk0_above` is below `fvk0` and the joint right above the base
+governs. The library looks at 60 steps of the height, 43 mm there and less than a course, and at the joint
+where the bond ends. The comparison takes 100 steps.
 
 The facing walls are 100–300 mm thick and 2.4–3.6 m high, with 1–40 kN/m from the roof in the middle or t/6
 off, 6 and 18 kN/m³, fk 1.5–10 and E/fk 700 and 1000. The pieces are 0.6–6 m long, 100–300 mm thick and
-pressed with 1–45 % of A fd.
+pressed with 1–45 % of A fd. For the shear they are 1–6 m long and 2.6 m high, with 1–40 kN/m from the roof,
+`fvk0` and `fvk0_above` from 0 to 0.2 MPa, the load in the middle or L/12 off, and with and without `service`.
 
 ## Not covered
 
