@@ -156,6 +156,18 @@ fn border(r: &mut Random, count: usize) {
                     [direction, inside, beyond]
                 })
                 .collect();
+            if steps[2 * side].len() < 100 {
+                println!("EXPLORE table {:?} n {low} {high}", c.bars);
+                for v in all.iter().step_by(4) {
+                    let a = action(high, 1e6, v[0]);
+                    let limits = Line::new(&c, &a, FC, FS).crossings();
+                    println!(
+                        "EXPLORE table {:?} {:?}",
+                        v,
+                        limits.map(|l| l.map(|p| p.along))
+                    );
+                }
+            }
             let size = all.iter().map(|v| v[1].max(v[2])).fold(0., f64::max);
             for [direction, inside, beyond] in all {
                 let k = 2 * side;
