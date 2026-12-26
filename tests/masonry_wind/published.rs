@@ -50,7 +50,15 @@ fn published_pieces() {
         // The handbook rounds e/l and prints 1210.
         lc: 1231.,
     };
-    for p in [&jaeger, &brick, &block] {
+    // The page takes a block of 2200 mm, 2 (L/2 - e), without a check of the opened edge.
+    let page = Published {
+        member: member(250, 4000, 3.7, 10.2, 1.7, 0.2, 1000.),
+        force: [18000., 4000., 80000.],
+        service: 12000.,
+        e: 900.,
+        lc: 3300.,
+    };
+    for p in [&jaeger, &brick, &block, &page] {
         let r = piece(p);
         let shear = &row(&r, "in-plane shear").values;
         near(shear["lc"], p.lc, 1.);

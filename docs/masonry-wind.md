@@ -52,7 +52,7 @@ Both `n` and `n_max` are checked, and each row reports the worse one.
   less of the toe for the moment in the plane.
 - **`overturning`.** N ≤ (1 − 2e/L) φ A fd in every section, with e = (|v| arm + |m|)/N + |offset| and φ the
   factor across the wall in the same section: 1 − 2e/t at the base, with e at least 0.05t, and the
-  mid-height factor above it, which is on the safe side near the base. The use is N/(φ A fd) + 2e/L. `mrd`
+  mid-height factor above it, which is conservative near the base. The use is N/(φ A fd) + 2e/L. `mrd`
   is the moment resistance N L/2 (1 − N/(φ A fd)). It is not the divisor of the use, but both reach their
   limit together.
 - **`in-plane shear`** at the base. The pressed length is `lc` = 3 (L/2 − e) ≤ L, and VRd = min(fvk0 + 0.4
