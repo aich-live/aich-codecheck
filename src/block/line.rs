@@ -95,9 +95,14 @@ impl<'a> Line<'a> {
     /// the line passes the curve by.
     pub fn crossings(&self) -> Option<[Point; 2]> {
         let step = TAU / DIRECTIONS as f64;
-        let mut points: Vec<Point> = (0..=DIRECTIONS)
+        let mut points: Vec<Point> = (0..DIRECTIONS)
             .map(|i| self.at(self.direction + step * i as f64))
             .collect();
+        // Close the turn with the same state: where the moments follow an axis of symmetry it lies on the line,
+        // and rounding alone decides its side.
+        let mut last = points[0];
+        last.state.angle += TAU;
+        points.push(last);
         if points.iter().all(|p| p.left() == points[0].left()) {
             points = self.beyond(points, step)?;
         }

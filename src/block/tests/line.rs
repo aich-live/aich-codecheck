@@ -123,7 +123,7 @@ fn explore() {
 }
 
 fn border(r: &mut Random, count: usize) {
-    let mut steps: Vec<Vec<f64>> = vec![vec![]; 4];
+    let mut steps: Vec<Vec<f64>> = vec![vec![]; 8];
     let mut zero = vec![vec![]; 2];
     for _ in 0..count {
         let c = beam(r);
@@ -156,30 +156,20 @@ fn border(r: &mut Random, count: usize) {
                     [direction, inside, beyond]
                 })
                 .collect();
-            if steps[2 * side].len() < 100 {
-                println!("EXPLORE table {:?} n {low} {high}", c.bars);
-                for v in all.iter().step_by(4) {
-                    let a = action(high, 1e6, v[0]);
-                    let limits = Line::new(&c, &a, FC, FS).crossings();
-                    println!(
-                        "EXPLORE table {:?} {:?}",
-                        v,
-                        limits.map(|l| l.map(|p| p.along))
-                    );
-                }
-            }
             let size = all.iter().map(|v| v[1].max(v[2])).fold(0., f64::max);
             for [direction, inside, beyond] in all {
-                let k = 2 * side;
                 if inside.max(beyond) > 0.05 * size {
-                    steps[k].push(inside / beyond.max(1e-9) - 1.);
-                    if !(0.9..1.1).contains(&(inside / beyond.max(1e-9))) {
+                    let from_axis = direction.sin().abs().asin().to_degrees();
+                    let class = [5., 30., 60., 90.1].iter().position(|&d| from_axis < d);
+                    let step = inside / beyond.max(1e-9) - 1.;
+                    steps[4 * side + class.unwrap()].push(step);
+                    if !(-0.05..0.05).contains(&step) {
                         println!(
-                            "EXPLORE step n {low} direction {direction} resists {inside} {beyond} of {size}"
+                            "EXPLORE step n {low} of {end}, {from_axis} from my, {} resists {inside} {beyond} of {size}",
+                            direction.cos().signum()
                         );
                     }
                 }
-                steps[k + 1].push((beyond - inside) / size);
             }
         }
         for i in 0..72 {
@@ -190,16 +180,10 @@ fn border(r: &mut Random, count: usize) {
             zero[usize::from(direction.cos() < 0.)].push(1. / far.along / inside - 1.);
         }
     }
-    for (name, v) in [
-        "border in tension, change of the use",
-        "border in tension, resistance over the largest",
-        "border in compression, change of the use",
-        "border in compression, resistance over the largest",
-    ]
-    .into_iter()
-    .zip(steps)
-    {
-        percentiles(name, v);
+    for (k, v) in steps.into_iter().enumerate() {
+        let from = ["below 5", "5 to 30", "30 to 60", "60 to 90"][k % 4];
+        let side = ["tension", "compression"][k / 4];
+        percentiles(&format!("border in {side}, {from} degrees from my"), v);
     }
     for (name, v) in ["no axial force, sagging", "no axial force, hogging"]
         .into_iter()
