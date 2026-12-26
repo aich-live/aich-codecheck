@@ -3,24 +3,19 @@
 use super::*;
 use crate::concrete::Concrete;
 use depth::Law;
+use line::{Line, Point};
 
 mod area;
 mod depth;
+mod line;
 #[cfg(test)]
 mod tests;
 
 impl Concrete {
-    fn directions(&self, a: &Action) -> ([f64; 2], bool) {
-        use std::f64::consts::FRAC_PI_2;
-        let symmetric = self
-            .bars
+    fn symmetric(&self) -> bool {
+        self.bars
             .iter()
-            .all(|&[x, y, s]| self.bars.contains(&[-x, y, s]) && self.bars.contains(&[x, -y, s]));
-        if symmetric {
-            return ([0., FRAC_PI_2], true);
-        }
-        let direction = libm::atan2(a.mz, a.my);
-        ([direction - FRAC_PI_2, direction + FRAC_PI_2], false)
+            .all(|&[x, y, s]| self.bars.contains(&[-x, y, s]) && self.bars.contains(&[x, -y, s]))
     }
     fn balance(&self, angle: f64, a: &Action, fc: f64, fs: f64, principal: bool) -> State {
         let n = a.n;
@@ -59,8 +54,14 @@ impl Concrete {
         State { angle, depth, f }
     }
 
-    fn limiting_state(&self, a: &Action, fc: f64, fs: f64) -> (State, bool) {
-        let (mut range, symmetric) = self.directions(a);
+    fn limiting_state(&self, a: &Action, fc: f64, fs: f64, symmetric: bool) -> (State, bool) {
+        use std::f64::consts::FRAC_PI_2;
+        let mut range = if symmetric {
+            [0., FRAC_PI_2]
+        } else {
+            let direction = libm::atan2(a.mz, a.my);
+            [direction - FRAC_PI_2, direction + FRAC_PI_2]
+        };
         // Keep the face-parallel law throughout principal-axis refinement.
         let principal = symmetric && (a.my == 0. || a.mz == 0.);
         let solve = |angle: f64| self.balance(angle, a, fc, fs, principal);
@@ -97,29 +98,64 @@ impl Concrete {
         }
     }
 
+    /// The limits of the moments where the section cannot hold the axial force without a moment, or where
+    /// the stress block has no equilibrium. `block` is the multiple of the moments that the block resists.
+    fn limits(&self, a: &Action, fc: f64, fs: f64, block: Option<f64>) -> Option<[Point; 2]> {
+        let line = Line::new(self, a, fc, fs);
+        // Without axial force the compression balances the bars in tension. These lie behind it in every
+        // direction, so there is a resistance to all sides of zero.
+        if block.is_some_and(|far| a.n == 0. || line.holds_alone(far)) {
+            return None;
+        }
+        let [near, far] = line.crossings()?;
+        let outside = near.along > 0.;
+        (far.along > 0. && (outside || block.is_none())).then_some([near, far])
+    }
+
     pub(super) fn capacity(&self, a: &Action, fc: f64, fs: f64, r: &mut Rows) -> Result {
-        let (state, bracketed) = self.limiting_state(a, fc, fs);
+        let symmetric = self.symmetric();
+        let (state, bracketed) = self.limiting_state(a, fc, fs, symmetric);
         let demand = libm::hypot(a.my, a.mz);
         let [n, my, mz] = state.f;
         let m = state.moment();
         let usable = (n - a.n).abs() < 1e-6 * fc * self.b * self.h
             && my * a.my + mz * a.mz > 0.
             && bracketed;
+        // Bars alike on all sides hold every axial force without a moment.
+        if !symmetric {
+            if let Some(limits) = self.limits(a, fc, fs, usable.then(|| m / demand)) {
+                return between(limits, r);
+            }
+        }
         r.add(
             "strain compatibility",
             "EN1992-1-1 3.1.7 / 6.1",
             if usable { demand / m } else { f64::MAX },
-            &[
-                ("depth", state.depth),
-                ("angle", state.angle),
-                ("my", my),
-                ("mz", mz),
-                ("n", n),
-            ],
+            &state.values(),
         )
     }
 }
 
+/// The moments must reach the near limit and must not exceed the far one. A near limit below zero sets none.
+fn between([near, far]: [Point; 2], r: &mut Rows) -> Result {
+    let [least, most] = [near.along.max(0.), far.along];
+    let (state, utilisation) = if least > 1. / most {
+        (near.state, least)
+    } else {
+        (far.state, 1. / most)
+    };
+    let mut values = state.values().to_vec();
+    values.extend([("least", least), ("most", most)]);
+    // Paragraph 1 is the parabola-rectangle law.
+    r.add(
+        "strain compatibility",
+        "EN1992-1-1 3.1.7(1) / 6.1",
+        utilisation,
+        &values,
+    )
+}
+
+#[derive(Clone, Copy)]
 struct State {
     angle: f64,
     depth: f64,
@@ -127,6 +163,16 @@ struct State {
 }
 
 impl State {
+    fn values(&self) -> [(&'static str, f64); 5] {
+        let [n, my, mz] = self.f;
+        [
+            ("depth", self.depth),
+            ("angle", self.angle),
+            ("my", my),
+            ("mz", mz),
+            ("n", n),
+        ]
+    }
     fn moment(&self) -> f64 {
         libm::hypot(self.f[1], self.f[2])
     }
