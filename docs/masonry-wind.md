@@ -37,6 +37,8 @@ Take `t` as the masonry alone, without plaster.
 `fvk0` of the member is the initial shear strength of the joint at the base, with any membrane in it, and holds
 for every joint of the piece. The optional `fvk0_above` replaces it in the joints above the base, the one
 below the roof slab included. State the weakest of them. It can be below or above `fvk0`.
+For a membrane of unknown strength state 0.
+
 How the wind reaches the wall is the caller's: the share of each piece in the horizontal force, the
 roof acting as a diaphragm, the ties at the top and the load factors are not checked here.
 
