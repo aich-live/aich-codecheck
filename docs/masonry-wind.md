@@ -67,7 +67,8 @@ Both `n` and `n_max` are checked, and each row reports the worse one.
   0.065 fb) t lc/(γv c), with σ on the same length and `c` = 0.5 (1 + arm/L) between 1 and 1.5. Where the
   joint opens, its bond counts only if the strain of the opened edge, 2N/(lc t E) (L/lc − 1), stays within
   10⁻⁴ under the `service` forces. Without `service` it does not count. The row gives the joint with the
-  least resistance: its `height` above the base, 0 at the base and `h` below the roof, `n`, the stated
+  least resistance. The first joint above the base is taken right on it, because the height of a course is not
+  stated. The row has its `height` above the base, 0 at the base and `h` below the roof, `n`, the stated
   strength it was held to as `fvk0`, and the part of it that counts as `bond`. Where the wall stays pressed
   over its whole length the joint below the roof governs, because it carries the least weight.
 
@@ -163,10 +164,6 @@ The largest ratio for the facing wall belongs to a pinned one of 300 mm, 2.4 m h
 middle. Of 4,032 walls 576 are refused as too slender, and eight stand under no wind in either calculation.
 Of 1,568 pieces 112 are refused for an area below 0.1 m². The grid does not reach a bearing base together
 with a force in the plane, nor `n_max`, `m` and `c`. These rest on the examples and tests above.
-
-The largest ratio for the shear occurs where `fvk0_above` is below `fvk0` and the joint right above the base
-governs. The library looks at 60 steps of the height, 43 mm there and less than a course, and at the joint
-where the bond ends. The comparison takes 100 steps.
 
 The facing walls are 100–300 mm thick and 2.4–3.6 m high, with 1–40 kN/m from the roof in the middle or t/6
 off, 6 and 18 kN/m³, fk 1.5–10 and E/fk 700 and 1000. The pieces are 0.6–6 m long, 100–300 mm thick and

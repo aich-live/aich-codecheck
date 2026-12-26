@@ -88,6 +88,24 @@ fn joint_below_the_roof() {
     ];
     set(&mut v, &weaker);
     assert_eq!(joint(&v), [2800., 0.1, top]);
+    // Where the joint opens, the first one above the base has the shortest pressed length.
+    set(&mut v, &[("in_plane.v", json!(90000))]);
+    let [height, fvk0, first] = joint(&v);
+    assert_eq!([height, fvk0], [0., 0.1]);
+    set(&mut v, &[("member.fvk0_above", Value::Null)]);
+    set(&mut v, &[("member.fvk0", json!(0.1))]);
+    assert_eq!(joint(&v), [0., 0.1, first]);
+}
+
+#[test]
+fn joint_without_weight() {
+    // Nothing from the roof: the top joint holds by its bond alone, and not at all once a moment opens it.
+    let mut v = push(loaded(4000., 0., 150.), 5000.);
+    let [height, _, use_] = joint(&v);
+    assert_eq!(height, 2800.);
+    near(use_, 5000. * 2.5 / (0.2 * 6e5), 1e-12);
+    set(&mut v, &[("in_plane.m", json!(1e6))]);
+    assert_eq!(joint(&v)[1..], [0.2, f64::MAX]);
 }
 
 #[test]

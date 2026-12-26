@@ -40,17 +40,13 @@ impl Masonry {
         (lc > 0.).then(|| edge * (self.length / lc - 1.))
     }
 
-    fn joint(&self, a: &InPlane, strip: &Strip, below: f64) -> Joint {
+    fn joint(&self, a: &InPlane, strip: &Strip, below: f64, fvk0: f64) -> Joint {
         let n = strip.force(below);
         let lc = self.pressed(strip.along(below), n);
         let strain = if lc < self.length {
             self.strain(a, strip, below)
         } else {
             Some(0.)
-        };
-        let fvk0 = match self.fvk0_above {
-            Some(above) if below < 1. => above,
-            _ => self.fvk0,
         };
         let held = strain.is_some_and(|s| s <= STRAIN);
         let bond = if held { fvk0 } else { 0. };
@@ -68,9 +64,9 @@ impl Masonry {
     }
 
     /// The highest joint without bond, where the joints lose it on the way down.
-    fn unbonded(&self, a: &InPlane, strip: &Strip) -> Option<Joint> {
+    fn unbonded(&self, a: &InPlane, strip: &Strip, fvk0: f64) -> Option<Joint> {
         let held = |x: f64| {
-            let strain = self.joint(a, strip, x).strain;
+            let strain = self.joint(a, strip, x, fvk0).strain;
             strain.is_some_and(|s| s <= STRAIN)
         };
         let (mut high, mut low) = (0., 1.);
@@ -85,15 +81,17 @@ impl Masonry {
                 low = x;
             }
         }
-        Some(self.joint(a, strip, low))
+        Some(self.joint(a, strip, low, fvk0))
     }
 
-    /// The joint with the least resistance.
+    /// The joint with the least resistance. The height of a course is unknown, so the first joint
+    /// above the base is taken right on it.
     pub(super) fn shear(&self, a: &InPlane, strip: &Strip, r: &mut Rows) -> Result {
-        let j = (0..SECTIONS)
-            .map(|i| self.joint(a, strip, share(i)))
-            .chain(self.unbonded(a, strip))
-            .fold(self.joint(a, strip, 1.), |j, k| {
+        let above = self.fvk0_above.unwrap_or(self.fvk0);
+        let j = (0..=SECTIONS)
+            .map(|i| self.joint(a, strip, share(i), above))
+            .chain(self.unbonded(a, strip, above))
+            .fold(self.joint(a, strip, 1., self.fvk0), |j, k| {
                 if k.fvk * k.lc < j.fvk * j.lc {
                     k
                 } else {
