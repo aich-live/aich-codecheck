@@ -44,7 +44,7 @@ impl Masonry {
         let n = s.n * strip.force(below) / strip.force(1.);
         let lc = self.pressed(strip.moment(s.v, s.n, below), n);
         let edge = 2. * n / (lc * self.t) / self.modulus;
-        (lc > 0.).then(|| edge * (self.length / lc - 1.))
+        (lc > 0.).then_some(edge * (self.length / lc - 1.))
     }
 
     fn joint(&self, a: &InPlane, strip: &Strip, below: f64, stated: Stated) -> Joint {

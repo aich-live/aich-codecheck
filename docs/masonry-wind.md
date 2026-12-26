@@ -62,18 +62,18 @@ Both `n` and `n_max` are checked, and each row reports the worse one.
   less of the toe for the moment in the plane.
 - **`overturning`.** N ≤ (1 − 2e/L) φ A fd in every section, with e = (|v| arm + |m|)/N + |offset| and φ the
   factor across the wall in the same section: 1 − 2e/t at the base, with e at least 0.05t, and the
-  mid-height factor above it, which is conservative near the base. The use is N/(φ A fd) + 2e/L. `mrd`
-  is the moment resistance N L/2 (1 − N/(φ A fd)). It is not the divisor of the use, but both reach their
-  limit together.
+  mid-height factor above it, which is conservative near the base. The use is N/(φ A fd) + 2e/L. `mrd` is
+  the moment resistance N L/2 (1 − N/(φ A fd)). It is not the divisor of the use, but both reach their limit
+  together.
 - **`in-plane shear`** in every bed joint, from the one below the roof slab to the one at the base. Each
   carries the whole `v`, which is conservative where part of it enters below the roof. In each joint the
-  pressed length is `lc` = 3 (L/2 − e) ≤ L with N and e of that joint, and VRd = min(fvk0 + μ σ,
-  0.065 fb) t lc/(γv c), with σ on the same length and `c` = 0.5 (1 + arm/L) between 1 and 1.5. Where the
-  joint opens, its bond counts only if the strain of the opened edge, 2N/(lc t E) (L/lc − 1), stays within
-  10⁻⁴ under the `service` forces. Without `service` it does not count. The row gives the joint with the
-  least resistance. The first joint above the base is taken right on it, because the height of a course is not
-  stated. The row has its `height` above the base, 0 at the base and `h` below the roof, `n`, the stated
-  strength it was held to as `fvk0`, the part of it that counts as `bond`, and μ as `friction`. Where the wall stays pressed
+  pressed length is `lc` = 3 (L/2 − e) ≤ L with N and e of that joint, and VRd = min(fvk0 + μ σ, 0.065 fb) t
+  lc/(γv c), with σ on the same length and `c` = 0.5 (1 + arm/L) between 1 and 1.5. Where the joint opens,
+  its bond counts only if the strain of the opened edge, 2N/(lc t E) (L/lc − 1), stays within 10⁻⁴ under the
+  `service` forces. Without `service` it does not count. The row gives the joint with the least resistance.
+  The first joint above the base is taken right on it, because the height of a course is not stated. The row
+  has its `height` above the base, 0 at the base and `h` below the roof, `n`, the stated strength it was
+  held to as `fvk0`, the part of it that counts as `bond`, and μ as `friction`. Where the wall stays pressed
   over its whole length the joint below the roof governs, because it carries the least weight.
 
 A piece that turns over is a failed row, not a refusal.
@@ -111,9 +111,10 @@ Published methods differ. These are the readings used here.
 
 ## Refused
 
-These inputs give "not assessed" with the reason: a stated `fxk1`, a friction outside 0 to 0.4, a `free` top, `n_top` below zero, `n` of
-zero or less, `n_max` below `n`, `n` that differs from `n_top` plus `weight`, a shear force without `arm`, a
-characteristic shear of zero beside a design shear, a `width` shorter than the piece and h/t above 27.
+These inputs give "not assessed" with the reason: a stated `fxk1`, a friction outside 0 to 0.4, a `free`
+top, `n_top` below zero, `n` of zero or less, `n_max` below `n`, `n` that differs from `n_top` plus
+`weight`, a shear force without `arm`, a characteristic shear of zero beside a design shear, a `width`
+shorter than the piece and h/t above 27.
 
 ## Inputs that pass wrongly
 
@@ -166,9 +167,10 @@ fixed before the first run.
 | `lc` against the fibres, opened and elastic | 1,248 joints | within 1 % | within 0.12 % |
 
 The largest ratio for the facing wall belongs to a pinned one of 300 mm, 2.4 m high, with 10 kN/m from the
-roof t/6 off its middle. Of 4,032 walls 576 are refused as too slender, and eight stand under no wind in either calculation.
-Of 1,568 pieces 112 are refused for an area below 0.1 m². The grid does not reach a bearing base together
-with a force in the plane, nor `n_max`, `m` and `c`. These rest on the examples and tests above.
+roof t/6 off its middle. Of 4,032 walls 576 are refused as too slender, and eight stand under no wind in
+either calculation. Of 1,568 pieces 112 are refused for an area below 0.1 m². The grid does not reach a
+bearing base together with a force in the plane, nor `n_max`, `m` and `c`. These rest on the examples and
+tests above.
 
 The facing walls are 100–300 mm thick and 2.4–3.6 m high, with 1–40 kN/m from the roof in the middle or t/6
 off, 6 and 18 kN/m³, fk 1.5–10 and E/fk 700 and 1000. The pieces are 0.6–6 m long, 100–300 mm thick and
