@@ -100,7 +100,8 @@ Published methods differ. These are the readings used here.
   base.
 - **Joints with a membrane.** [V] recommends an initial shear strength of zero. Its tests give 0.02–0.10 MPa,
   below the plain joint in each comparable pair. One series with a membrane has a characteristic friction
-  coefficient of 0.32. The 0.4 of EN 1996-1-1 §3.6.2 is used here for every joint.
+  coefficient of 0.32. The 0.4 of EN 1996-1-1 §3.6.2 is used here for every joint. For a joint with 0.32 and
+  no initial strength the reported resistance is 25 % too high.
 - **Bending strength of the joint.** [L3] p. 1 admits `fxk1` in bearing walls for passing loads. [KS] p. 34
   excludes it apart from some thin-joint walls. It is not used, and a stated `fxk1` is refused.
 
@@ -160,8 +161,8 @@ fixed before the first run.
 | Shear carried by the weakest joint over that of the fibres | 5,800 loads | ≤ 1.02, median ≥ 0.95 | largest 1.017, median 1.00 |
 | `lc` against the fibres, opened and elastic | 1,248 joints | within 1 % | within 0.12 % |
 
-The largest ratio for the facing wall belongs to a pinned one of 300 mm, 2.4 m high, with 10 kN/m from the roof t/6 off its
-middle. Of 4,032 walls 576 are refused as too slender, and eight stand under no wind in either calculation.
+The largest ratio for the facing wall belongs to a pinned one of 300 mm, 2.4 m high, with 10 kN/m from the
+roof t/6 off its middle. Of 4,032 walls 576 are refused as too slender, and eight stand under no wind in either calculation.
 Of 1,568 pieces 112 are refused for an area below 0.1 m². The grid does not reach a bearing base together
 with a force in the plane, nor `n_max`, `m` and `c`. These rest on the examples and tests above.
 
