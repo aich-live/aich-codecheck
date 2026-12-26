@@ -2,98 +2,14 @@
 // Coordinates are relative to the section centroid.
 use super::*;
 use crate::concrete::Concrete;
-use libm::{cos, sin};
-type Point = [f64; 2];
-fn polygon(b: f64, h: f64, distance: impl Fn(Point) -> f64) -> [f64; 3] {
-    let mut p = [-b, -h];
-    let mut points = Vec::with_capacity(6);
-    for q in [[b, -h], [b, h], [-b, h], [-b, -h]] {
-        let (u, v) = (distance(p), distance(q));
-        if (u > 0.) != (v > 0.) {
-            let t = u / (u - v);
-            points.push([p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])]);
-        }
-        if v > 0. {
-            points.push(q)
-        }
-        p = q;
-    }
-    let mut sum = [0.; 3];
-    for i in 0..points.len() {
-        let [x, y] = points[i];
-        let [s, t] = points[(i + 1) % points.len()];
-        let cross = x * t - y * s;
-        sum[0] += cross / 2.;
-        sum[1] += cross * (y + t) / 6.;
-        sum[2] += cross * (x + s) / 6.;
-    }
-    sum
-}
-// Superpose constant-stress polygons from zero to peak stress.
-// At normalised strain t the weight is d(2t-t²). Between corner
-// crossings the weighted first moments are at most quartic.
-fn parabola(b: f64, h: f64, ratio: impl Fn(Point) -> f64, fc: f64) -> [f64; 3] {
-    let mut cuts = [0., 1., 0., 0., 0., 0.];
-    for (cut, p) in cuts[2..]
-        .iter_mut()
-        .zip([[b, h], [b, -h], [-b, h], [-b, -h]])
-    {
-        *cut = ratio(p).clamp(0., 1.);
-    }
-    cuts.sort_unstable_by(f64::total_cmp);
-    let mut sum = [0.; 3];
-    let g = libm::sqrt(0.6);
-    for pair in cuts.windows(2) {
-        let half = (pair[1] - pair[0]) / 2.;
-        if half == 0. {
-            continue;
-        }
-        for (node, w) in [(-g, 5.), (0., 8.), (g, 5.)] {
-            let t = pair[0] + half * (1. + node);
-            let scale = fc * half * w / 9. * 2. * (1. - t);
-            let section = polygon(b, h, |p| ratio(p) - t);
-            for (total, value) in sum.iter_mut().zip(section) {
-                *total += scale * value;
-            }
-        }
-    }
-    sum
-}
+use depth::Law;
+
+mod area;
+mod depth;
+#[cfg(test)]
+mod tests;
 
 impl Concrete {
-    fn forces(&self, angle: f64, depth: f64, fc: f64, fs: f64, curved: bool) -> [f64; 3] {
-        let (x, y) = (sin(angle), cos(angle));
-        let top = (x.abs() * self.b + y.abs() * self.h) / 2.;
-        let d = |[u, v]: Point| top - u * x - v * y;
-        let strain = if depth <= 2. * top {
-            0.0035
-        } else {
-            0.002 / (1. - (3. / 7.) * 2. * top / depth)
-        };
-        let ratio = |p| strain * (1. - d(p) / depth) / 0.002;
-        let mut f = if curved {
-            parabola(self.b / 2., self.h / 2., ratio, fc)
-        } else {
-            polygon(self.b / 2., self.h / 2., |p| 0.8 * depth - d(p)).map(|q| q * fc)
-        };
-        for &[u, v, area] in &self.bars {
-            let dist = d([u, v]);
-            let stress = (200000. * strain * (1. - dist / depth)).clamp(-fs, fs);
-            let displaced = if curved {
-                let t = ratio([u, v]).clamp(0., 1.);
-                fc * t * (2. - t)
-            } else if dist <= 0.8 * depth {
-                fc
-            } else {
-                0.
-            };
-            let force = area * (stress - displaced);
-            f[0] += force;
-            f[1] += force * v;
-            f[2] += force * u;
-        }
-        f
-    }
     fn directions(&self, a: &Action) -> ([f64; 2], bool) {
         use std::f64::consts::FRAC_PI_2;
         let symmetric = self
@@ -109,18 +25,25 @@ impl Concrete {
     fn balance(&self, angle: f64, a: &Action, fc: f64, fs: f64, principal: bool) -> State {
         let n = a.n;
         let curved = self.column.is_none() && n > 0. && (a.my == 0. || a.mz == 0.);
-        let width = sin(angle).abs() * self.b + cos(angle).abs() * self.h;
-        let inclined = !curved && !principal && sin(angle).abs().min(cos(angle).abs()) > 1e-12;
+        let view = self.view(angle);
+        let width = view.span();
+        let inclined = !curved && !principal && view.inclined();
         // §3.1.7(3) applies to the tapering partial block only. At first
         // full coverage the stress step leaves a gap in axial resultants.
         let boundary = width / 0.8;
+        let law = Law {
+            fc,
+            fs,
+            curved,
+            partial_to: if inclined { boundary } else { 0. },
+        };
         if inclined {
             // Join the last partial state to a full state at half the
             // projected span/depth ratio of the neutral-axis crossing.
             // A vertical stress jump at fixed depth gives a spurious
             // constant moment plateau for symmetric reinforcement.
-            let partial = self.forces(angle, boundary * (1. - 1e-12), 0.9 * fc, fs, false);
-            let full = self.forces(angle, 2. * width, fc, fs, false);
+            let partial: [f64; 3] = self.forces(&view, boundary * (1. - 1e-12), &law);
+            let full: [f64; 3] = self.forces(&view, 2. * width, &law);
             if partial[0] <= n && n < full[0] {
                 let t = (n - partial[0]) / (full[0] - partial[0]);
                 let f = std::array::from_fn(|i| partial[i] + t * (full[i] - partial[i]));
@@ -131,19 +54,8 @@ impl Concrete {
                 };
             }
         }
-        let mut bounds = [0., 1.0e6_f64 * self.h.max(self.b)];
-        let mut depth = 0.;
-        let mut f = [0.; 3];
-        for _ in 0..80 {
-            depth = (bounds[0] + bounds[1]) / 2.;
-            let stress = if inclined && depth < boundary {
-                0.9 * fc
-            } else {
-                fc
-            };
-            f = self.forces(angle, depth, stress, fs, curved);
-            bounds[usize::from(f[0] > n)] = depth;
-        }
+        let depth = self.depth(&view, n, &law, self.start(&view, n, &law));
+        let f = self.forces(&view, depth, &law);
         State { angle, depth, f }
     }
 
