@@ -28,7 +28,7 @@ Case = tuple[float, ...]
 
 def member(length: float, t: float, fk: float, modulus: float, h: float) -> Row:
     return dict(code='masonry', t=t, length=length, hef=h, modulus=modulus, gamma_m=GAMMA, gamma_v=2.5,
-                group=1, fb=2*fk, fk=fk, fvk0=.2)
+                group=1, fb=2*fk, fk=fk, fvk0=.2, tested_friction=.6, creep=0)
 
 
 def check(wall: Row, winds: Iterable[Row]) -> list[dict[str, Row]] | None:

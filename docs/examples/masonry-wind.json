@@ -1,7 +1,8 @@
 {
   "member": {
     "code": "masonry", "t": 200, "length": 3000, "hef": 2800, "modulus": 2500,
-    "gamma_m": 2.7, "gamma_v": 2.5, "group": 1, "fb": 5, "fk": 2.5, "fvk0": 0.2
+    "gamma_m": 2.7, "gamma_v": 2.5, "group": 1, "fb": 5, "fk": 2.5, "fvk0": 0.2,
+    "tested_friction": 0.6, "creep": 1.5
   },
   "actions": [{"masonry": {
     "n": [43200, 63612, 84024], "e": [20, 30, 10], "beam": 0,

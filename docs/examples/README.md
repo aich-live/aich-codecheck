@@ -77,12 +77,12 @@ The moment is 434782.609 × (450 − 72.46377 / 2) = 179899181 N mm.
    32000 × 20 × (1 − x) = 394667, together 2618613 N mm.
    The force is 32000 + 30240 x = 43592 N and the eccentricity 60.071 mm.
 3. Annex G carries that force at 78.775 mm: u is (0.442719 − 0.063) / (0.73 − 1.17 × 0.393877) = 1.410734
-   and Φ is (1 − 0.787754) × exp(−u²/2) = 0.078465 = 43592/555556.
-   The use is 60.071 / (78.775 − 6.222) = 0.82796.
-4. Overturning. The governing section is 1260 mm below the roof, with 32000 + 30240 × 0.45 = 45608 N.
-   The moment in the plane is 12000 × 1260 = 15120000 N mm and the eccentricity 331.521 mm.
-   The factor across the wall is 0.194192, so the use is 45608 / (0.194192 × 555556)
-   + 2 × 331.521 / 3000 = 0.422748 + 0.221014 = 0.643762.
+   and Φ is (1 − 0.787754) × exp(−u²/2) = 0.078465 = 43592/555556. Creep of 0.002 × 1.5 × 2800/200 ×
+   sqrt(200 em) takes 5.098 mm of it, where em is 73.677 mm. The use is 60.071 / (73.677 − 6.222) = 0.890536.
+4. Overturning. The governing section is 1166.67 mm below the roof, with 32000 + 30240 × 0.416667 = 44600 N.
+   The moment in the plane is 12000 × 1166.67 = 14000000 N mm and the eccentricity 313.901 mm. Across the wall
+   the eccentricity is 59.641 + 6.222 + 4.820 = 70.684 mm with creep and the factor 0.142740. The use is
+   44600 / (0.142740 × 555556) + 2 × 313.901 / 3000 = 0.562422 + 0.209268 = 0.771689.
 5. §6.2, shear. The joint below the roof carries the least weight, 32000 N, and stays pressed over its whole
    length. The stress is 32000 / (200 × 3000) = 0.053333 MPa and the strength 0.2 + 0.4 × 0.053333 =
    0.221333 MPa. The ratio is 12000 × 2.5 / (0.221333 × 200 × 3000) = 0.225904.
@@ -90,6 +90,9 @@ The moment is 434782.609 × (450 − 72.46377 / 2) = 179899181 N mm.
    3 × (1500 − 539.846) = 2880.463 mm. The joint opens. Under the characteristic forces it stays closed,
    8000 × 2800 / 62240 = 359.897 mm against 3000/6, so the bond counts. The strength is
    0.2 + 0.4 × 62240 / (200 × 2880.463) = 0.243215 MPa and the ratio 0.214110, below the one at the roof.
+7. Sliding across. Below the roof the shear is 0.0006 × 4000 × 2800 / 2 + 32000 × 20 / 2800 = 3588.571 N. The
+   eccentricity of 20 mm leaves the whole thickness pressed. The resistance is
+   (0.2/1.5 × 200 × 3000 + 0.6/1.5 × 32000) / 2.5 = 37120 N and the ratio 0.096675.
 
 ## Slender wall in double curvature, double-curvature.json
 
