@@ -19,7 +19,7 @@ Compute Eurocode utilisation ratios and governing clauses for structural members
 
 - Check steel section resistance and stability under EN 1993-1-1:2005 §§6.2–6.3.
 - Check reinforced concrete beams, columns, slabs and pads under EN 1992-1-1:2004 §§5.8, 6.1–6.4.
-- Check masonry walls under EN 1996-1-1 and concrete walls and strip footings under EN 1992-1-1.
+- Check masonry walls, also under wind, under EN 1996-1-1 and concrete walls and strip footings under EN 1992-1-1.
 - Check timber strength and stability under EN 1995-1-1:2004 §§6.1–6.3.
 - Evaluate concurrent actions at each station in N, mm, N mm and MPa. Return the worst ratio.
 
@@ -158,9 +158,11 @@ Returns a Report containing Check rows or a validation error message.
 | Concrete | Concrete, Column, Links, Span |
 | Plates | Material, Strip, Slab, Position, SlabLoad, Pad, PadLoad, Stability |
 | Walls and foundations | Masonry, MasonryLoad, Under, Wall, WallLoad, Footing, FootingLoad |
+| Masonry under wind | Wind, InPlane, Service, Facing, Top, Base |
 | Timber | Timber, Grade, Duration, Deflection |
 
 See [walls and strip footings](https://github.com/aich-live/aich-codecheck/blob/main/docs/walls.md),
+[masonry under wind](https://github.com/aich-live/aich-codecheck/blob/main/docs/masonry-wind.md),
 [plate loads](https://github.com/aich-live/aich-codecheck/blob/main/docs/plates.md)
 and [member inputs](https://github.com/aich-live/aich-codecheck/blob/main/docs/member-inputs.md).
 
@@ -218,7 +220,7 @@ See both [hand calculations](https://github.com/aich-live/aich-codecheck/tree/ma
 
 <!-- #region validation -->
 [Release tests](https://github.com/aich-live/aich-codecheck/tree/main/tests) pin complete report hashes.
-Both adapters compare eleven reports byte for byte with the native executable and test invalid input.
+Both adapters compare thirteen reports byte for byte with the native executable and test invalid input.
 The reference grid covers 25,368 scalar comparisons at a scaled tolerance of 1e-8.
 Load sweeps hold axial force fixed because compression can increase concrete bending resistance.
 See [independent checks](https://github.com/aich-live/aich-codecheck/blob/main/docs/adjudication.md)

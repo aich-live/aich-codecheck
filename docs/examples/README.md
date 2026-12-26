@@ -68,6 +68,27 @@ The moment is 434782.609 × (450 − 72.46377 / 2) = 179899181 N mm.
    Plane y has no imperfection in this trial. Its end moments are 1 and −1 kNm, so M0e is
    max(0.6 − 0.4, 0.4) × 1 = 0.4 kNm and the total 14.2533 kNm.
 
+## Masonry piece under wind, masonry-wind.json
+
+1. EN 1996-1-1 §2.4.1. Design strength is 2.5 / 2.7 = 0.925926 MPa, so A fd is 200 × 3000 × 0.925926 = 555556 N.
+   Slenderness is 2800/200 × sqrt(2.5/2500) = 0.442719 and the initial eccentricity 2800/450 = 6.222 mm.
+2. §6.1.2.2, facing wall. The governing section is 1073.33 mm below the roof, x = 0.383333 of the height.
+   The wind moment is 0.0006 × 4000 × 2800² / 2 × x (1 − x) = 2223947 N mm and the roof load adds
+   32000 × 20 × (1 − x) = 394667, together 2618613 N mm.
+   The force is 32000 + 30240 x = 43592 N and the eccentricity 60.071 mm.
+3. Annex G carries that force at 78.775 mm: u is (0.442719 − 0.063) / (0.73 − 1.17 × 0.393877) = 1.410734
+   and Φ is (1 − 0.787754) × exp(−u²/2) = 0.078465 = 43592/555556.
+   The use is 60.071 / (78.775 − 6.222) = 0.82796.
+4. Overturning. The governing section is 1260 mm below the roof, with 32000 + 30240 × 0.45 = 45608 N.
+   The moment in the plane is 12000 × 1260 = 15120000 N mm and the eccentricity 331.521 mm.
+   The factor across the wall is 0.194190, so the use is 45608 / (0.194190 × 555556)
+   + 2 × 331.521 / 3000 = 0.422748 + 0.221014 = 0.643762.
+5. §6.2, shear at the base. The eccentricity is 12000 × 2800 / 62240 = 539.846 mm and the pressed length
+   3 × (1500 − 539.846) = 2880.463 mm. The joint opens. Under the characteristic forces it stays closed,
+   8000 × 2800 / 62240 = 359.897 mm against 3000/6, so the bond counts.
+   The stress is 62240 / (200 × 2880.463) = 0.108038 MPa and the strength 0.2 + 0.4 × 0.108038 = 0.243215 MPa.
+   The ratio is 12000 × 2.5 / (0.243215 × 200 × 2880.463) = 0.214110.
+
 ## Slender wall in double curvature, double-curvature.json
 
 1. EN 1992-1-1 §3.1. Design strengths are 30 / 1.5 = 20 and 500 / 1.15 = 434.782609 MPa.

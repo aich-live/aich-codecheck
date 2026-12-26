@@ -78,7 +78,12 @@ fn facing_wall_left_out() {
 
 #[test]
 fn every_section_counts() {
-    // At mid-height alone this wall would pass with 0.905.
+    // At mid-height alone this wall would pass with 0.905: the factor carries the force at 107.14 mm.
+    let (n, m) = (2000. + 18e-6 * 240e3 * 1400., 0.75 * 2800. * 2800. / 8.);
+    let u = (2800. / 240. * 0.001_f64.sqrt() - 0.063) / (0.73 - 1.17 * 107.14 / 240.);
+    let carried = (1. - 2. * 107.14 / 240.) * (-u * u / 2.).exp() * 240e3 * 2.5 / 2.7;
+    near(carried, n, 1.);
+    near(m / n / (107.14 - 2800. / 450.), 0.905, 0.0005);
     let r = run(&blow(loaded(1000., 2., 240.), 0.00075, "pinned"));
     let f = row(&r, "facing wall");
     near(f.utilisation, 1.0612, 0.0005);
