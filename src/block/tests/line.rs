@@ -155,6 +155,30 @@ fn border(c: &Concrete) -> f64 {
     high
 }
 
+/// A crossing that the quick look finds is one of those of the whole search, to the last bit.
+#[test]
+fn quick_look_agrees_with_the_search() {
+    let mut r = Random(6);
+    let (mut decided, mut below, mut total) = (0, 0, 0);
+    for _ in 0..200 {
+        let c = beam(&mut r);
+        let a = action(r.between(-0.5, 0.9) * tension(&c), r.between(0., TAU));
+        let Some([near, far]) = crossings(&c, &a).filter(|limits| limits[1] > 0.) else {
+            continue;
+        };
+        let line = Line::new(&c, &a, FC, FS);
+        for limit in [near - 1e-9 * far, near, 0., 0.5 * far] {
+            let found = line.crosses_below(limit);
+            assert!(!found || near <= limit);
+            decided += usize::from(found);
+            below += usize::from(near <= limit);
+            total += 1;
+        }
+    }
+    println!("{decided} of {below} decided by the quick look, {total} in all");
+    assert!(decided > below * 9 / 10 && below < total);
+}
+
 /// The near limit grows from zero, so nothing steps where the section stops holding the tension alone.
 #[test]
 fn no_step_at_the_border() {

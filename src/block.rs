@@ -106,12 +106,13 @@ impl Concrete {
     /// axis is too coarse for that, and close to the edge it can have no equilibrium where the
     /// parabola-rectangle law has one.
     fn limits(&self, a: &Action, fc: f64, fs: f64, block: Option<f64>) -> Option<[Point; 2]> {
+        let line = Line::new(self, a, fc, fs);
         // Without axial force the unstrained section is in equilibrium. No stress acts against its strain, so
         // every limit state resists a moment on the side to which it bends. Zero lies between them.
-        if a.n == 0. && block.is_some() {
+        if block.is_some_and(|far| a.n == 0. || line.crosses_below(1. / far)) {
             return None;
         }
-        let [near, far] = Line::new(self, a, fc, fs).crossings()?;
+        let [near, far] = line.crossings()?;
         let governs = match block {
             Some(far) => near.along > 1. / far,
             None => far.along > 0.,
