@@ -6,9 +6,9 @@ Run `cargo build --release --locked` followed by `python3 tools/independent/vali
 The suite compares the release CLI with Python calculations. This update includes review of
 both implementations. The original independent review is recorded below for historical context.
 
-The 160 cases include 18 worked examples, two class 4 tubes, elevated C1 and Stations loads,
-and a physical column height. All 10 invalid inputs were rejected, including missing load
-and inconsistent CHS geometry. There were no unexpected CLI errors.
+The 161 cases include 18 worked examples, two class 4 tubes, elevated C1 and Stations loads,
+a physical column height and a column in double curvature. All 10 invalid inputs were rejected,
+including missing load and inconsistent CHS geometry. There were no unexpected CLI errors.
 
 ## 2. Per-clause summary for 0.2.0
 

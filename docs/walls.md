@@ -70,7 +70,8 @@ eccentricity e in mm. The two designs use different imperfection conventions.
   The existing [column method](member-inputs.md) adds l0/400 imperfection, uses the annex
   concrete and steel factors, and activates nominal curvature beyond the slenderness threshold.
   The strip uses the same end moments M02 = n|e| + n l0/400 and M01 = rm n|e| + n l0/400.
-  With rm below 0 the far end is checked for |M01| + 0.5 M2, as for columns.
+  With rm below 0 the far end is checked for |rm| n|e| + n l0/400 + 0.5 M2, as for columns.
+  See the [worked wall](examples/README.md#slender-wall-in-double-curvature-double-curvaturejson).
   Set rm to 1 for moments from soil, wind or other transverse load, and include their mid-height
   moment in e. The slenderness limit uses the ratio 1 where the imperfection or the 20 mm minimum
   governs.

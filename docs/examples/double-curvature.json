@@ -1,0 +1,10 @@
+{
+  "member": {
+    "code": "wall", "t": 200, "l0": 3800,
+    "design": {"reinforced": {
+      "fck": 30, "fyk": 500, "d": 160, "vertical": 1600,
+      "horizontal": 800, "creep": 1.5, "rm": -1
+    }}
+  },
+  "actions": [{"wall": {"n": 2000000, "e": 40}}]
+}

@@ -26,16 +26,16 @@ The library takes rm as the signed ratio of the end moments without imperfection
     M01 = rm |M| + N ei
     Mmin = N max(h/30, 20 mm)
     M0e = max(0.6 M02 + 0.4 M01, 0.4 M02, Mmin)
-    MEd = max(M0e + M2, M02, |M01| + 0.5 M2)
+    MEd = max(M0e + M2, M02, |rm M| + N ei + 0.5 M2)
 
-The [Concrete Centre braced-column guide][guide] gives the envelope. Its Figure 5.8 draws M01 and
-0.5 M2 on the same side in double curvature, so their magnitudes add.
+The [Concrete Centre column guide][guide], p. 41 and Figure 4, gives the envelope. In double curvature
+the far end moment, the adverse imperfection and 0.5 M2 act on the same side, so their magnitudes add.
 The Concrete Centre, [Concise Eurocode 2][concise], CCIP-005, p. 35, places
 minimum eccentricity after the imperfection in M02 and before adding M2.
 The floor above applies to the selected plane only.
 
 [concise]: https://www.concretecentre.com/Resources/Publications/Concise-Eurocode-2.aspx
-[guide]: https://www.concretecentre.com/TCC/media/TCCMediaLibrary/Events/Online%20course/CCIP_EC2_Bridges.pdf#page=49
+[guide]: https://www.concretecentre.com/TCC/media/TCCMediaLibrary/Events/Online%20course/CCIP_HowToComp_Feb18.pdf#page=45
 
 ## Equilibrium
 

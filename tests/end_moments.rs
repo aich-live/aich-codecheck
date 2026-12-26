@@ -1,4 +1,4 @@
-// End moments with imperfections: M02 = M + N ei and M01 = rm M + N ei.
+// End moments with imperfections: M02 = M + N ei and M01 = rm M + N ei, or |rm| M + N ei alone.
 // Published numbers, the far end in double curvature and sweeps over rising moments. N, mm.
 use serde_json::{json, Value};
 
@@ -47,10 +47,10 @@ fn imperfection_at_both_ends() {
 
 #[test]
 fn far_end_in_double_curvature() {
-    // 400 x 400 mm with 1 % steel, l0 = 6 m and M = 89.6 and -89.6 kNm at the ends. The plane without
-    // imperfection has M02 = 89.6, M0e = 35.84 and M2 = 70.45 kNm. The far end carries
-    // 89.6 + 70.45/2 = 124.83 kNm as in Concise Eurocode 2 for Bridges, Figure 5.8. A signed M01
-    // would leave 35.84 + 70.45 = 106.29 kNm and a utilisation of 0.935.
+    // 400 x 400 mm with 1 % steel, l0 = 6 m and M = 89.6 and -89.6 kNm at the ends. The trial with
+    // the imperfection in the other plane governs. M02 = 89.6, M0e = 35.84 and M2 = 70.45 kNm here.
+    // The far end carries 89.6 + 70.45/2 = 124.83 kNm as in Concise Eurocode 2 for Bridges,
+    // Figure 5.8. A signed M01 would leave 35.84 + 70.45 = 106.29 kNm and a utilisation of 0.935.
     let bars: Vec<[f64; 3]> = [[-1., -1.], [1., -1.], [-1., 1.], [1., 1.]]
         .map(|[x, y]| [150. * x, 150. * y, 400.])
         .to_vec();
@@ -66,25 +66,45 @@ fn far_end_in_double_curvature() {
 }
 
 #[test]
+fn far_end_with_adverse_imperfection() {
+    // How to Design Concrete Structures using Eurocode 2 (2018), p. 41 and Figure 4. 900 x 250 mm,
+    // 2700 kN, M = 121.5 and -121.5 kNm. N ei = 2700 x 4.1/400 = 27.675 kNm bends the far end
+    // further: 121.5 + 27.675 = 149.175 kNm plus half of M2 = 85.557 kNm gives 191.95 kNm.
+    // Against the far end moment, N ei would leave 93.825 + 42.78 = 136.60 kNm there.
+    let bars = [[-400, -75], [400, -75], [-400, 75], [400, 75]].map(|[x, y]| json!([x, y, 804.2]));
+    let member = json!({"code":"concrete","b":900,"h":250,"d":200,"fck":30,"fyk":500,"bars":bars,
+        "column":{"lengths":[4100,2700],"creep":0,"rm":-1,"dz":850,"factor_a":0.7}});
+    let out = check(&member, &json!({"n":2.7e6,"my":121.5e6,"mz":-5.4e6}));
+    let [ei, second, total] = ["ei", "second", "total"].map(|key| get(&out, "curvature y", key));
+    assert_eq!(ei, 10.25);
+    assert!((second - 85.557e6).abs() < 1e3);
+    assert!((total - 149.175e6 - second / 2.).abs() < 1e-3);
+    assert!((out["utilisation"].as_f64().unwrap() - 1.0117).abs() < 0.0005);
+    assert_eq!(out["pass"], false);
+}
+
+#[test]
 fn far_end_of_a_wall() {
-    // 200 mm, l0 = 4.5 m, 2000 kN at 80 mm: M = 160 and N l0/400 = 22.5 kNm. At rm = -1 the ends
-    // carry M02 = 182.5 and M01 = -137.5 kNm. Kr = 0.90336 gives M2 = 110.465 kNm. The far end has
-    // 137.5 + 110.5/2 = 192.7 kNm. A signed M01 would leave 0.4 M02 + M2 = 183.5 kNm and pass.
+    // double-curvature.json: 200 mm, l0 = 3.8 m, 2000 kN at 40 mm. M = 80 and N l0/400 = 19 kNm.
+    // The minimum N x 20 mm = 40 kNm governs M0e, and M2 = 82.903 kNm. At rm = -1 the far end has
+    // 80 + 19 + 82.9/2 = 140.45 kNm, above M0e + M2 = 122.90 kNm.
+    let input: Value =
+        serde_json::from_str(include_str!("../docs/examples/double-curvature.json")).unwrap();
     let run = |rm: f64| {
-        let wall = json!({"code":"wall","t":200,"l0":4500,"design":{"reinforced":{"fck":30,"fyk":500,
-            "d":160,"vertical":4000,"horizontal":2000,"creep":1.5,"rm":rm}}});
-        check(&wall, &json!({"wall":{"n":2e6,"e":80}}))
+        let mut member = input["member"].clone();
+        member["design"]["reinforced"]["rm"] = json!(rm);
+        check(&member, &input["actions"][0])
     };
     let out = run(-1.);
     let [second, total] = ["second", "total"].map(|key| get(&out, "curvature y", key));
-    assert!((second - 110.465e6).abs() < 1e4);
-    assert!((total - 137.5e6 - second / 2.).abs() < 1e-3);
-    assert!((out["utilisation"].as_f64().unwrap() - 1.048).abs() < 0.0005);
-    // At rm = -0.1 the imperfection exceeds the far end moment, so both ends bend the same way:
-    // M01 = 6.5 kNm and M0e = 0.6 x 182.5 + 0.4 x 6.5 = 112.1 kNm.
+    assert!((second - 82.903e6).abs() < 1e3);
+    assert!((total - 99e6 - second / 2.).abs() < 1e-3);
+    assert!((out["utilisation"].as_f64().unwrap() - 1.082).abs() < 0.0005);
+    assert_eq!(out["pass"], false);
+    // At rm = -0.1 mid-height governs: M01 = 11 kNm and M0e = 0.6 x 99 + 0.4 x 11 = 63.8 kNm.
     let out = run(-0.1);
     let [second, total] = ["second", "total"].map(|key| get(&out, "curvature y", key));
-    assert!((total - 112.1e6 - second).abs() < 1e-3);
+    assert!((total - 63.8e6 - second).abs() < 1e-3);
 }
 
 /// Utilisation may fall as M rises only where the slenderness limit drops a second-order moment.

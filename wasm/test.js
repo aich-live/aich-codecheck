@@ -9,7 +9,7 @@ import init, {check} from "./pkg/check.js";
 await init({module_or_path: readFileSync("pkg/check_bg.wasm")});
 const root = process.env.CARGO_TARGET_DIR ?? "../target";
 for (const name of ["steel", "concrete", "column", "timber", "slab", "pad",
-                    "masonry", "wall", "plain-wall", "footing", "plain-footing"]) {
+                    "masonry", "wall", "double-curvature", "plain-wall", "footing", "plain-footing"]) {
     test(name, () => {
         const input = readFileSync(`../docs/examples/${name}.json`, "utf8");
         const native = execFileSync(`${root}/release/aich-codecheck`, {input, encoding: "utf8"});
