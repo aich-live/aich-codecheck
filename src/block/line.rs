@@ -66,16 +66,23 @@ impl<'a> Line<'a> {
         }
     }
 
-    /// Whether the section surely holds the axial force without a moment: zero lies within the four states
-    /// with the neutral axis parallel to a face. The curve comes closest to zero at one of them where the bars
-    /// lie near a face. The margin covers a curve that is not quite convex. Otherwise [`Self::crossings`]
-    /// decides.
-    pub fn holds_alone(&self) -> bool {
+    /// Whether the near limit surely stays below 1/`far`, so that it cannot govern. `far` times the moments are
+    /// in equilibrium.
+    ///
+    /// It is enough that one multiple of the moments up to 1/`far` lies within the curve. Two are tried, zero
+    /// and one at most halfway to the far limit, against the four states with the neutral axis parallel to a
+    /// face. The curve comes closest to zero at one of these where the bars lie near a face. The margin covers
+    /// a curve that is not quite convex. Without an answer [`Self::crossings`] decides.
+    pub fn far_governs(&self, far: f64) -> bool {
         let states = [0., 1., 2., 3.].map(|turn| self.at(turn * FRAC_PI_2).state);
         let size = states.iter().map(State::moment).fold(0., f64::max);
-        (0..4).all(|i| {
-            let ([_, y, z], [_, v, w]) = (states[i].f, states[(i + 1) % 4].f);
-            y * w - z * v > 1e-3 * size * libm::hypot(v - y, w - z)
+        [0., (1. / far).min(far / 2.)].into_iter().any(|multiple| {
+            let [my, mz] = [self.action.my, self.action.mz].map(|m| m * multiple);
+            (0..4).all(|i| {
+                let [[y, z], [v, w]] =
+                    [i, (i + 1) % 4].map(|k| [states[k].f[1] - my, states[k].f[2] - mz]);
+                y * w - z * v > 1e-3 * size * libm::hypot(v - y, w - z)
+            })
         })
     }
 
