@@ -41,22 +41,24 @@ roof acting as a diaphragm, the ties at the top and the load factors are not che
 Both `n` and `n_max` are checked, and each row reports the worse one.
 
 - **`facing wall`.** In every section M/N + h/450 must not exceed the eccentricity e_R at which the
-  mid-height factor of Annex G still carries N, so M ≤ N (e_R − h/450). Buckling is inside the factor.
-  M is that of a pinned strip, q b h²/8 at mid-height, plus the roof load times `e_top`, falling to zero at the base.
-  The height is the larger of `h` and `hef`. The row gives the governing `height` above the base,
-  `n`, `m`, `e` = M/N, `ei` = h/450, `limit` = e_R, the restraint `mb` and `lambda`.
-  Under a light roof the governing section lies well above the middle, where little weight presses.
+  mid-height factor of Annex G still carries N, so M ≤ N (e_R − h/450). Buckling is inside the factor. M is
+  that of a pinned strip, q b h²/8 at mid-height, plus the roof load times `e_top`, falling to zero at the
+  base. The height is the larger of `h` and `hef`. The row gives the governing `height` above the base, `n`,
+  `m`, `e` = M/N, `ei` = h/450, `limit` = e_R, the restraint `mb` and `lambda`. Under a light roof the
+  governing section lies well above the middle, where little weight presses.
 - **A base that bears** turns the strip back with at most N min(t/3, t/2 (1 − N/(A fd))), and with no more
-  than a fixed base would. Any smaller restraint is in equilibrium too. The rows use the
-  one of five steps between none and the most that gives the lowest use, because a resultant near
-  the face at the base leaves less of the toe for the moment in the plane.
+  than a fixed base would. Any smaller restraint is in equilibrium too. The rows use the one of five steps
+  between none and the most that gives the lowest use, because a resultant near the face at the base leaves
+  less of the toe for the moment in the plane.
 - **`overturning`.** N ≤ (1 − 2e/L) φ A fd in every section, with e = (|v| arm + |m|)/N + |offset| and φ the
-  factor across the wall in the same section. The use is N/(φ A fd) + 2e/L. `mrd` is the moment
-  resistance N L/2 (1 − N/(φ A fd)). It is not the divisor of the use, but both reach their limit together.
-- **`in-plane shear`** at the base. The pressed length is `lc` = 3 (L/2 − e) ≤ L, and
-  VRd = min(fvk0 + 0.4 σ, 0.065 fb) t lc/(γv c), with σ on the same length and `c` = 0.5 (1 + arm/L) between 1 and 1.5.
-  Where the joint opens, fvk0 counts only if the strain of the opened edge, 2N/(lc t E) (L/lc − 1), stays
-  within 10⁻⁴ under the `service` forces. Without `service` it does not count. `bond` is the value used.
+  factor across the wall in the same section: 1 − 2e/t at the base, with e at least 0.05t, and the
+  mid-height factor above it, which is on the safe side near the base. The use is N/(φ A fd) + 2e/L. `mrd`
+  is the moment resistance N L/2 (1 − N/(φ A fd)). It is not the divisor of the use, but both reach their
+  limit together.
+- **`in-plane shear`** at the base. The pressed length is `lc` = 3 (L/2 − e) ≤ L, and VRd = min(fvk0 + 0.4
+  σ, 0.065 fb) t lc/(γv c), with σ on the same length and `c` = 0.5 (1 + arm/L) between 1 and 1.5. Where the
+  joint opens, fvk0 counts only if the strain of the opened edge, 2N/(lc t E) (L/lc − 1), stays within 10⁻⁴
+  under the `service` forces. Without `service` it does not count. `bond` is the value used.
 
 A piece that turns over is a failed row, not a refusal.
 
@@ -74,27 +76,29 @@ A piece that turns over is a failed row, not a refusal.
 
 Published methods differ. These are the readings used here.
 
-- **Factor for buckling.** [KS] 7.18, p. 75, from the German annex, uses 1.14 (1 − 2e/t) − 0.024 hef/t. It gives lower values than
-  Annex G where the load is small: 0.23 against 0.28 for the strip of [KS] 9.13. For a 150 mm wall 2.8 m high of
-  18 kN/m³ with 8 kN/m from the roof and 0.75 kN/m² on a bearing base the use is 1.13 by that formula and
-  0.83 here. Where the German annex applies, this row is not enough.
-- **Pressed length for shear.** [KS] and [AMz] take 4/3 of `lc`. [J] takes σ on `lc` and the strength on
-  the whole length. Both give more resistance than the pressed length alone, which is used here.
-- **Least load.** [KS] 6.11, p. 58, and [AMz] (22), p. 22, require N ≥ 3 q h² b/(16 (t − h/300)). This counts restraint at floor and roof.
-  For the wall above it gives 0.67, against 1.40 here with a pinned base.
+- **Factor for buckling.** [KS] 7.18, p. 75, from the German annex, uses 1.14 (1 − 2e/t) − 0.024 hef/t. It
+  gives lower values than Annex G where the load is small: 0.23 against 0.28 for the strip of [KS] 9.13. For
+  a 150 mm wall 2.8 m high of 18 kN/m³ with 8 kN/m from the roof and 0.75 kN/m² on a bearing base the use is
+  1.13 by that formula and 0.83 here. Where the German annex applies, this row is not enough.
+- **Pressed length for shear.** [KS] and [AMz] take 4/3 of `lc`. [J] takes σ on `lc` and the strength on the
+  whole length. Both give more resistance than the pressed length alone, which is used here.
+- **Least load.** [KS] 6.11, p. 58, and [AMz] (22), p. 22, require N ≥ 3 q h² b/(16 (t − h/300)). This
+  counts restraint at floor and roof. For the wall above it gives 0.67, against 1.40 here with a pinned
+  base.
 - **Bending strength of the joint.** [L3] p. 1 admits `fxk1` in bearing walls for passing loads. [KS] p. 34
   excludes it apart from some thin-joint walls. It is not used, and a stated `fxk1` is refused.
 
 ## Refused
 
-These inputs give "not assessed" with the reason: a stated `fxk1`, a `free` top, `n_top` below zero, `n` of zero or less, `n_max`
-below `n`, `n` that differs from `n_top` plus `weight`, a shear force without `arm`, a characteristic shear of zero beside
-a design shear, a `width` shorter than the piece and h/t above 27.
+These inputs give "not assessed" with the reason: a stated `fxk1`, a `free` top, `n_top` below zero, `n` of
+zero or less, `n_max` below `n`, `n` that differs from `n_top` plus `weight`, a shear force without `arm`, a
+characteristic shear of zero beside a design shear, a `width` shorter than the piece and h/t above 27.
 
 ## Inputs that pass wrongly
 
-Each line is a [test](../tests/masonry_wind.rs). The wall is 150 mm thick and 2.8 m high, of 18 kN/m³, fk 2.5, fvk0 0.2, γm 2.7
-and γv 2.5, with 8 kN/m from the roof and 8.7 kN in its plane or 0.75 kN/m² across it, unless stated.
+Each line is a [test](../tests/masonry_wind.rs). The wall is 150 mm thick and 2.8 m high, of 18 kN/m³, fk
+2.5, fvk0 0.2, γm 2.7 and γv 2.5, with 8 kN/m from the roof and 8.7 kN in its plane or 0.75 kN/m² across it,
+unless stated.
 
 | Left out or taken wrongly | Use, wrong | Use, right |
 | --- | ---: | ---: |
@@ -109,6 +113,9 @@ and γv 2.5, with 8 kN/m from the roof and 8.7 kN in its plane or 0.75 kN/m² ac
 | Only the section at mid-height, 240 mm, 2 kN/m, pinned | 0.90 | 1.06 |
 | Wind across the wall left out of the toe, 3 m piece, 19.1 kN | 0.93 | 1.07 |
 
+The pinned wall in line 5 has its resultant inside the thickness, bow included, and still fails: only the factor
+for buckling shows it. Tension in the joint and a top that nothing holds are refused.
+
 ## Validation
 
 Published examples, with the tests in [published.rs](../tests/masonry_wind/published.rs):
@@ -121,14 +128,15 @@ Published examples, with the tests in [published.rs](../tests/masonry_wind/publi
 | [KS] 9.13, pp. 159–162 | pinned moment 0.81 kN m/m | 0.81 |
 
 `python tools/validation/masonry_wind.py DRIVER WORKERS` compares the built CLI with calculations that share
-[no formula](../tools/independent/no_tension.py) with it: a strip without tension, elastic up to fd and integrated in its deflected
-shape until no equilibrium is left, and 4,000 fibres in the plane. The limits were fixed before the first run.
-The strip has no limit on the strain beyond fd.
+[no formula](../tools/independent/no_tension.py) with it: a strip without tension, elastic up to fd and
+integrated in its deflected shape until no equilibrium is left, and 4,000 fibres in the plane. The limits
+were fixed before the first run. The strip has no limit on the strain beyond fd.
 
 @@GRID@@
 
-The facing walls are 100–300 mm thick and 2.4–3.6 m high, with 1–40 kN/m from the roof in the middle or t/6 off, 6 and
-18 kN/m³, fk 1.5–10 and E/fk 700 and 1000. The pieces are 0.6–6 m long, 100–300 mm thick and pressed with 1–45 % of A fd.
+The facing walls are 100–300 mm thick and 2.4–3.6 m high, with 1–40 kN/m from the roof in the middle or t/6
+off, 6 and 18 kN/m³, fk 1.5–10 and E/fk 700 and 1000. The pieces are 0.6–6 m long, 100–300 mm thick and
+pressed with 1–45 % of A fd.
 
 ## Not covered
 

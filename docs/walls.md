@@ -15,9 +15,10 @@ along the wall. Supply effective height hef, elastic modulus, unit group 1–4, 
 strength fb, material divisors gamma_m for compression and gamma_v for shear, and initial
 shear strength fvk0. Use characteristic values before division.
 
-Bending strength fxk1 is refused, because a wall is held by its weight. Supply either fk or mortar with general-purpose strength fm and the coefficient k for the unit
+Supply either fk or mortar with general-purpose strength fm and the coefficient k for the unit
 material, group and annex. Equation 3.2 uses k fb^0.7 fm^0.3. The formula follows the conservative
 [application ranges in this study][limits] and the [worked UK example][vertical].
+A stated bending strength fxk1 is refused, because the checks hold a wall by its weight alone.
 
 | Unit group | Maximum fb | Maximum fm |
 |---|---:|---:|
@@ -45,8 +46,8 @@ still apply. No small-area adjustment is implemented, so area must be at least 1
   With a beam also supply `under`, the force n and eccentricity e at mid-height within lefm.
   Include the beam and every load above that strip. The whole wall can pass while this strip fails.
 - Supply `wind` for a piece that carries wind along or across it. It adds rows for overturning,
-  in-plane shear and the facing wall. The compressed length follows from the forces. Without `wind` there is no shear
-  check. See [masonry under wind](masonry-wind.md) for inputs, rules, sources and what is not covered.
+  in-plane shear and the facing wall. The compressed length follows from the forces.
+  Without `wind` there is no shear check. See [masonry under wind](masonry-wind.md) for inputs, rules, sources and what is not covered.
 - No panel flexure, cavity ties, openings, recesses or local splitting checks are included.
 
 ## Braced concrete walls
