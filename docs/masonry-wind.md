@@ -163,7 +163,7 @@ fixed before the first run.
 | Pressure allowed by `facing wall` over that of the strip, pinned | 3,448 walls | ≤ 1.03, median ≥ 0.70 | largest 1.030, median 0.88 |
 | The same on a bearing base | 3,448 walls | ≤ 1.03, median ≥ 0.60 | largest 0.961, median 0.79 |
 | Moment allowed by `overturning` over that of the fibres | 1,456 pieces | ≤ 1.02, median ≥ 0.95 | largest 0.999, median 0.99 |
-| Shear carried by the weakest joint over that of the fibres | 5,800 loads | ≤ 1.02, median ≥ 0.95 | largest 1.017, median 1.00 |
+| Shear carried by the weakest joint over that of the fibres | 5,800 loads | ≤ 1.02, median ≥ 0.95 | largest 1.002, median 1.00 |
 | `lc` against the fibres, opened and elastic | 1,248 joints | within 1 % | within 0.12 % |
 
 The largest ratio for the facing wall belongs to a pinned one of 300 mm, 2.4 m high, with 10 kN/m from the
