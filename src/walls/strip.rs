@@ -184,24 +184,25 @@ impl<'a> Strip<'a> {
         }
     }
 
+    /// n <= (1 - 2 e/L) phi squash, written as a sum. It stays finite where the piece turns over.
     fn turning(&self, mb: f64) -> Section {
         let section = |below: f64| {
             let (n, m) = (self.force(below), self.along(below));
             let phi = self.factor(below, mb);
-            let toe = if phi > 0. {
-                (1. - n / (phi * self.squash)).max(0.)
-            } else {
-                0.
-            };
-            let limit = n * self.wall.length / 2. * toe;
+            let half = self.wall.length / 2.;
+            let toe = ratio(n, phi * self.squash);
             Section {
                 below,
                 n,
                 m,
-                limit,
+                limit: n * half * (1. - toe).max(0.),
                 phi,
                 mb,
-                ratio: if m > 0. { ratio(m, limit) } else { 0. },
+                ratio: if m == 0. {
+                    0.
+                } else {
+                    (toe + m / n / half).min(f64::MAX)
+                },
             }
         };
         (1..SECTIONS)
