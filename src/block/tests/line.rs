@@ -93,7 +93,7 @@ fn explore() {
         // Aim at a point of the curve and turn a little to either side.
         let p = line.at(r.between(0., 6.28)).state;
         let aim = libm::atan2(p.f[2], p.f[1]);
-        for turn in [0., 1e-6, 1e-4, 1e-3, 1e-2, 0.1] {
+        for turn in [1e-3] {
             for sign in [-1., 1.] {
                 let a = action(n, 1e6, aim + sign * turn);
                 let line = Line::new(&c, &a, FC, FS);
@@ -119,7 +119,7 @@ fn explore() {
     }
     println!("EXPLORE {total} lines, {missed} missed, {extra} found by the search alone");
     percentiles("gap over the length inside", gaps);
-    border(&mut r, count);
+    border(&mut r, 2 * count);
 }
 
 fn border(r: &mut Random, count: usize) {
@@ -147,17 +147,27 @@ fn border(r: &mut Random, count: usize) {
                     low = middle;
                 }
             }
-            for i in 0..72 {
-                let direction = 0.0123 + f64::from(i) * std::f64::consts::TAU / 72.;
-                let [inside, beyond] =
-                    [low, high].map(|n| utilisation(&c, &action(n, 1e6, direction)));
-                if inside < 1e300 && beyond < 1e300 {
-                    let k = 2 * side + usize::from(direction.sin().abs() > 0.5);
-                    steps[k].push(beyond / inside - 1.);
-                    if (beyond / inside - 1.).abs() > 0.5 && i % 7 == 0 {
-                        println!("EXPLORE step {direction} n {low} uses {inside} {beyond}");
+            let [low, high] = [low * (1. - 1e-7), high * (1. + 1e-7)];
+            let all: Vec<[f64; 3]> = (0..72)
+                .map(|i| {
+                    let direction = 0.0123 + f64::from(i) * std::f64::consts::TAU / 72.;
+                    let [inside, beyond] =
+                        [low, high].map(|n| 1. / utilisation(&c, &action(n, 1e6, direction)));
+                    [direction, inside, beyond]
+                })
+                .collect();
+            let size = all.iter().map(|v| v[1].max(v[2])).fold(0., f64::max);
+            for [direction, inside, beyond] in all {
+                let k = 2 * side;
+                if inside.max(beyond) > 0.05 * size {
+                    steps[k].push(inside / beyond.max(1e-9) - 1.);
+                    if !(0.9..1.1).contains(&(inside / beyond.max(1e-9))) {
+                        println!(
+                            "EXPLORE step n {low} direction {direction} resists {inside} {beyond} of {size}"
+                        );
                     }
                 }
+                steps[k + 1].push((beyond - inside) / size);
             }
         }
         for i in 0..72 {
@@ -169,10 +179,10 @@ fn border(r: &mut Random, count: usize) {
         }
     }
     for (name, v) in [
-        "border in tension, mostly my",
-        "border in tension, mostly mz",
-        "border in compression, mostly my",
-        "border in compression, mostly mz",
+        "border in tension, change of the use",
+        "border in tension, resistance over the largest",
+        "border in compression, change of the use",
+        "border in compression, resistance over the largest",
     ]
     .into_iter()
     .zip(steps)
