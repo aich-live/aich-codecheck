@@ -81,7 +81,7 @@ The moment is 434782.609 × (450 − 72.46377 / 2) = 179899181 N mm.
    The use is 60.071 / (78.775 − 6.222) = 0.82796.
 4. Overturning. The governing section is 1260 mm below the roof, with 32000 + 30240 × 0.45 = 45608 N.
    The moment in the plane is 12000 × 1260 = 15120000 N mm and the eccentricity 331.521 mm.
-   The factor across the wall is 0.194190, so the use is 45608 / (0.194190 × 555556)
+   The factor across the wall is 0.194192, so the use is 45608 / (0.194192 × 555556)
    + 2 × 331.521 / 3000 = 0.422748 + 0.221014 = 0.643762.
 5. §6.2, shear at the base. The eccentricity is 12000 × 2800 / 62240 = 539.846 mm and the pressed length
    3 × (1500 − 539.846) = 2880.463 mm. The joint opens. Under the characteristic forces it stays closed,
