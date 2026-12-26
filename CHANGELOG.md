@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.3
 
 - Check the far end of columns and reinforced walls in double curvature for |rm| M + N ei + 0.5 M2, as in
   How to Design Concrete Structures using Eurocode 2, 2nd edition 2018, p. 41 and Figure 4. The imperfection

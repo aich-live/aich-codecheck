@@ -3,7 +3,7 @@
 version = 4
 [[package]]
 name = "aich-codecheck"
-version = "0.6.2"
+version = "0.6.3"
 dependencies = [
  "libm",
  "serde",
@@ -11,14 +11,14 @@ dependencies = [
 ]
 [[package]]
 name = "aich-codecheck-python"
-version = "0.6.2"
+version = "0.6.3"
 dependencies = [
  "aich-codecheck",
  "pyo3",
 ]
 [[package]]
 name = "aich-codecheck-wasm"
-version = "0.6.2"
+version = "0.6.3"
 dependencies = [
  "aich-codecheck",
  "wasm-bindgen",
