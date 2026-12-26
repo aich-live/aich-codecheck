@@ -175,9 +175,9 @@ starts there at zero. A step remains where the line of the moments leaves the cu
 that of the parabola-rectangle law. At 200 such places the utilisation falls by 0.2 to 7.2 %, with a median of
 1.2 %. Before, it rose to infinity there.
 
-Of 268,300 stations that `identical.py` compared with version 0.6.3, both versions refuse 4,620 and 618 changed. All are beams with unequal bars
-under a tension or a compression that they cannot hold without a moment. In 615 of them the least moment governs
-now, and three were infinite before.
+Of 268,300 stations that `identical.py` compared with version 0.6.3, both versions refuse 4,620 and 618
+changed. All are beams with unequal bars under a tension or a compression that they cannot hold without a
+moment. In 615 of them the least moment governs now, and three were infinite before.
 
 ## Published component checks
 
