@@ -1,7 +1,7 @@
 """Compare the masonry wind rows of a built driver with calculations that carry no tension.
 Usage: python tools/validation/masonry_wind.py DRIVER [WORKERS]
 
-It takes about 15 minutes on one core, so it is not part of tools/verify.sh.
+It takes about 25 minutes on one core, so it is not part of tools/verify.sh.
 The limits were set before the first comparison.
 """
 from collections.abc import Callable, Iterable

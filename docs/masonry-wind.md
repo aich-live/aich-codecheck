@@ -113,8 +113,8 @@ unless stated.
 | Only the section at mid-height, 240 mm, 2 kN/m, pinned | 0.90 | 1.06 |
 | Wind across the wall left out of the toe, 3 m piece, 19.1 kN | 0.93 | 1.07 |
 
-The pinned wall in line 5 has its resultant inside the thickness, bow included, and still fails: only the factor
-for buckling shows it. Tension in the joint and a top that nothing holds are refused.
+The pinned wall in line 5 has its resultant inside the thickness, bow included, and still fails: only the
+factor for buckling shows it. Tension in the joint and a top that nothing holds are refused.
 
 ## Validation
 
@@ -133,7 +133,17 @@ Published examples, with the tests in [published.rs](../tests/masonry_wind/publi
 integrated in its deflected shape until no equilibrium is left, and 4,000 fibres in the plane. The limits
 were fixed before the first run. The strip has no limit on the strain beyond fd.
 
-@@GRID@@
+| Compared | Cases | Limits | Result |
+| --- | ---: | --- | --- |
+| Pressure allowed by `facing wall` over that of the strip, pinned | 3,448 walls | ≤ 1.03, median ≥ 0.70 | largest 1.030, median 0.88 |
+| The same on a bearing base | 3,448 walls | ≤ 1.03, median ≥ 0.60 | largest 0.961, median 0.79 |
+| Moment allowed by `overturning` over that of the fibres | 1,456 pieces | ≤ 1.02, median ≥ 0.95 | largest 0.999, median 0.99 |
+| `lc` against the fibres, opened and elastic | 1,248 joints | within 1 % | within 0.12 % |
+
+The largest value belongs to a pinned wall of 300 mm, 2.4 m high, with 10 kN/m from the roof t/6 off its
+middle. Of 4,032 walls 576 are refused as too slender, and eight stand under no wind in either calculation.
+Of 1,568 pieces 112 are refused for an area below 0.1 m². The grid does not reach a bearing base together
+with a force in the plane, nor `n_max`, `c` and the strain rule. These rest on the examples and tests above.
 
 The facing walls are 100–300 mm thick and 2.4–3.6 m high, with 1–40 kN/m from the roof in the middle or t/6
 off, 6 and 18 kN/m³, fk 1.5–10 and E/fk 700 and 1000. The pieces are 0.6–6 m long, 100–300 mm thick and
