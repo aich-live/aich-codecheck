@@ -31,7 +31,7 @@ fn structville_vertical() {
     for face in ["top", "bottom"] {
         near(get(&r, face, "phi"), 0.9, 1e-12);
     }
-    near(get(&r, "in-plane shear", "vrd"), 10800., 1e-8);
+    assert!(r.checks.iter().all(|c| c.name != "in-plane shear"));
 }
 
 #[test]
@@ -67,8 +67,7 @@ fn strip_under_beam() {
     v["member"] = json!({"code":"masonry","t":100,"length":3000,"hef":2600,"modulus":3000,
         "gamma_m":3,"gamma_v":2.5,"group":1,"fb":7,"fk":3,"fvk0":0.1,
         "bearing":{"width":300,"a1":50,"hc":2600,"lefm":1100.56}});
-    v["actions"][0]["masonry"] = json!({"n":[119000,125000,131000],"e":[6,6,6],"beam":35000,
-        "v":0,"compression":0,"lc":3000});
+    v["actions"][0]["masonry"] = json!({"n":[119000,125000,131000],"e":[6,6,6],"beam":35000});
     let err = aich_codecheck::json(&v.to_string()).unwrap_err();
     assert!(err.contains("not assessed") && err.contains("under the beam"));
     v["actions"][0]["masonry"]["under"] = json!({"n":68016.8,"e":6});
