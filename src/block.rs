@@ -131,7 +131,7 @@ impl Concrete {
             && bracketed;
         // Bars alike on all sides hold every axial force without a moment.
         if !symmetric {
-            if let Some(limits) = self.limits(a, fc, fs, usable.then(|| m / demand)) {
+            if let Some(limits) = self.limits(a, fc, fs, usable.then_some(m / demand)) {
                 return between(limits, usable, r);
             }
         }

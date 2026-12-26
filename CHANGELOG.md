@@ -8,6 +8,7 @@
   the parabola-rectangle law now decides in place of an infinite utilisation
   ([#12](https://github.com/aich-live/aich-codecheck/issues/12)). Rows that rest on this law have the clause
   `EN1992-1-1 3.1.7(1) / 6.1` and the values `least` and `most`. All other results are unchanged.
+  A station of such a beam with axial force takes up to 1.6 times as long.
   See [the limits of the moments](https://github.com/aich-live/aich-codecheck/blob/main/docs/member-inputs.md).
 - Check concrete stations in less time with byte-identical reports. The search for the neutral axis takes
   fewer halvings and computes the axial force alone until it ends
