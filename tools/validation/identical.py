@@ -7,6 +7,7 @@ both, or at random places, in bending with tension, without axial force and with
 from collections import Counter
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
+from hashlib import sha256
 from itertools import islice, product
 import os
 from pathlib import Path
@@ -68,6 +69,9 @@ def compare(drivers: tuple[str, str], case: Case) -> Counter[str]:
 
 
 def main(before: str, after: str) -> None:
+    builds = [sha256(Path(driver).read_bytes()).hexdigest() for driver in (before, after)]
+    print('drivers', *builds)
+    assert builds[0] != builds[1], 'both drivers are the same build'
     examples = sorted(Path(__file__).parents[2].glob('docs/examples/*.json'))
     for path in examples:
         old, new = (subprocess.run([driver], input=path.read_bytes(), capture_output=True)

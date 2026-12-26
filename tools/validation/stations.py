@@ -3,9 +3,10 @@ Usage: python tools/validation/stations.py BEFORE AFTER [ROUNDS], each a directo
 
 Every call holds one station, as a frame check makes it. Both releases run in turn, in one process and in
 eight. A fixed calculation before and after each turn shows the state of the machine: a turn is void when
-the two differ by more than 10 %.
+the two differ by more than 10 %. Both releases must return the same bytes for every station.
 """
 from collections.abc import Callable, Iterator
+from hashlib import sha256
 from itertools import cycle, islice, product
 import json
 from math import pi, sin, sqrt
@@ -59,14 +60,15 @@ def walls() -> Iterator[Request]:
                    actions=[dict(wall=dict(n=t*(3000 + 1500*sin(i)), e=t*.1*(1 + sin(2*i))))])
 
 
-# Each group with its stations in the mix.
+# Each group with its stations in the mix. The shares are assumed: in a space frame most beams bend about
+# both axes with some axial force, and a moment about exactly one axis is the exception.
 GROUPS: dict[str, tuple[Iterator[Request], int]] = {
     'slender columns': (columns(4800), 1000),
     'stocky columns': (columns(1200), 1000),
-    'beams in bending': (beams(0, 0), 1000),
+    'beams in bending': (beams(0, 0), 500),
     'beams with compression': (beams(.3, 0), 300),
-    'beams with compression, both axes': (beams(.3, .05), 300),
-    'beams with tension, both axes': (beams(-.2, .05), 300),
+    'beams with compression, both axes': (beams(.3, .05), 500),
+    'beams with tension, both axes': (beams(-.2, .05), 500),
     'walls': (walls(), 300),
 }
 
@@ -80,27 +82,32 @@ def fixed() -> float:
     return perf_counter() - start
 
 
-def work(check: Callable[[str], str]) -> dict[str, float]:
-    """Seconds of each group, with writing the request and reading the report as a caller does."""
+def work(check: Callable[[str], str]) -> tuple[dict[str, float], str]:
+    """Seconds of each group, with writing the request and reading the report as a caller does, and a digest
+    of all reports."""
     times = {}
+    digest = sha256()
     for name, (source, count) in GROUPS.items():
         requests = list(islice(source, count))
+        texts = []
         start = perf_counter()
         for item in requests:
-            json.loads(check(json.dumps(item, allow_nan=False)))
+            texts.append(check(json.dumps(item, allow_nan=False)))
+            json.loads(texts[-1])
         times[name] = perf_counter() - start
-    return times
+        digest.update('\n'.join(texts).encode())
+    return times, digest.hexdigest()
 
 
 def worker() -> None:
     import aich_codecheck  # type: ignore[import-untyped]
     sys.stdin.readline()
     before = fixed()
-    times = work(aich_codecheck.check)
-    print(json.dumps(dict(before=before, times=times, after=fixed())))
+    times, digest = work(aich_codecheck.check)
+    print(json.dumps(dict(before=before, times=times, after=fixed(), digest=digest)))
 
 
-def turn(site: str, jobs: int) -> tuple[dict[str, float], float]:
+def turn(site: str, jobs: int, digests: set[str]) -> tuple[dict[str, float], float]:
     """Mean seconds of the processes in one turn, and the drift of the fixed calculation."""
     command = [sys.executable, __file__, 'worker']
     env = {**os.environ, 'PYTHONPATH': site}
@@ -111,6 +118,8 @@ def turn(site: str, jobs: int) -> tuple[dict[str, float], float]:
         process.stdin.write('\n')
         process.stdin.flush()
     results = [json.loads(process.communicate()[0]) for process in processes]
+    digests.update(r['digest'] for r in results)
+    assert len(digests) == 1, 'the reports differ'
     before, after = (sum(r[key] for r in results) for key in ('before', 'after'))
     times = {name: sum(r['times'][name] for r in results)/jobs for name in GROUPS}
     print(f'  fixed calculation {before/jobs:.4f} s before, {after/jobs:.4f} s after')
@@ -120,15 +129,16 @@ def turn(site: str, jobs: int) -> tuple[dict[str, float], float]:
 def measure(sites: tuple[str, str], jobs: int, rounds: int) -> None:
     kept: tuple[list[dict[str, float]], list[dict[str, float]]] = [], []
     void = 0
+    digests: set[str] = set()
     while min(map(len, kept)) < rounds and void < 4*rounds:
         for side in sorted((0, 1), key=lambda s: len(kept[s])):
-            times, drift = turn(sites[side], jobs)
+            times, drift = turn(sites[side], jobs, digests)
             if drift > .1:
                 void += 1
                 print(f'  void: {drift:.0%}')
             else:
                 kept[side].append(times)
-    print(f'{jobs} process(es): {len(kept[0])} and {len(kept[1])} turns, {void} void')
+    print(f'{jobs} process(es): {len(kept[0])} and {len(kept[1])} turns, {void} void, same reports')
     if not all(kept):
         return
     total = [median(sum(t.values()) for t in side) for side in kept]
