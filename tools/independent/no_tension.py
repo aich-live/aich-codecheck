@@ -3,11 +3,11 @@
 Across the wall: a strip over the height in its deflected shape. The thrust line follows from the
 forces above each section and the curvature from a pressure that is linear up to fd. The strip stands
 while an equilibrium exists. There is no limit on the strain beyond fd.
-In its plane: a row of fibres that can only press.
+In its plane: a row of fibres that can only press. Each joint slides on its pressed fibres.
 """
 from collections.abc import Callable
 from dataclasses import dataclass
-from math import sqrt
+from math import inf, sqrt
 
 NODES = 40
 
@@ -124,3 +124,50 @@ def fibres(length: float, t: float, n: float, modulus: float, fd: float, edge: f
     found = pressures(bend)
     moment = sum(p*(length/2 - x) for p, x in zip(found, places))*t*dx
     return moment, sum(p > 0 for p in found)*dx
+
+
+def elastic(length: float, t: float, n: float, moment: float, modulus: float,
+            count: int = 100) -> tuple[float, float]:
+    """Pressed length and strain of the opened edge. Nothing is pressed where the piece turns over."""
+    dx = length/count
+    places = [(i + .5)*dx for i in range(count)]
+    want = length/2 - moment/n                   # from the pressed end to the resultant
+    if want <= 0:
+        return 0., inf
+
+    def centre(axis: float) -> float:
+        found = [max(0., axis - x) for x in places]
+        return sum(p*x for p, x in zip(found, places))/sum(found)
+
+    axis = bisect(dx, 100*length, lambda a: centre(a) < want, 40)
+    slope = n/(t*dx*sum(max(0., axis - x) for x in places))
+    return min(length, axis), max(0., slope*(length - axis))/modulus
+
+
+@dataclass
+class Joints:
+    """A piece with the same shear in every joint. Forces at the top and at the base."""
+    length: float
+    t: float
+    h: float
+    roof: float
+    weight: float
+    modulus: float
+    cap: float
+    base: float       # bond of the joint at the base
+    above: float      # bond of every other joint
+
+
+def sliding(s: Joints, v: float, constant: float, service: float | None, count: int = 100) -> float:
+    """Smallest force at which a joint slides. service: the characteristic part of v."""
+    least = inf
+    for i in range(count + 1):
+        x = i/count
+        n, bond = s.roof + s.weight*x, s.base if i == count else s.above
+        pressed, _ = elastic(s.length, s.t, n, v*s.h*x + constant, s.modulus)
+        if pressed < s.length:
+            strain = inf if service is None else elastic(
+                s.length, s.t, n, service*s.h*x + constant, s.modulus)[1]
+            bond = bond if strain <= 1e-4 else 0.
+        least = min(least, bond*s.t*pressed + .4*n, s.cap*s.t*pressed)
+    return least
