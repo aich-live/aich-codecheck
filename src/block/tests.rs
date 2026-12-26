@@ -103,3 +103,55 @@ fn skipped_halvings_keep_the_depth() {
     println!("[whole, skipped] searches: {counts:?}");
     assert!(counts.iter().all(|&count| count > 100_000), "{counts:?}");
 }
+
+/// Every multiple of the moments at which one of `count` directions, or the line between two, is in
+/// equilibrium. Uses the forces of the search itself, and also gives how far the curve reaches past the line.
+fn scan(c: &Concrete, a: &crate::Action, fc: f64, fs: f64, count: usize) -> (Vec<f64>, [f64; 2]) {
+    let demand = a.my * a.my + a.mz * a.mz;
+    let start = libm::atan2(a.mz, a.my);
+    let points: Vec<[f64; 2]> = (0..count)
+        .map(|i| {
+            let angle = start + std::f64::consts::TAU * i as f64 / count as f64;
+            let f = c.balance(angle, a, fc, fs, false).f;
+            assert!((f[0] - a.n).abs() < 1e-6 * fc * c.b * c.h);
+            [
+                (f[1] * a.my + f[2] * a.mz) / demand,
+                (f[2] * a.my - f[1] * a.mz) / demand,
+            ]
+        })
+        .collect();
+    let mut found = vec![];
+    let mut reach = [f64::MAX, f64::MIN];
+    for (i, p) in points.iter().enumerate() {
+        let q = points[(i + 1) % count];
+        reach = [reach[0].min(p[1]), reach[1].max(p[1])];
+        if (p[1] > 0.) != (q[1] > 0.) {
+            found.push(p[0] + (q[0] - p[0]) * p[1] / (p[1] - q[1]));
+        }
+    }
+    found.sort_by(f64::total_cmp);
+    (found, reach)
+}
+
+#[test]
+fn oracle() {
+    let c: Concrete = serde_json::from_value(json!({"b":200,"h":300,"d":265.73,"fck":25,"fyk":500,
+        "bars":[[-65.73,115.73,265.7],[65.73,115.73,265.7]]}))
+    .unwrap();
+    let (fc, fs) = (0.85 * 25. / 1.5, 500. / 1.15);
+    for [n, my, mz] in [
+        [-10880., -0.121e6, -0.968e6],
+        [-12637., -45667., -1124766.],
+        [-13981., -0.655e6, -1.317e6],
+        [-15402., -0.020e6, -0.700e6],
+        [-13981., -0.131e6, -0.263e6],
+    ] {
+        let a = crate::Action {
+            n,
+            my,
+            mz,
+            ..Default::default()
+        };
+        println!("SCAN {n} {:?}", scan(&c, &a, fc, fs, 200_000));
+    }
+}
