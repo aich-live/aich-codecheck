@@ -1,5 +1,9 @@
-"""Require byte-identical reports from two release drivers.
+"""Require byte-identical reports from two release drivers, except where a beam needs a least moment.
 Usage: python tools/validation/identical.py BEFORE AFTER
+
+A beam with unequal bars may not hold its axial force without a moment. Its row `strain compatibility` may then
+change to the parabola-rectangle law, named by its clause. Either the use was infinite before, or the near limit
+of the moments governs and the use rises. No other row, member or value may change.
 
 Columns and walls come from the grids of baseline.py, with their action signs. Beams have bars on one face, on
 both, or at random places, in bending with tension, without axial force and with compression. Some loads come
@@ -9,6 +13,7 @@ from collections import Counter
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
+import json
 from itertools import islice, product
 import os
 from pathlib import Path
@@ -61,14 +66,30 @@ def cases() -> Iterator[Case]:
             yield name, item['member'], item['actions']
 
 
+def changed(member: Model, old: str, new: str) -> str:
+    """Tell which of the two permitted changes a station has. Digits are compared as text."""
+    assert member['code'] == 'concrete' and 'column' not in member, member
+    before, after = (json.loads(text, parse_float=str, parse_int=str)['checks'] for text in (old, new))
+    [(p, q)] = [pair for pair in zip(before, after, strict=True) if pair[0] != pair[1]]
+    assert p['name'] == q['name'] == 'strain compatibility', (p, q)
+    assert q['clause'] == 'EN1992-1-1 3.1.7(1) / 6.1' != p['clause'], (p, q)
+    use, least, most = (float(text) for text in (q['utilisation'], q['values']['least'], q['values']['most']))
+    if float(p['utilisation']) > 1e300:
+        assert use == max(least, 1/most), (p, q)
+        return 'infinite before'
+    assert use == least > float(p['utilisation']), (p, q)
+    return 'near limit governs' + (', passed before' if p['pass'] and not q['pass'] else '')
+
+
 def compare(drivers: tuple[str, str], case: Case) -> Counter[str]:
-    """A member with a refused station is compared station by station, so that no other one is skipped."""
+    """A member with a refused or a changed station is compared station by station, so that none is skipped."""
     name, member, actions = case
     old, new = (report(driver, member, actions) for driver in drivers)
-    assert old == new, (member, actions)
-    if old.startswith('refused') and len(actions) > 1:
+    if len(actions) > 1 and (old != new or old.startswith('refused')):
         return sum((compare(drivers, (name, member, [action])) for action in actions), Counter())
-    return Counter({f'{name}, {"refused" if old.startswith("refused") else "checked"}': len(actions)})
+    if old != new:
+        return Counter([f'{name}, {changed(member, old, new)}'])
+    return Counter({f'{name}, {"refused by both" if old.startswith("refused") else "identical"}': len(actions)})
 
 
 def main(before: str, after: str) -> None:
@@ -86,7 +107,7 @@ def main(before: str, after: str) -> None:
             stats.update(counts)
     print(f'{len(examples)} example files, same output')
     for name, count in sorted(stats.items()):
-        print(f'{name}: {count} stations byte-identical')
+        print(f'{name}: {count} stations')
 
 
 if __name__ == '__main__':
