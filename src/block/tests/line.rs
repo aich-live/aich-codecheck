@@ -69,6 +69,11 @@ fn scan(line: &Line, count: usize) -> Option<[f64; 2]> {
     limits
 }
 
+/// Largest distance between the two pairs of limits as a share of the chord.
+fn gap([near, far]: [f64; 2], [low, high]: [f64; 2]) -> f64 {
+    (near - low).abs().max((far - high).abs()) / (high - low)
+}
+
 /// Aim at a point of the curve and turn away a little, so that many lines only touch the curve.
 #[test]
 fn crossings_match_a_scan() {
@@ -81,27 +86,22 @@ fn crossings_match_a_scan() {
         let aim = libm::atan2(edge.state.f[2], edge.state.f[1]);
         for turn in [-0.01, 1e-6, 0.01] {
             let a = action(n, aim + turn);
-            let expected = scan(&Line::new(&c, &a, FC, FS), 720);
+            let expected = |count: usize| scan(&Line::new(&c, &a, FC, FS), count);
             let limits = crossings(&c, &a);
-            // The search may find a chord between two directions of the scan, but never the reverse.
-            assert!(
-                limits.is_some() || expected.is_none(),
-                "{} {} {} {expected:?}",
-                a.n,
-                a.my,
-                a.mz
-            );
             found[usize::from(limits.is_some())] += 1;
-            if let (Some([near, far]), Some([low, high])) = (limits, expected) {
-                // Two directions of the scan cut the end of a short chord off.
-                let size = (high - low).max(0.1 * high.abs().max(low.abs()));
-                largest = largest.max((near - low).abs().max((far - high).abs()) / size);
-            }
+            // Two directions of a coarse scan can miss a short chord or cut its ends off.
+            let Some(limits) = limits else {
+                assert!(expected(20_000).is_none(), "{n} {aim} {turn}");
+                continue;
+            };
+            let fits = |count: usize| expected(count).map(|e| gap(limits, e));
+            let coarse = fits(360).filter(|&g| g < 1e-3);
+            largest = largest.max(coarse.or_else(|| fits(20_000)).unwrap());
         }
     }
-    println!("[none, some] lines {found:?}, largest gap {largest:e}");
+    println!("[none, some] lines {found:?}, largest gap over the chord {largest:e}");
     assert!(found[0] > 0 && found[1] > 100);
-    assert!(largest < 0.02);
+    assert!(largest < 2e-3);
 }
 
 /// With the moments on an axis of symmetry the first direction lies on the line itself, and rounding alone
