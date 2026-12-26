@@ -85,7 +85,7 @@ A piece that turns over is a failed row, not a refusal.
 | N ≤ (1 − 2e/L) φ t L fd, least and largest N | [KS] 7.22 and 7.28, pp. 76–78; [AMz] (36)–(39), pp. 26–27 |
 | lc = 3 (L/2 − e) | [KS] 7.31, p. 79; [AMz] (27), p. 24; [J] p. 12 |
 | Shear strength, EN 1996-1-1 §§3.6.2 and 6.2; `c` | [J] p. 2, [L3] pp. 6–7; [KS] 7.30, p. 78 |
-| Initial strength of a joint with a membrane | [V] table 4 and conclusions |
+| Initial strength and friction of a joint with a membrane | [V] table 4 and conclusions |
 | Edge strain | [KS] 7.48–7.50, p. 84; [AMz] (33), p. 26 |
 | Factor and h/450 across the wall, §§5.5.1.1 and 6.1.2.2, Annex G | [H] pp. 6–7 |
 | Moment of a pinned strip | [R] slide 11 |
