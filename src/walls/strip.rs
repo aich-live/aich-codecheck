@@ -1,7 +1,9 @@
 // One masonry piece under one vertical force: a strip from floor to roof across the wall and,
 // with the same forces, the piece turning over in its plane. Joints carry no tension.
 use super::{
+    joint::Joint,
     masonry::{reduction, Masonry},
+    state::{worst, Section, State},
     wind::{Base, Wind},
 };
 use libm::sqrt;
@@ -9,31 +11,6 @@ use libm::sqrt;
 pub(super) const SECTIONS: usize = 60;
 /// Steps of the restraint at a bearing base between nothing and its limit.
 const SHARES: usize = 4;
-
-/// One checked section.
-#[derive(Clone, Copy)]
-pub(super) struct Section {
-    /// Distance from the roof over the height.
-    pub below: f64,
-    pub n: f64,
-    pub m: f64,
-    /// Largest eccentricity across the wall, or moment resistance in its plane.
-    pub limit: f64,
-    /// Factor across the wall in this section.
-    pub phi: f64,
-    /// Restraining moment at the base.
-    pub mb: f64,
-    pub ratio: f64,
-}
-
-/// The section with the higher ratio.
-pub(super) fn worst(a: Section, b: Section) -> Section {
-    if b.ratio > a.ratio {
-        b
-    } else {
-        a
-    }
-}
 
 /// Demand without resistance gives the largest finite number.
 pub(super) fn ratio(demand: f64, resistance: f64) -> f64 {
@@ -83,12 +60,15 @@ pub(super) struct Strip<'a> {
     pub lambda: f64,
     /// Initial eccentricity.
     pub bow: f64,
+    /// Creep eccentricity over the root of t times the other eccentricities.
+    flow: f64,
     limits: Vec<f64>,
+    pub joints: Vec<Joint>,
 }
 
 impl<'a> Strip<'a> {
     /// `extra` is a force above the permanent one. It comes from the roof.
-    pub fn new(wall: &'a Masonry, a: &'a Wind, fk: f64, extra: f64) -> Self {
+    pub fn new(wall: &'a Masonry, a: &'a Wind, [fk, friction]: [f64; 2], extra: f64) -> Self {
         let height = a.facing.h.max(wall.hef);
         let mut s = Self {
             wall,
@@ -97,9 +77,12 @@ impl<'a> Strip<'a> {
             squash: wall.t * wall.length * fk / wall.gamma_m,
             lambda: height / wall.t * sqrt(fk / wall.modulus),
             bow: height / 450.,
+            flow: 0.002 * wall.creep.unwrap_or(0.) * height / wall.t,
             limits: vec![],
+            joints: vec![],
         };
         s.limits = (0..SECTIONS).map(|i| s.limit(share(i))).collect();
+        s.joints = wall.joints(&a.in_plane, &s, friction);
         s
     }
 
@@ -123,6 +106,28 @@ impl<'a> Strip<'a> {
 
     fn across(&self, below: f64, mb: f64) -> f64 {
         (self.top() + self.wind() * below) * (1. - below) - mb * below
+    }
+
+    /// Largest moment across the wall for wind from either side.
+    pub fn bend(&self, below: f64, mb: f64) -> f64 {
+        (self.wind() * below * (1. - below) - mb * below).abs() + self.top() * (1. - below)
+    }
+
+    /// Largest shear across the wall for wind from either side.
+    pub fn push(&self, below: f64, mb: f64) -> f64 {
+        ((self.wind() * (1. - 2. * below) - mb).abs() + self.top()) / self.a.facing.h
+    }
+
+    /// Eccentricity from creep under the other eccentricities.
+    pub fn creep(&self, e: f64) -> f64 {
+        self.flow * sqrt(self.wall.t * e)
+    }
+
+    /// Eccentricity of the loads that reaches the limit together with the bow and the creep.
+    fn room(&self, limit: f64) -> f64 {
+        let half = self.flow * sqrt(self.wall.t) / 2.;
+        let root = sqrt(half * half + limit) - half;
+        root * root - self.bow
     }
 
     /// Height above the base.
@@ -174,7 +179,7 @@ impl<'a> Strip<'a> {
                 limit,
                 phi: self.factor(below, mb),
                 mb,
-                ratio: ratio(m, n * (limit - self.bow)),
+                ratio: ratio(m, n * self.room(limit)),
             }
         };
         let lean = self.leanest(mb);
@@ -189,7 +194,8 @@ impl<'a> Strip<'a> {
         if below == 1. || e < 0. {
             1. - 2. * (e.abs() / t).max(0.05)
         } else {
-            centre((e + self.bow) / t, self.lambda)
+            let e = e + self.bow;
+            centre((e + self.creep(e)) / t, self.lambda)
         }
     }
 
@@ -214,20 +220,23 @@ impl<'a> Strip<'a> {
                 },
             }
         };
-        (1..SECTIONS)
+        // Without a load from the roof nothing presses the section right below it.
+        (usize::from(self.roof == 0.)..SECTIONS)
             .map(|i| section(share(i)))
             .fold(section(1.), worst)
     }
 
-    /// Facing and turning section. Any restraint up to the limit is in equilibrium, so take the one
-    /// that leaves the lowest ratio in both.
-    pub fn check(&self) -> [Section; 2] {
+    /// Any restraint up to the limit is in equilibrium, so take the one that leaves the lowest ratio.
+    pub fn check(&self) -> State {
         let most = self.restraint();
         let shares = if most > 0. { SHARES } else { 0 };
-        let state = |mb: f64| [self.facing(mb), self.turning(mb)];
-        let high = |s: &[Section; 2]| s[0].ratio.max(s[1].ratio);
+        let state = |mb: f64| State {
+            facing: self.facing(mb),
+            turning: self.turning(mb),
+            sliding: self.wall.sliding(self, mb),
+        };
         (1..=shares)
             .map(|k| state(most * k as f64 / SHARES as f64))
-            .fold(state(0.), |a, b| if high(&b) < high(&a) { b } else { a })
+            .fold(state(0.), |a, b| if b.high() < a.high() { b } else { a })
     }
 }

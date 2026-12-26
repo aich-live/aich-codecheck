@@ -2,6 +2,8 @@
 // Reinforced strips use the same curvature and equilibrium as columns.
 mod joint;
 mod masonry;
+mod sliding;
+mod state;
 mod strip;
 mod wind;
 use crate::{

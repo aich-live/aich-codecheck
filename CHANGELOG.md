@@ -3,16 +3,25 @@
 ## Unreleased
 
 - **Breaking:** the masonry action takes `wind` in place of `v`, `compression` and `lc`. The three old fields are
-  refused as unknown. State the shear force with its height and the permanent force, and the pressed length
-  follows from them. Without `wind` a report has no `in-plane shear` row. Rust callers using MasonryLoad
-  literals replace the three fields by `wind`. Masonry literals gain the options
-  `fvk0_above`, `friction`, `friction_above` and `fxk1`.
-- Check a masonry piece under wind for overturning in its plane and as a facing wall held by its
-  weight between floor and roof. Check in-plane shear in every bed joint on the length that stays pressed:
-  the joint below the roof carries the least weight and often governs. `fvk0_above` states another initial
-  shear strength for the joints above the base. `friction` and `friction_above` state a coefficient below 0.4,
-  for example of a membrane. The shear strength is divided by 1 to 1.5 for tall pieces, and an
-  opened joint keeps its bond only up to an edge strain of 10⁻⁴.
+  refused as unknown, also with the value 0. Without `wind` a report has no `in-plane shear` row.
+
+  | 0.6.3, masonry action | Now |
+  | --- | --- |
+  | `v`, 0 where no shear acts | leave it out, and leave `wind` out |
+  | `v`, a design shear force | `wind.in_plane.v`, with its height as `wind.in_plane.arm` |
+  | `compression` | `wind.in_plane.n`, the permanent force at the base, and `wind.in_plane.n_max`, the largest |
+  | `lc` | leave it out, it follows from the forces |
+
+  With `wind` every field of `in_plane` and `facing` is stated, and the member gains `tested_friction`, and `creep`
+  above h/t 12. The other fields of the member and the action keep their names. Rust callers replace the three
+  fields of `MasonryLoad` by `wind: None` and add `fvk0_above`, `tested_friction`, `tested_friction_above`,
+  `creep` and `fxk1` to `Masonry`, all `None`.
+- Check a masonry piece under wind for overturning in its plane and as a facing wall held by its weight between
+  floor and roof, creep included. Check shear in the plane and sliding across the wall in every bed joint, on the
+  part that stays pressed: the joint below the roof carries the least weight and often governs. `fvk0_above` and
+  `tested_friction_above` state other values for the joints above the base than for the one with the membrane.
+  The shear strength in the plane is divided by 1 to 1.5 for tall pieces, and an opened joint keeps its bond only
+  up to an edge strain of 10⁻⁴.
   See [masonry under wind](https://github.com/aich-live/aich-codecheck/blob/main/docs/masonry-wind.md)
   for inputs, sources, validation and limits.
 - Masonry rows for vertical load are unchanged.

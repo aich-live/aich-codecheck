@@ -41,8 +41,9 @@ fn typed_input() {
         mortar: None,
         fvk0: 0.2,
         fvk0_above: None,
-        friction: None,
-        friction_above: None,
+        tested_friction: Some(0.6),
+        tested_friction_above: None,
+        creep: Some(0.),
         fxk1: None,
         bearing: None,
     };

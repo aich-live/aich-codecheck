@@ -27,7 +27,8 @@ fn piece(p: &Published) -> Report {
 fn pieces() -> [Published; 4] {
     let member = |t: u32, length: u32, fk: f64, fb: f64, gamma: f64, fvk0: f64, stiffness: f64| {
         json!({"code":"masonry","t":t,"length":length,"hef":2600,"modulus":stiffness * fk,
-            "gamma_m":gamma,"gamma_v":gamma,"group":1,"fb":fb,"fk":fk,"fvk0":fvk0})
+            "gamma_m":gamma,"gamma_v":gamma,"group":1,"fb":fb,"fk":fk,"fvk0":fvk0,
+            "tested_friction":0.6})
     };
     let jaeger = Published {
         member: member(240, 2240, 3.94, 15., 1.7, 0.2, 1000.),
@@ -97,7 +98,8 @@ fn published_pieces() {
 fn published_strip() {
     // A 175 mm wall under 0.96 kPa over 2.6 m: 0.81 kN m/m at mid-height when pinned.
     let v = json!({"member":{"code":"masonry","t":175,"length":1000,"hef":2600,"modulus":12900,
-            "gamma_m":1.5 / 0.85,"gamma_v":1.5,"group":1,"fb":25,"fk":12.9,"fvk0":0.11},
+            "gamma_m":1.5 / 0.85,"gamma_v":1.5,"group":1,"fb":25,"fk":12.9,"fvk0":0,
+            "tested_friction":0.6,"creep":0},
         "actions":[{"masonry":{"n":[9210,13760,18310],"e":[0,0,0],"beam":0,"wind":{
             "in_plane":{"v":0,"arm":0,"m":0,"n":18310,"n_max":18310,"offset":0},
             "facing":{"q":0.00096,"width":1000,"h":2600,"n_top":9210,"weight":9100,"e_top":0,
@@ -116,4 +118,25 @@ fn published_strip() {
         f["m"] / (f["n"] * (f["limit"] - f["ei"])),
         1e-12,
     );
+    // Friction alone holds the joint below the roof against 1.25 kN with 2.46 kN.
+    let s = &row(&r, "sliding across").values;
+    assert_eq!([s["height"], s["n"]], [2600., 9210.]);
+    near(s["v"], 1.25e3, 5.);
+    near(s["vrd"], 2.46e3, 5.);
+}
+
+#[test]
+fn published_creep() {
+    // A 115 mm wall with hef 1.95 m and a final creep coefficient of 1.5: 1 mm beside the 4 mm of h/450.
+    let v = json!({"member":{"code":"masonry","t":115,"length":1000,"hef":1950,"modulus":7000,
+            "gamma_m":1.7,"gamma_v":1.5,"group":1,"fb":20,"fk":7.31,"fvk0":0.2,
+            "tested_friction":0.6,"creep":1.5},
+        "actions":[{"masonry":{"n":[353e3,357e3,360e3],"e":[0,0,0],"beam":0,"wind":{
+            "in_plane":{"v":0,"arm":0,"m":0,"n":360e3,"n_max":360e3,"offset":0},
+            "facing":{"q":0,"width":1000,"h":1950,"n_top":353e3,"weight":7e3,"e_top":0,
+                "top":"tied","base":"pinned"}}}}]});
+    let r = run(&v);
+    let f = &row(&r, "facing wall").values;
+    near(f["ei"], 4., 0.5);
+    near(f["ek"], 1., 0.2);
 }

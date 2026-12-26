@@ -10,23 +10,25 @@ use crate::{Result, Rows};
 /// Edge strain up to which an opened joint keeps its bond.
 const STRAIN: f64 = 1e-4;
 
-/// Stated initial strength and friction of a joint.
+/// Stated initial strength and tested friction of a joint.
 #[derive(Clone, Copy)]
 struct Stated {
     fvk0: f64,
     friction: f64,
 }
 
-struct Joint {
+pub(super) struct Joint {
     /// Distance from the roof over the height.
-    below: f64,
-    n: f64,
-    lc: f64,
+    pub below: f64,
+    pub n: f64,
+    pub lc: f64,
+    /// Tested coefficient.
+    pub friction: f64,
     /// At the opened edge under the characteristic forces, none if it is unknown.
     strain: Option<f64>,
-    stated: Stated,
+    fvk0: f64,
     /// The part of the initial strength that counts.
-    bond: f64,
+    pub bond: f64,
     sigma: f64,
     fvk: f64,
 }
@@ -62,11 +64,12 @@ impl Masonry {
             below,
             n,
             lc,
+            friction: stated.friction,
             strain,
-            stated,
+            fvk0: stated.fvk0,
             bond,
             sigma,
-            fvk: (bond + stated.friction * sigma).min(0.065 * self.fb),
+            fvk: (bond + stated.friction.min(FRICTION) * sigma).min(0.065 * self.fb),
         }
     }
 
@@ -91,36 +94,43 @@ impl Masonry {
         Some(self.joint(a, strip, low, stated))
     }
 
-    /// The joint with the least resistance. The height of a course is unknown, so the first joint
-    /// above the base is taken right on it.
-    pub(super) fn shear(&self, a: &InPlane, strip: &Strip, r: &mut Rows) -> Result {
+    /// The joint at the base first, then those above it. The height of a course is unknown, so the
+    /// first joint above the base is taken right on it.
+    pub(super) fn joints(&self, a: &InPlane, strip: &Strip, friction: f64) -> Vec<Joint> {
         let base = Stated {
             fvk0: self.fvk0,
-            friction: self.friction.unwrap_or(FRICTION),
+            friction,
         };
         let above = Stated {
             fvk0: self.fvk0_above.unwrap_or(base.fvk0),
-            friction: self.friction_above.unwrap_or(base.friction),
+            friction: self.tested_friction_above.unwrap_or(friction),
         };
-        let j = (0..=SECTIONS)
-            .map(|i| self.joint(a, strip, share(i), above))
+        [self.joint(a, strip, 1., base)]
+            .into_iter()
+            .chain((0..=SECTIONS).map(|i| self.joint(a, strip, share(i), above)))
             .chain(self.unbonded(a, strip, above))
-            .fold(self.joint(a, strip, 1., base), |j, k| {
-                if k.fvk * k.lc < j.fvk * j.lc {
-                    k
-                } else {
-                    j
-                }
-            });
-        let c = (1. + 0.5 * (a.arm / self.length - 1.)).clamp(1., 1.5);
+            .collect()
+    }
+
+    /// The joint with the least resistance.
+    pub(super) fn shear(&self, a: &InPlane, strip: &Strip, r: &mut Rows) -> Result {
+        let j = strip
+            .joints
+            .iter()
+            .reduce(|j, k| if k.fvk * k.lc < j.fvk * j.lc { k } else { j })
+            .expect("a wall has joints");
+        // The point without a moment lies higher where a further moment acts.
+        let v = a.v.abs();
+        let arm = a.arm + if v > 0. { a.m.abs() / v } else { 0. };
+        let c = (1. + 0.5 * (arm / self.length - 1.)).clamp(1., 1.5);
         let vr = j.fvk * self.t * j.lc / self.gamma_v / c;
         let mut values = vec![
             ("height", strip.height(j.below)),
             ("n", j.n),
             ("lc", j.lc),
             ("sigma", j.sigma),
-            ("fvk0", j.stated.fvk0),
-            ("friction", j.stated.friction),
+            ("fvk0", j.fvk0),
+            ("friction", j.friction.min(FRICTION)),
             ("bond", j.bond),
             ("cap", 0.065 * self.fb),
             ("fvk", j.fvk),
@@ -129,7 +139,6 @@ impl Masonry {
             ("v", a.v),
         ];
         values.extend(j.strain.map(|s| ("strain", s)));
-        let v = a.v.abs();
         let u = if v > 0. { ratio(v, vr) } else { 0. };
         r.add("in-plane shear", "EN1996-1-1 3.6.2 / 6.2", u, &values)
     }

@@ -1,9 +1,6 @@
 // A masonry piece under wind: overturning and shear in its plane, and the wall that faces the wind.
 // Rules, sources and limits are in docs/masonry-wind.md.
-use super::{
-    masonry::Masonry,
-    strip::{worst, Section, Strip},
-};
+use super::{masonry::Masonry, state::Section, strip::Strip};
 use crate::{positive, require, Deserialize, Result, Rows};
 
 #[derive(Clone, Copy, Deserialize)]
@@ -129,48 +126,65 @@ impl Masonry {
         require(
             a.facing.h <= 27. * self.t,
             "facing wall outside slenderness range (h/t <= 27)",
+        )?;
+        require(
+            self.creep.is_some() || a.facing.h.max(self.hef) <= 12. * self.t,
+            "a wall with h/t above 12 needs its final creep coefficient as creep",
         )
     }
 
     pub(super) fn wind(&self, a: &Wind, fk: f64, r: &mut Rows) -> Result {
         self.accept(a)?;
-        let least = Strip::new(self, a, fk, 0.);
+        let friction = self.tested_friction.ok_or(
+            "wind needs tested_friction, the real coefficient of the joint at the base: 0.6 for mortar, \
+             for a membrane its tested value",
+        )?;
+        let strip = |extra: f64| Strip::new(self, a, [fk, friction], extra);
+        let least = strip(0.);
         let extra = a.in_plane.n_max - a.in_plane.n;
-        let [mut facing, mut turning] = least.check();
+        let mut state = least.check();
         if extra > 0. {
-            let [f, t] = Strip::new(self, a, fk, extra).check();
-            (facing, turning) = (worst(facing, f), worst(turning, t));
+            state = state.worse(strip(extra).check());
         }
-        let height = |s: &Section| least.height(s.below);
+        self.across(&state.facing, &least, r)?;
+        self.along(&state.turning, &least, r)?;
+        self.shear(&a.in_plane, &least, r)?;
+        state.sliding.report(r)
+    }
+
+    fn across(&self, s: &Section, strip: &Strip, r: &mut Rows) -> Result {
         r.add(
             "facing wall",
             "EN1996-1-1 6.1.2.2 / Annex G",
-            facing.ratio,
+            s.ratio,
             &[
-                ("height", height(&facing)),
-                ("n", facing.n),
-                ("m", facing.m),
-                ("e", facing.m / facing.n),
-                ("ei", least.bow),
-                ("limit", facing.limit),
-                ("mb", facing.mb),
-                ("lambda", least.lambda),
+                ("height", strip.height(s.below)),
+                ("n", s.n),
+                ("m", s.m),
+                ("e", s.m / s.n),
+                ("ei", strip.bow),
+                ("ek", strip.creep(s.m / s.n + strip.bow)),
+                ("limit", s.limit),
+                ("mb", s.mb),
+                ("lambda", strip.lambda),
             ],
-        )?;
+        )
+    }
+
+    fn along(&self, s: &Section, strip: &Strip, r: &mut Rows) -> Result {
         r.add(
             "overturning",
             "EN1996-1-1 6.1.2.2",
-            turning.ratio,
+            s.ratio,
             &[
-                ("height", height(&turning)),
-                ("n", turning.n),
-                ("m", turning.m),
-                ("e", turning.m / turning.n),
-                ("phi", turning.phi),
-                ("mb", turning.mb),
-                ("mrd", turning.limit),
+                ("height", strip.height(s.below)),
+                ("n", s.n),
+                ("m", s.m),
+                ("e", s.m / s.n),
+                ("phi", s.phi),
+                ("mb", s.mb),
+                ("mrd", s.limit),
             ],
-        )?;
-        self.shear(&a.in_plane, &least, r)
+        )
     }
 }

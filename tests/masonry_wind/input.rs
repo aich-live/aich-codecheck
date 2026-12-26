@@ -3,13 +3,14 @@
 use aich_codecheck::{check, json as report, Check, Report};
 use serde_json::{json, Value};
 
-/// A 150 mm wall of 18 kN/m³, 2.8 m high, with 8 kN/m from the roof and nothing else.
+/// A 150 mm wall of 18 kN/m³ without creep, 2.8 m high, with 8 kN/m from the roof and nothing else.
 pub fn wall(length: f64) -> Value {
     let (n_top, weight) = (8. * length, 18e-6 * 150. * 2800. * length);
     let n = n_top + weight;
     json!({
         "member": {"code":"masonry","t":150,"length":length,"hef":2800,"modulus":2500,
-            "gamma_m":2.7,"gamma_v":2.5,"group":1,"fb":5,"fk":2.5,"fvk0":0.2},
+            "gamma_m":2.7,"gamma_v":2.5,"group":1,"fb":5,"fk":2.5,"fvk0":0.2,
+            "tested_friction":0.6,"creep":0},
         "actions": [{"masonry":{"n":[n,n,n],"e":[0,0,0],"beam":0,"wind":{
             "in_plane":{"v":0,"arm":2800,"m":0,"n":n,"n_max":n,"offset":0,
                 "service":{"v":0,"n":n}},

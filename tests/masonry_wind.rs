@@ -5,6 +5,10 @@ use serde_json::{json, Value};
 mod input;
 #[path = "masonry_wind/published.rs"]
 mod published;
+#[path = "masonry_wind/rules.rs"]
+mod rules;
+#[path = "masonry_wind/sliding.rs"]
+mod sliding;
 #[path = "masonry_wind/typed.rs"]
 mod typed;
 use input::*;
@@ -99,14 +103,14 @@ fn joint_below_the_roof() {
 
 #[test]
 fn slippery_membrane() {
-    // Nothing but friction holds the joint at the base, 0.4 if nothing else is stated.
+    // Nothing but friction holds the joint at the base, at most 0.4 of the force in the plane.
     let mut v = push(loaded(4000., 2., 150.), 8700.);
     let strength = [("member.fvk0", json!(0)), ("member.fvk0_above", json!(0.2))];
     set(&mut v, &strength);
     let friction = |v: &Value| row(&run(v), "in-plane shear").values["friction"];
     let [height, _, code] = joint(&v);
     assert_eq!([height, friction(&v)], [0., 0.4]);
-    set(&mut v, &[("member.friction", json!(0.32))]);
+    set(&mut v, &[("member.tested_friction", json!(0.32))]);
     let [height, _, tested] = joint(&v);
     assert_eq!([height, friction(&v)], [0., 0.32]);
     near(tested, code * 1.25, 1e-12);
@@ -114,7 +118,7 @@ fn slippery_membrane() {
     let top = |f: f64| 8700. * 2.5 / (f * 8000.);
     set(&mut v, &[("member.fvk0_above", json!(0))]);
     near(joint(&v)[2], top(0.32), 1e-12);
-    set(&mut v, &[("member.friction_above", json!(0.4))]);
+    set(&mut v, &[("member.tested_friction_above", json!(0.6))]);
     near(joint(&v)[2], top(0.4), 1e-12);
     assert_eq!([joint(&v)[0], friction(&v)], [2800., 0.4]);
 }
@@ -227,14 +231,18 @@ fn refusals() {
     let cases = [
         ("member.fxk1", json!(0.25), "carry no tension"),
         ("member.fvk0_above", json!(-0.1), "invalid fvk0"),
-        ("member.friction", json!(-0.1), "friction"),
-        ("member.friction_above", json!(0.41), "friction"),
+        ("member.tested_friction", json!(-0.1), "friction"),
+        ("member.tested_friction", Value::Null, "tested value"),
+        ("member.tested_friction_above", json!(40), "friction"),
+        ("member.creep", json!(-1), "creep"),
+        ("member.creep", Value::Null, "h/t above 12"),
         ("facing.top", json!("free"), "nothing holds the top"),
         ("facing.top", json!("open"), "unknown variant"),
         ("facing.n_top", json!(-3000), "tension"),
         ("facing.width", json!(900), "wind width"),
         ("facing.h", json!(4100), "slenderness"),
         ("facing.weight", json!(7.56), "n_top plus weight"),
+        ("facing.n_top", json!(8200), "n_top plus weight"),
         ("in_plane.n", json!(0), "no permanent force"),
         ("in_plane.n_max", json!(1000), "n_max"),
     ];

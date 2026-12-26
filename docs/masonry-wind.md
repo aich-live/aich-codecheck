@@ -3,7 +3,7 @@
 [Example](examples/masonry-wind.json) for one storey of single-leaf masonry between a floor and a roof slab.
 The optional `wind` object in the masonry action checks a wall piece in two ways, always together:
 the piece turning over and sliding in its plane, and the same piece as a facing wall, a strip from
-floor to roof held by its weight. Joints carry no tension. Units are N, mm and MPa.
+floor to roof held by its weight, which may bend or slide across. Joints carry no tension. Units are N, mm and MPa.
 The other masonry inputs and rows are in [walls](walls.md#single-leaf-masonry).
 
 ## Inputs
@@ -37,11 +37,25 @@ Take `t` as the masonry alone, without plaster.
 `fvk0` of the member is the initial shear strength of the joint at the base, with any membrane in it, and holds
 for every joint of the piece. The optional `fvk0_above` replaces it in the joints above the base, the one
 below the roof slab included. State the weakest of them. It can be below or above `fvk0`.
-For a membrane of unknown strength state 0.
+For a membrane of unknown strength state 0. If only the base has a membrane, state `fvk0_above` too: otherwise
+the joint below the roof counts no bond either, and under a light roof it fails first. Anchors at the top are
+not counted there.
 
-`friction` and `friction_above` are the characteristic friction coefficients of the same joints. Without
-`friction` it is the 0.4 of EN 1996-1-1 §3.6.2, and without `friction_above` it is `friction` in every joint.
-Values below 0.4 come from tests of the membrane. Values above 0.4 are refused, because the code gives no more.
+`tested_friction` is the real coefficient of friction of the joint at the base, as a test gives it, and not the
+0.4 of EN 1996-1-1 §3.6.2, which is already reduced. `tested_friction_above` replaces it in the joints above
+the base. Wind needs the first of them, because the input does not show whether a joint has a membrane:
+
+| Joint | `tested_friction` |
+| --- | --- |
+| Mortar | 0.6, [KS] p. 37 |
+| Sanded bitumen sheet R 500, mineral sealing slurry | 0.6. [KS] p. 62 says that their friction is enough for the shear of a wall against soil and gives no number, so this value rests on that sentence |
+| Any other membrane | Its characteristic value from a test or data sheet. Tests in [V] gave 0.32 to 0.58 |
+| A membrane of unknown friction | None. The wall is not assessed |
+
+`creep` is the final creep coefficient φ∞ of the masonry, for example 1.5 for calcium silicate ([KS] p. 75).
+A wall whose `h` or `hef` is above 12 t needs it. That is the limit of [KS] p. 75. The recommended limit of
+EN 1996-1-1 was not at hand for this document. Where the national annex excuses creep up to a higher
+slenderness, state 0. A stated value counts at every slenderness.
 
 How the wind reaches the wall is the caller's: the share of each piece in the horizontal force, the
 roof acting as a diaphragm, the ties at the top and the load factors are not checked here.
@@ -50,31 +64,40 @@ roof acting as a diaphragm, the ties at the top and the load factors are not che
 
 Both `n` and `n_max` are checked, and each row reports the worse one.
 
-- **`facing wall`.** In every section M/N + h/450 must not exceed the eccentricity e_R at which the
-  mid-height factor of Annex G still carries N, so M ≤ N (e_R − h/450). Buckling is inside the factor. M is
-  that of a pinned strip, q b h²/8 at mid-height, plus the roof load times `e_top`, falling to zero at the
-  base. The height is the larger of `h` and `hef`. The row gives the governing `height` above the base, `n`,
-  `m`, `e` = M/N, `ei` = h/450, `limit` = e_R, the restraint `mb` and `lambda`. Under a light roof the
-  governing section lies well above the middle, where little weight presses.
+- **`facing wall`.** In every section em + ek must not exceed the eccentricity e_R at which the mid-height
+  factor of Annex G still carries N. em = M/N + h/450 includes the wind and the imperfection, and
+  ek = 0.002 φ∞ (h/t) √(t em) is the creep. The use is M over the largest M that this allows. Buckling is
+  inside the factor. M is that of a pinned strip, q b h²/8 at mid-height, plus the roof load times `e_top`,
+  falling to zero at the base. The height is the larger of `h` and `hef`. The row gives the governing `height`
+  above the base, `n`, `m`, `e` = M/N, `ei` = h/450, `ek`, `limit` = e_R, the restraint `mb` and `lambda`.
+  Under a light roof the governing section lies well above the middle, where little weight presses.
 - **A base that bears** turns the strip back with at most N min(t/3, t/2 (1 − N/(A fd))), and with no more
   than a fixed base would. Any smaller restraint is in equilibrium too. The rows use the one of five steps
   between none and the most that gives the lowest use, because a resultant near the face at the base leaves
-  less of the toe for the moment in the plane.
-- **`overturning`.** N ≤ (1 − 2e/L) φ A fd in every section, with e = (|v| arm + |m|)/N + |offset| and φ the
+  less of the toe for the moment in the plane, and the restraint adds to the shear across the base.
+- **`overturning`.** N ≤ (1 − 2e/L) φ A fd in every section, with e = (|v| z + |m| + n |offset|)/N and φ the
   factor across the wall in the same section: 1 − 2e/t at the base, with e at least 0.05t, and the
-  mid-height factor above it, which is conservative near the base. The use is N/(φ A fd) + 2e/L. `mrd` is
-  the moment resistance N L/2 (1 − N/(φ A fd)). It is not the divisor of the use, but both reach their limit
-  together.
+  mid-height factor above it, which is conservative near the base. N is the force in the section and n that
+  at the base, z the lever arm of `v`, equal to `arm` at the base. Where the roof brings a load, the section
+  right below it is included. The use is N/(φ A fd) + 2e/L. `mrd` is the moment resistance
+  N L/2 (1 − N/(φ A fd)). It is not the divisor of the use, but both reach their limit together.
 - **`in-plane shear`** in every bed joint, from the one below the roof slab to the one at the base. Each
   carries the whole `v`, which is conservative where part of it enters below the roof. In each joint the
   pressed length is `lc` = 3 (L/2 − e) ≤ L with N and e of that joint, and VRd = min(fvk0 + μ σ, 0.065 fb) t
-  lc/(γv c), with σ on the same length and `c` = 0.5 (1 + arm/L) between 1 and 1.5. Where the joint opens,
-  its bond counts only if the strain of the opened edge, 2N/(lc t E) (L/lc − 1), stays within 10⁻⁴ under the
+  lc/(γv c), with σ on the same length and `c` = 0.5 (1 + a/L) between 1 and 1.5. μ is `tested_friction`, at
+  most 0.4, and a = `arm` + |m/v| is the height at which the moment would vanish. Where the joint opens, its
+  bond counts only if the strain of the opened edge, 2N/(lc t E) (L/lc − 1), stays within 10⁻⁴ under the
   `service` forces. Without `service` it does not count. The row gives the joint with the least resistance.
   The first joint above the base is taken right on it, because the height of a course is not stated. The row
   has its `height` above the base, 0 at the base and `h` below the roof, `n`, the stated strength it was
   held to as `fvk0`, the part of it that counts as `bond`, and μ as `friction`. Where the wall stays pressed
   over its whole length the joint below the roof governs, because it carries the least weight.
+- **`sliding across`** in the same joints, for the wind on the facing wall:
+  V ≤ (fvk0/1.5 + min(μ/1.5, 0.4) σ) tc lc/γv, with μ = `tested_friction`. V is the shear of the strip, with
+  the roof load times `e_top` and the restraint at the base, for wind from either side. tc = 3 (t/2 − e) ≤ t is
+  the thickness that stays pressed and lc the length that the forces in the plane leave pressed in the same
+  joint. The bond counts where it counts in the plane. The row gives the joint with the highest use, its
+  `height`, `n`, the shear `v`, `tc`, `lc`, the part of μ that counts as `friction`, and `vrd`.
 
 A piece that turns over is a failed row, not a refusal.
 
@@ -85,6 +108,8 @@ A piece that turns over is a failed row, not a refusal.
 | N ≤ (1 − 2e/L) φ t L fd, least and largest N | [KS] 7.22 and 7.28, pp. 76–78; [AMz] (36)–(39), pp. 26–27 |
 | lc = 3 (L/2 − e) | [KS] 7.31, p. 79; [AMz] (27), p. 24; [J] p. 12 |
 | Shear strength, EN 1996-1-1 §§3.6.2 and 6.2; `c` | [J] p. 2, [L3] pp. 6–7; [KS] 7.30, p. 78 |
+| Sliding across the wall at head and foot, factor 1.5 with μ = 0.6 | [KS] 4.9, 7.37 and 7.39, pp. 37 and 80–81 |
+| Creep eccentricity, EN 1996-1-1 equation (6.8) | [H] p. 7; [KS] 7.20–7.21 and the limit of 12, p. 75 |
 | Initial strength and friction of a joint with a membrane | [V] table 4 and conclusions |
 | Edge strain | [KS] 7.48–7.50, p. 84; [AMz] (33), p. 26 |
 | Factor and h/450 across the wall, §§5.5.1.1 and 6.1.2.2, Annex G | [H] pp. 6–7 |
@@ -102,24 +127,31 @@ Published methods differ. These are the readings used here.
 - **Least load.** [KS] 6.11, p. 58, and [AMz] (22), p. 22, require N ≥ 3 q h² b/(16 (t − h/300)). This
   counts restraint at floor and roof. For the wall above it gives 0.67, against 1.40 here with a pinned
   base.
+- **Friction.** [KS] uses the real 0.6 with a factor of 1.5 across the wall, p. 37, and the reduced
+  0.6/(1 + 0.6) ≈ 0.4 with `c` in the plane, p. 36. EN 1996-1-1 has 0.4 for both. For friction alone across a
+  mortar joint 0.6/1.5 and 0.4 are the same. In the plane a tested value counts in full up to 0.4, because the
+  joint slides as a whole. [KS] reduces it to μ/(1 + μ) for units that turn within the wall, which gives 0.24
+  for 0.32.
 - **Joints with a membrane.** [V] recommends an initial shear strength of zero. Its tests give 0.02–0.10 MPa,
   below the plain joint in each comparable pair. One series with a membrane has a characteristic friction
-  coefficient of 0.32, others 0.42–0.58. This is why `friction` can be stated: for a joint with 0.32 and no
-  initial strength the 0.4 of the code gives 25 % too much.
+  coefficient of 0.32, others 0.42–0.58. For a joint with 0.32 and no initial strength the 0.4 of the code
+  gives 25 % too much in the plane.
+- **Thickness for sliding across.** [KS] 7.38 takes 1.25 tc at the base for short loads. It gives more
+  resistance and is not used. The strength of the units does not limit this shear ([KS] p. 37).
 - **Bending strength of the joint.** [L3] p. 1 admits `fxk1` in bearing walls for passing loads. [KS] p. 34
   excludes it apart from some thin-joint walls. It is not used, and a stated `fxk1` is refused.
 
 ## Refused
 
-These inputs give "not assessed" with the reason: a stated `fxk1`, a friction outside 0 to 0.4, a `free`
-top, `n_top` below zero, `n` of zero or less, `n_max` below `n`, `n` that differs from `n_top` plus
+These inputs give "not assessed" with the reason: a stated `fxk1`, no `tested_friction` or one outside 0 to 1,
+no `creep` where h/t is above 12, a `free` top, `n_top` below zero, `n` of zero or less, `n_max` below `n`, `n` that differs from `n_top` plus
 `weight`, a shear force without `arm`, a characteristic shear of zero beside a design shear, a `width`
 shorter than the piece and h/t above 27.
 
 ## Inputs that pass wrongly
 
 Each line is a [test](../tests/masonry_wind.rs). The wall is 150 mm thick and 2.8 m high, of 18 kN/m³, fk
-2.5, fvk0 0.2, γm 2.7 and γv 2.5, with 8 kN/m from the roof and 8.7 kN in its plane or 0.75 kN/m² across it,
+2.5, fvk0 0.2, tested friction 0.6, no creep, γm 2.7 and γv 2.5, with 8 kN/m from the roof and 8.7 kN in its plane or 0.75 kN/m² across it,
 unless stated.
 
 | Left out or taken wrongly | Use, wrong | Use, right |
@@ -129,6 +161,8 @@ unless stated.
 | A membrane at the base, 4 m piece, 2 kN/m, `fvk0` 0 and `fvk0_above` 0.2 | 0.18 | 1.42 |
 | Bond in an opened joint without the characteristic forces, 2 m piece | 0.82 | 3.23 |
 | Shear at the base only, 8 m piece, 64 kN, fvk0 0.1 | 0.97 | 1.10 |
+| A membrane of 0.32 taken as mortar, 300 mm, 6 kN/m³, 5 kN/m, 0.65 kN/m² on 1.5 times the length, `bears`, `fvk0` 0 | 0.90 | 1.59 |
+| Creep of 1.5 left out, 0.5 kN/m², pinned | 0.93 | 1.04 |
 | `bears` stated for a base that does not | 0.84 | 1.40 |
 | 12.5 mm of plaster on each face counted as masonry, 14 kN/m, 0.85 kN/m² | 0.67 | 1.06 |
 | 1 m pier between openings of 1.5 m without their wind, 20 kN/m | 0.48 | 1.40 |
@@ -150,12 +184,14 @@ Published examples, with the tests in [published.rs](../tests/masonry_wind/publi
 | [KS] 9.16, pp. 182–190 | e 1030, lc 1210 mm with rounding | 1030, 1231 |
 | [SB] 4 m wall | e 900, block 2 (L/2 − e) = 2200 mm | 900, 3300 |
 | [KS] 9.13, pp. 159–162 | pinned moment 0.81 kN m/m | 0.81 |
+| [KS] 9.13.18, p. 165, joint below the roof | 1.25 against 2.46 kN/m by friction alone | 1.25, 2.46 |
+| [KS] 9.11.9, pp. 143–144 | ei 4 mm, ek 1 mm | 4.3, 1.1 |
 
 `python tools/validation/masonry_wind.py DRIVER WORKERS` compares the built CLI with calculations that share
 [no formula](../tools/independent/no_tension.py) with it: a strip without tension, elastic up to fd and
 integrated in its deflected shape until no equilibrium is left, and rows of fibres in the plane. The strip has
 no limit on the strain beyond fd. For the shear 101 joints over the height slide on 100 fibres each. The
-friction, here 0.4, the cap and the strain limit are the rules themselves and the same in both. The limits were
+friction, here 0.4 in the plane, the cap and the strain limit are the rules themselves and the same in both. The limits were
 fixed before the first run.
 
 | Compared | Cases | Limits | Result |
@@ -169,8 +205,8 @@ fixed before the first run.
 The largest ratio for the facing wall belongs to a pinned one of 300 mm, 2.4 m high, with 10 kN/m from the
 roof t/6 off its middle. Of 4,032 walls 576 are refused as too slender, and eight stand under no wind in
 either calculation. Of 1,568 pieces 112 are refused for an area below 0.1 m². The grid does not reach a
-bearing base together with a force in the plane, nor `n_max`, `m` and `c`. These rest on the examples and
-tests above.
+bearing base together with a force in the plane, nor `n_max`, `m`, `c`, creep and sliding across. These rest on
+the examples above and on [one assertion for each rule](../tests/masonry_wind/rules.rs).
 
 The facing walls are 100–300 mm thick and 2.4–3.6 m high, with 1–40 kN/m from the roof in the middle or t/6
 off, 6 and 18 kN/m³, fk 1.5–10 and E/fk 700 and 1000. The pieces are 0.6–6 m long, 100–300 mm thick and
@@ -182,6 +218,8 @@ pressed with 1–45 % of A fd. For the shear they are 1–6 m long and 2.6 m hig
 - Cavity walls and ties, chases and recesses, panels held at their sides, arching.
 - Walls with a free top, uplift, more than one storey, earthquakes.
 - Timber walls and earth walls.
+- Shear along and across one joint acting together. Wind along a wall also sucks on its face, and both rows count
+  the same friction. [KS] p. 80 only shortens the joint to lc.
 - How wind reaches the wall, as stated above, and the strength of the roof ties and of the base.
 
 ## Sources
@@ -198,7 +236,7 @@ pressed with 1–45 % of A fd. For the shear they are 1–6 m long and 2.6 m hig
 [j]: https://eurocodes.jrc.ec.europa.eu/sites/default/files/2022-06/3_am_Jaeger_a.pdf
 [h]: https://eurocodes.jrc.ec.europa.eu/sites/default/files/2022-06/3_am_Haseltine_a.pdf
 [r]: https://eurocodes.jrc.ec.europa.eu/sites/default/files/2022-06/3_pm_Roberts.pdf
-[l3]: https://www.brick.org.uk/uploads/downloads/d-eurocode-6-masonry-lateral-resistance.pdf
+[l3]: https://web.archive.org/web/20240509182236/https://www.brick.org.uk/uploads/downloads/d-eurocode-6-masonry-lateral-resistance.pdf
 [ks]: https://www.heinze.de/m2/42/63442/pdf/55/15229355px595x842.pdf
 [amz]: https://www.schlagmann.de/media/upload/service/download/Bro-BemessungMauerwerk2021.pdf
 [v]: https://doi.org/10.3390/su132212749

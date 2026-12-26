@@ -21,10 +21,13 @@ pub struct Masonry {
     pub fvk0: f64,
     /// Of the weakest joint above the base. Without it fvk0 holds for every joint.
     pub fvk0_above: Option<f64>,
-    /// Characteristic coefficient of the joint at the base, 0.4 if it is not stated.
-    pub friction: Option<f64>,
-    /// Of the joints above the base. Without it friction holds for every joint.
-    pub friction_above: Option<f64>,
+    /// Real coefficient of friction of the joint at the base, as tested. Not the reduced 0.4 of the code.
+    /// 0.6 for a mortar joint. Wind needs it.
+    pub tested_friction: Option<f64>,
+    /// Of the joints above the base. Without it tested_friction holds for every joint.
+    pub tested_friction_above: Option<f64>,
+    /// Final creep coefficient. Wind needs it for a slender wall.
+    pub creep: Option<f64>,
     /// Bending strength across the bed joints. Refused, because no check counts it.
     pub fxk1: Option<f64>,
     pub bearing: Option<Bearing>,
@@ -65,7 +68,7 @@ pub struct Under {
     pub e: f64,
 }
 
-/// Coefficient of EN 1996-1-1 §3.6.2.
+/// Coefficient of EN 1996-1-1 §3.6.2, the most that a joint is given.
 pub(super) const FRICTION: f64 = 0.4;
 
 /// Annex G: u and the reduction factor at e/t = x. Ends have no slenderness.
@@ -84,13 +87,14 @@ impl Masonry {
             bond.iter().all(|f| f.is_finite() && *f >= 0.),
             "invalid fvk0 or fvk0_above",
         )?;
-        let friction = [self.friction, self.friction_above];
+        let friction = [self.tested_friction, self.tested_friction_above];
         require(
-            friction
-                .iter()
-                .flatten()
-                .all(|f| (0. ..=FRICTION).contains(f)),
-            "friction or friction_above outside 0 to 0.4",
+            friction.iter().flatten().all(|f| (0. ..=1.).contains(f)),
+            "tested_friction or tested_friction_above outside 0 to 1",
+        )?;
+        require(
+            self.creep.iter().all(|c| c.is_finite() && *c >= 0.),
+            "invalid creep coefficient",
         )?;
         require(
             self.fxk1.is_none(),
