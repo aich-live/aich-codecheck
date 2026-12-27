@@ -1,6 +1,6 @@
 {
   "name": "aich-codecheck",
-  "version": "0.6.3",
+  "version": "0.7.0",
   "description": "Eurocode structural member checks with clause references",
   "repository": {
     "type": "git",
@@ -15,6 +15,8 @@
     "site:dev": "npm run build && vitepress dev site",
     "site:build": "npm run build && vitepress build site",
     "test": "bash tools/verify.sh",
+    "pretest:comparison": "python3 -B -m unittest discover -s tools/independent/comparison -v",
+    "test:comparison": "python3 -B tools/independent/validate.py",
     "prepack": "npm run build"
   },
   "devDependencies": {

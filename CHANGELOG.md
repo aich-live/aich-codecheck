@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.7.0 (2026-12-27)
+
+- The independent comparison now fails when a known difference disappears, a new one
+  appears or a check changes sides. The list identifies each check by case and station.
+  A difference that stays above tolerance with the same identity remains in the report.
 
 - **Breaking:** the masonry action takes `wind` in place of `v`, `compression` and `lc`. The three old fields are
   refused as unknown, also with the value 0. Without `wind` a report has no `in-plane shear` row.

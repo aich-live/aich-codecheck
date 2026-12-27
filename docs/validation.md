@@ -4,6 +4,11 @@ First-generation EN 1992-1-1, EN 1993-1-1 and EN 1995-1-1. Run `bash tools/verif
 repository root. To repeat just the numerical checks in the installed environment, run
 `python tools/validation/grid.py` and `python tools/validation/worked.py`.
 
+The WebAssembly tests compare the bindings with the native CLI and then run the independent
+reference checks with Python 3. With the release CLI built, run `npm run test:comparison`
+from the root to repeat only the verdict tests and the reference comparison. The
+[baseline](../tools/independent/comparison/README.md) lists the reasons for known differences.
+
 ## Method
 
 The scalar reference uses only the standard library. The driver calls the compiled binding.
