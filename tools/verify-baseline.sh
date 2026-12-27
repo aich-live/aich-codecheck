@@ -26,3 +26,9 @@ for name in "${cases[@]}"; do
 done
 python3 tools/validation/baseline.py "$before" "$driver"
 python3 tools/validation/masonry_baseline.py "$before" "$driver"
+# The last release before the change in masonry actions already includes second-order effects.
+latest=0622c7ee9105d66f267f93b03bf84777917fa84e # 0.6.3
+mkdir "$out/latest"
+git archive "$latest" Cargo.toml Cargo.lock src python wasm | tar -x -C "$out/latest"
+CARGO_TARGET_DIR="$out/latest/target" cargo build --manifest-path "$out/latest/Cargo.toml" --release --locked
+python3 tools/validation/identical.py "$out/latest/target/release/aich-codecheck" "$driver"

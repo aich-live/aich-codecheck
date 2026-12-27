@@ -151,7 +151,9 @@ direction. Two parts of it save halvings and must not change the result:
 `tools/validation/identical.py BEFORE AFTER` requires byte-identical reports from two builds of the command
 line tool, except in the rows that rest on [a least moment](moment-limits.md). It takes the column and
 wall grids of `baseline.py`, beams with bars at random places, loads close to the tension resistance and the
-examples. `tools/validation/stations.py BEFORE AFTER` times single stations through the Python package of two
+examples. For the two masonry inputs that changed since 0.6.3 it checks the old driver's refusals, compares
+the vertical rows with the published input, rejects the retired shear fields and requires all four wind rows.
+`tools/validation/stations.py BEFORE AFTER` times single stations through the Python package of two
 builds, in one process and in eight, and requires the same reports.
 
 ## Published component checks

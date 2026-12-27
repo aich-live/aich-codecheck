@@ -1,4 +1,4 @@
-"""Require byte-identical reports from two release drivers, except where a beam needs a least moment.
+"""Compare the 0.6.3 release with the least-moment and masonry wind changes.
 Usage: python tools/validation/identical.py BEFORE AFTER
 
 A beam with unequal bars may not hold its axial force without a moment. Its row `strain compatibility` may then
@@ -23,6 +23,7 @@ import sys
 from typing import Any
 
 from baseline import Model, columns, report, walls
+from masonry_baseline import SHEAR, report as masonry_report
 from stations import GROUPS
 
 Actions = list[dict[str, Any]]
@@ -92,20 +93,52 @@ def compare(drivers: tuple[str, str], case: Case) -> Counter[str]:
     return Counter({f'{name}, {"refused by both" if old.startswith("refused") else "identical"}': len(actions)})
 
 
+def masonry_example(before: str, after: str, path: Path) -> None:
+    """Check the two new input shapes and every remaining row of the published vertical example."""
+    old, new = (subprocess.run([driver], input=path.read_bytes(), capture_output=True)
+                for driver in (before, after))
+    assert old.returncode != 0 and not old.stdout, path
+    assert new.returncode == 0 and not new.stderr, (path, new.stderr)
+    rows = [check['name'] for check in json.loads(new.stdout)['checks']]
+    vertical = ['slenderness', 'top', 'middle', 'bottom']
+    if path.name == 'masonry-wind.json':
+        assert b'unknown field `tested_friction`' in old.stderr, old.stderr
+        assert rows == vertical + ['facing wall', 'overturning', SHEAR, 'sliding across'], rows
+        return
+    assert b'missing field `v`' in old.stderr and rows == vertical, (old.stderr, rows)
+    example = json.loads(path.read_bytes())
+    member = example['member']
+    [load] = [action['masonry'] for action in example['actions']]
+    legacy = load | dict(v=5000, compression=30000, lc=1000)
+    expected = masonry_report(before, member, [legacy])
+    assert isinstance(expected, dict) and expected == masonry_report(after, member, [load]), path
+    refused = masonry_report(after, member, [legacy])
+    assert isinstance(refused, str) and 'unknown field `v`' in refused, refused
+
+
+def examples(before: str, after: str) -> None:
+    paths = sorted(Path(__file__).parents[2].glob('docs/examples/*.json'))
+    migration = {'masonry.json', 'masonry-wind.json'}
+    assert migration < {path.name for path in paths}
+    for path in paths:
+        if path.name in migration:
+            masonry_example(before, after, path)
+            continue
+        old, new = (subprocess.run([driver], input=path.read_bytes(), capture_output=True)
+                    for driver in (before, after))
+        assert (old.returncode, old.stdout, old.stderr) == (new.returncode, new.stdout, new.stderr), path
+    print(f'{len(paths) - len(migration)} identical examples, {len(migration)} masonry migrations checked')
+
+
 def main(before: str, after: str) -> None:
     builds = [sha256(Path(driver).read_bytes()).hexdigest() for driver in (before, after)]
     print('drivers', *builds)
     assert builds[0] != builds[1], 'both drivers are the same build'
-    examples = sorted(Path(__file__).parents[2].glob('docs/examples/*.json'))
-    for path in examples:
-        old, new = (subprocess.run([driver], input=path.read_bytes(), capture_output=True)
-                    for driver in (before, after))
-        assert (old.returncode, old.stdout, old.stderr) == (new.returncode, new.stdout, new.stderr), path
+    examples(before, after)
     stats: Counter[str] = Counter()
     with ThreadPoolExecutor(os.cpu_count()) as pool:
         for counts in pool.map(lambda case: compare((before, after), case), cases()):
             stats.update(counts)
-    print(f'{len(examples)} example files, same output')
     for name, count in sorted(stats.items()):
         print(f'{name}: {count} stations')
 
