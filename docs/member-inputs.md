@@ -188,6 +188,21 @@ bound, and M2 stops where the limit passes the slenderness. A larger moment can 
 a lower utilisation. Set rm to 1 for moments from transverse load.
 The [moment envelope](investigation-high-n.md) includes nominal curvature (§5.8.8).
 An inclined partial block uses 0.9 η fcd (§3.1.7(3)) for the block and displaced concrete. Full and face-parallel blocks retain η fcd.
+
+A beam with unequal bars can hold only a limited axial force without a moment. A section of 200 × 300 mm in
+C25 with αcc 0.85 and two bars of 266 mm² near one face holds 12.6 kN of tension, against 231 kN in the
+bars. Beyond that force its moments need a least size as well as a largest one. `strain compatibility` then
+reports the larger of two ratios: the moments over the most that the section resists, and the least that it
+needs over the moments. Both reach 1 at their limit. The utilisation does not grow evenly with the moments
+there, and moments that are too small fail.
+
+The most comes from the rectangular block (§3.1.7(3)). The least comes from the parabola-rectangle law
+(§3.1.7(1)), because it is a small difference of large forces. Where the block has no equilibrium at all,
+both come from the parabola-rectangle law. A row that rests on this law has the clause
+`EN1992-1-1 3.1.7(1) / 6.1` and gives both limits as multiples of the moments, `least` and `most`. The
+utilisation is the maximum finite float exactly where no multiple of the moments is in equilibrium with the
+axial force under either law. See [the comparison](moment-limits.md).
+
 For columns at or above squash load, the axial row gives N/nr and the governing
 `axial limit` row uses the maximum finite float for unbounded fixed-N bending utilisation.
 Optional span uses length, system factor k, required tensile and compression areas and service

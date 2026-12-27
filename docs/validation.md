@@ -137,6 +137,23 @@ checks under EN 1993-1-5 §4.4 contribute six axial and twelve bending compariso
   Published matches are concentrated in section checks. They do not establish the accuracy
   of the stability solver or certify a design.
 
+## Search for the neutral axis
+
+The section check of concrete bisects the depth of the neutral axis in up to 80 halvings for each trial
+direction. Two parts of it save halvings and must not change the result:
+
+- The search ends when its midpoint repeats, because every later midpoint is the same.
+- It starts below the first halvings where a lower bound of the axial force already exceeds the load. The
+  proof stands at [`Concrete::start`](../src/block/depth.rs). The unit test `skipped_halvings_keep_the_depth`
+  searches with and without the skip for random sections, directions and loads, many of them close to the
+  bound, and compares the depths bit by bit.
+
+`tools/validation/identical.py BEFORE AFTER` requires byte-identical reports from two builds of the command
+line tool, except in the rows that rest on [a least moment](moment-limits.md). It takes the column and
+wall grids of `baseline.py`, beams with bars at random places, loads close to the tension resistance and the
+examples. `tools/validation/stations.py BEFORE AFTER` times single stations through the Python package of two
+builds, in one process and in eight, and requires the same reports.
+
 ## Published component checks
 
 Case IDs map to the inputs and tolerances in [the executable cases](../tools/validation/worked.py).
