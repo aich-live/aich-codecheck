@@ -1,5 +1,6 @@
 // Single leaf, fully bedded masonry with filled perpends.
 // Effective lengths and total design eccentricities come from the caller.
+use super::wind::Wind;
 use crate::{positive, require, Deserialize, Result, Rows};
 use libm::{exp, pow, sqrt};
 
@@ -16,7 +17,19 @@ pub struct Masonry {
     pub fb: f64,
     pub fk: Option<f64>,
     pub mortar: Option<Mortar>,
+    /// Of the joint at the base, with any membrane in it.
     pub fvk0: f64,
+    /// Of the weakest joint above the base. Without it fvk0 holds for every joint.
+    pub fvk0_above: Option<f64>,
+    /// Real coefficient of friction of the joint at the base, as tested. Not the reduced 0.4 of the code.
+    /// 0.6 for a mortar joint. Wind needs it.
+    pub tested_friction: Option<f64>,
+    /// Of the joints above the base. Without it tested_friction holds for every joint.
+    pub tested_friction_above: Option<f64>,
+    /// Final creep coefficient. Wind needs it for a slender wall.
+    pub creep: Option<f64>,
+    /// Bending strength across the bed joints. Refused, because no check counts it.
+    pub fxk1: Option<f64>,
     pub bearing: Option<Bearing>,
 }
 
@@ -44,9 +57,8 @@ pub struct MasonryLoad {
     pub beam: f64,
     /// Mid-height force and eccentricity within the spread below the beam.
     pub under: Option<Under>,
-    pub v: f64,
-    pub compression: f64,
-    pub lc: f64,
+    /// Without it the report has no row for wind.
+    pub wind: Option<Wind>,
 }
 
 #[derive(Clone, Copy, Deserialize)]
@@ -56,11 +68,38 @@ pub struct Under {
     pub e: f64,
 }
 
+/// Coefficient of EN 1996-1-1 §3.6.2, the most that a joint is given.
+pub(super) const FRICTION: f64 = 0.4;
+
+/// Annex G: u and the reduction factor at e/t = x. Ends have no slenderness.
+pub(super) fn reduction(x: f64, lambda: Option<f64>) -> [f64; 2] {
+    let u = lambda.map_or(0., |l| (l - 0.063) / (0.73 - 1.17 * x));
+    [u, (1. - 2. * x) * exp(-0.5 * u * u)]
+}
+
 impl Masonry {
     fn strength(&self) -> Result<f64> {
         require((1..=4).contains(&self.group), "unit group outside 1–4")?;
         positive(&[self.fb, self.gamma_m, self.gamma_v, self.modulus])
             .map_err(|_| "invalid unit strength, partial factor or modulus")?;
+        let bond = [self.fvk0, self.fvk0_above.unwrap_or(0.)];
+        require(
+            bond.iter().all(|f| f.is_finite() && *f >= 0.),
+            "invalid fvk0 or fvk0_above",
+        )?;
+        let friction = [self.tested_friction, self.tested_friction_above];
+        require(
+            friction.iter().flatten().all(|f| (0. ..=1.).contains(f)),
+            "tested_friction or tested_friction_above outside 0 to 1",
+        )?;
+        require(
+            self.creep.iter().all(|c| c.is_finite() && *c >= 0.),
+            "invalid creep coefficient",
+        )?;
+        require(
+            self.fxk1.is_none(),
+            "fxk1 is not used: a wall is held by its weight and its joints carry no tension",
+        )?;
         match (&self.fk, &self.mortar) {
             (Some(f), None) if *f > 0. && f.is_finite() => Ok(*f),
             (None, Some(m)) => {
@@ -109,7 +148,10 @@ impl Masonry {
         )?;
         self.vertical(a, lambda, area * fd, r)?;
         self.local(a, lambda, fd, r)?;
-        self.shear(a, r)
+        match &a.wind {
+            Some(wind) => self.wind(wind, fk, r),
+            None => Ok(()),
+        }
     }
     fn vertical(&self, a: &MasonryLoad, lambda: f64, base: f64, r: &mut Rows) -> Result {
         for (i, name) in ["top", "middle", "bottom"].into_iter().enumerate() {
@@ -129,8 +171,7 @@ impl Masonry {
     ) -> Result {
         require(e.abs() < self.t / 2., "eccentricity outside wall")?;
         let x = (e.abs() / self.t).max(0.05);
-        let u = lambda.map_or(0., |l| (l - 0.063) / (0.73 - 1.17 * x));
-        let phi = (1. - 2. * x) * exp(-0.5 * u * u);
+        let [u, phi] = reduction(x, lambda);
         let nr = phi * base;
         r.add(
             name,
@@ -200,35 +241,6 @@ impl Masonry {
                 ("beta", beta),
                 ("beam", beam),
                 ("nrd", nr),
-            ],
-        )
-    }
-
-    fn shear(&self, a: &MasonryLoad, r: &mut Rows) -> Result {
-        require(
-            a.lc > 0. && a.lc <= self.length && a.compression >= 0. && self.fvk0 >= 0.,
-            "invalid compressed length, shear compression or fvk0",
-        )?;
-        require(
-            self.fvk0.is_finite() && a.compression.is_finite(),
-            "nonfinite shear input",
-        )?;
-        let area = self.t * a.lc;
-        let sigma = a.compression / area;
-        let cap = 0.065 * self.fb;
-        let fvk = (self.fvk0 + 0.4 * sigma).min(cap);
-        let vr = fvk * area / self.gamma_v;
-        require(vr > 0., "no masonry shear resistance")?;
-        r.add(
-            "in-plane shear",
-            "EN1996-1-1 3.6.2 / 6.2",
-            a.v.abs() / vr,
-            &[
-                ("sigma", sigma),
-                ("cap", cap),
-                ("fvk", fvk),
-                ("vrd", vr),
-                ("v", a.v),
             ],
         )
     }

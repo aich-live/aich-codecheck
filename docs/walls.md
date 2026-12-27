@@ -13,11 +13,13 @@ Verify adopted national parameters and applicability before using any result.
 full bedding, filled perpendicular joints, no longitudinal joint, net thickness t and length
 along the wall. Supply effective height hef, elastic modulus, unit group 1–4, normalised unit
 strength fb, material divisors gamma_m for compression and gamma_v for shear, and initial
-shear strength fvk0. Use characteristic values before division.
+shear strength fvk0, with fvk0_above for the joints above the base where it differs. Wind also needs
+tested_friction, and creep for slender walls. Use characteristic values before division.
 
 Supply either fk or mortar with general-purpose strength fm and the coefficient k for the unit
 material, group and annex. Equation 3.2 uses k fb^0.7 fm^0.3. The formula follows the conservative
 [application ranges in this study][limits] and the [worked UK example][vertical].
+A stated bending strength fxk1 is refused, because the checks hold a wall by its weight alone.
 
 | Unit group | Maximum fb | Maximum fm |
 |---|---:|---:|
@@ -44,11 +46,10 @@ still apply. No small-area adjustment is implemented, so area must be at least 1
   See the vertical design guide (reference 1). A lefm beyond the 60° spread to mid-height is refused.
   With a beam also supply `under`, the force n and eccentricity e at mid-height within lefm.
   Include the beam and every load above that strip. The whole wall can pass while this strip fails.
-- Supply in-plane v, compressed length lc and concurrent favourable vertical force compression
-  over that length. The filled joint rule (reference 2) uses the smaller of 0.065 fb and
-  fvk0 + 0.4 compression/(t lc). Divide by gamma_v and multiply by t lc.
-  Determine lc from in-plane equilibrium separately. No split friction factors, overturning,
-  lateral panel flexure, cavity ties, openings, recesses or local splitting checks are included.
+- Supply `wind` for a piece that carries wind along or across it. It adds rows for overturning,
+  in-plane shear and the facing wall. The compressed length follows from the forces.
+  Without `wind` there is no shear check. See [masonry under wind](masonry-wind.md) for inputs, rules, sources and what is not covered.
+- No panel flexure, cavity ties, openings, recesses or local splitting checks are included.
 
 ## Braced concrete walls
 
@@ -108,8 +109,9 @@ partial contact and soil resistance separately. No favourable weight relief is d
 ## Validation plan
 
 Run `bash tools/verify-baseline.sh` with the baseline commit available and an absolute shared
-CARGO_TARGET_DIR. It builds the 0.6.2 CLI, runs the release gate and compares ten example
-reports, column stations and reinforced walls byte for byte. Columns and reinforced walls
+CARGO_TARGET_DIR. It builds the 0.6.2 CLI, runs the release gate and compares nine example
+reports, column stations and reinforced walls byte for byte. Masonry rows without wind are compared on
+1,209 walls, because 0.6.2 takes the shear force in fields that no longer exist. Columns and reinforced walls
 with rm below 0 may differ from 0.6.2. See [column inputs](member-inputs.md).
 Both bindings compare every example with the native CLI.
 These are planned checks, with no execution results recorded here.
@@ -132,7 +134,7 @@ agrees with the unit-width cantilever. The slab case uses the [validation grid](
 ratio at d = 119 mm. The Danish shear wall supplies only a strength checkpoint because its
 friction rule differs. The bearing case tests local resistance alone.
 
-Analytical tests cover an eccentric plain strip, reversal of eccentricity, shear with compression,
+Analytical tests cover an eccentric plain strip, reversal of eccentricity,
 group limits, missing fields and invalid geometry. Sweeps compare middle masonry and plain wall
 resistance at fixed material properties while changing height, thickness and eccentricity.
 These inequalities do not extend to every utilisation or reinforced interaction surface.

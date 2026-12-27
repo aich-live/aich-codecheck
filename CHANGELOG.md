@@ -2,12 +2,36 @@
 
 ## Unreleased
 
+- **Breaking:** the masonry action takes `wind` in place of `v`, `compression` and `lc`. The three old fields are
+  refused as unknown, also with the value 0. Without `wind` a report has no `in-plane shear` row.
+
+  | 0.6.3, masonry action | Now |
+  | --- | --- |
+  | `v`, 0 where no shear acts | leave it out, and leave `wind` out |
+  | `v`, a design shear force | `wind.in_plane.v`, with its height as `wind.in_plane.arm` |
+  | `compression` | `wind.in_plane.n`, the permanent force at the base, and `wind.in_plane.n_max`, the largest |
+  | `lc` | leave it out, it follows from the forces |
+
+  With `wind` every field of `in_plane` and `facing` is stated, and the member gains `tested_friction`, and `creep`
+  above h/t 12. The other fields of the member and the action keep their names. Rust callers replace the three
+  fields of `MasonryLoad` by `wind: None` and add `fvk0_above`, `tested_friction`, `tested_friction_above`,
+  `creep` and `fxk1` to `Masonry`, all `None`.
+- Check a masonry piece under wind for overturning in its plane and as a facing wall held by its weight between
+  floor and roof, creep included. Check shear in the plane and sliding across the wall in every bed joint, on the
+  part that stays pressed: the joint below the roof carries the least weight and often governs. `fvk0_above` and
+  `tested_friction_above` state other values for the joints above the base than for the one with the membrane.
+  The shear strength in the plane is divided by 1 to 1.5 for tall pieces, and an opened joint keeps its bond only
+  up to an edge strain of 10⁻⁴.
+  See [masonry under wind](https://github.com/aich-live/aich-codecheck/blob/main/docs/masonry-wind.md)
+  for inputs, sources, validation and limits.
+- Masonry rows for vertical load are unchanged.
+
 - Fail a beam with unequal bars where its moments are too small for its axial force. Above the tension that the
   section holds without a moment, the moments need a least size. Versions up to 0.6.3 checked only the largest
   one and could pass moments that no strain distribution holds. Where the rectangular block has no equilibrium,
   the parabola-rectangle law now decides in place of an infinite utilisation
   ([#12](https://github.com/aich-live/aich-codecheck/issues/12)). Rows that rest on this law have the clause
-  `EN1992-1-1 3.1.7(1) / 6.1` and the values `least` and `most`. All other results are unchanged.
+  `EN1992-1-1 3.1.7(1) / 6.1` and the values `least` and `most`. Other concrete results are unchanged.
   A station of such a beam with axial force takes up to 1.6 times as long.
   See [the limits of the moments](https://github.com/aich-live/aich-codecheck/blob/main/docs/member-inputs.md).
 - Check concrete stations in less time with byte-identical reports. The search for the neutral axis takes

@@ -68,6 +68,32 @@ The moment is 434782.609 × (450 − 72.46377 / 2) = 179899181 N mm.
    Plane y has no imperfection in this trial. Its end moments are 1 and −1 kNm, so M0e is
    max(0.6 − 0.4, 0.4) × 1 = 0.4 kNm and the total 14.2533 kNm.
 
+## Masonry piece under wind, masonry-wind.json
+
+1. EN 1996-1-1 §2.4.1. Design strength is 2.5 / 2.7 = 0.925926 MPa, so A fd is 200 × 3000 × 0.925926 = 555556 N.
+   Slenderness is 2800/200 × sqrt(2.5/2500) = 0.442719 and the initial eccentricity 2800/450 = 6.222 mm.
+2. §6.1.2.2, facing wall. The governing section is 1073.33 mm below the roof, x = 0.383333 of the height.
+   The wind moment is 0.0006 × 4000 × 2800² / 2 × x (1 − x) = 2223947 N mm and the roof load adds
+   32000 × 20 × (1 − x) = 394667, together 2618613 N mm.
+   The force is 32000 + 30240 x = 43592 N and the eccentricity 60.071 mm.
+3. Annex G carries that force at 78.775 mm: u is (0.442719 − 0.063) / (0.73 − 1.17 × 0.393877) = 1.410734
+   and Φ is (1 − 0.787754) × exp(−u²/2) = 0.078465 = 43592/555556. Creep of 0.002 × 1.5 × 2800/200 ×
+   sqrt(200 em) takes 5.098 mm of it, where em is 73.677 mm. The use is 60.071 / (73.677 − 6.222) = 0.890536.
+4. Overturning. The governing section is 1166.67 mm below the roof, with 32000 + 30240 × 0.416667 = 44600 N.
+   The moment in the plane is 12000 × 1166.67 = 14000000 N mm and the eccentricity 313.901 mm. Across the wall
+   the eccentricity is 59.641 + 6.222 + 4.820 = 70.684 mm with creep and the factor 0.142740. The use is
+   44600 / (0.142740 × 555556) + 2 × 313.901 / 3000 = 0.562422 + 0.209268 = 0.771689.
+5. §6.2, shear. The joint below the roof carries the least weight, 32000 N, and stays pressed over its whole
+   length. The stress is 32000 / (200 × 3000) = 0.053333 MPa and the strength 0.2 + 0.4 × 0.053333 =
+   0.221333 MPa. The ratio is 12000 × 2.5 / (0.221333 × 200 × 3000) = 0.225904.
+6. At the base the eccentricity is 12000 × 2800 / 62240 = 539.846 mm and the pressed length
+   3 × (1500 − 539.846) = 2880.463 mm. The joint opens. Under the characteristic forces it stays closed,
+   8000 × 2800 / 62240 = 359.897 mm against 3000/6, so the bond counts. The strength is
+   0.2 + 0.4 × 62240 / (200 × 2880.463) = 0.243215 MPa and the ratio 0.214110, below the one at the roof.
+7. Sliding across. Below the roof the shear is 0.0006 × 4000 × 2800 / 2 + 32000 × 20 / 2800 = 3588.571 N. The
+   eccentricity of 20 mm leaves the whole thickness pressed. The resistance is
+   (0.2/1.5 × 200 × 3000 + 0.6/1.5 × 32000) / 2.5 = 37120 N and the ratio 0.096675.
+
 ## Slender wall in double curvature, double-curvature.json
 
 1. EN 1992-1-1 §3.1. Design strengths are 30 / 1.5 = 20 and 500 / 1.15 = 434.782609 MPa.

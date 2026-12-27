@@ -1,11 +1,17 @@
 // Braced concrete walls in out-of-plane compression and bending.
 // Reinforced strips use the same curvature and equilibrium as columns.
+mod joint;
 mod masonry;
+mod sliding;
+mod state;
+mod strip;
+mod wind;
 use crate::{
     concrete::{Column, Concrete},
     positive, require, Action, Annex, Deserialize, Result, Rows,
 };
-pub use masonry::*;
+pub use masonry::{Bearing, Masonry, MasonryLoad, Mortar, Under};
+pub use wind::*;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]

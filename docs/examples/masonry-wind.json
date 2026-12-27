@@ -1,0 +1,20 @@
+{
+  "member": {
+    "code": "masonry", "t": 200, "length": 3000, "hef": 2800, "modulus": 2500,
+    "gamma_m": 2.7, "gamma_v": 2.5, "group": 1, "fb": 5, "fk": 2.5, "fvk0": 0.2,
+    "tested_friction": 0.6, "creep": 1.5
+  },
+  "actions": [{"masonry": {
+    "n": [43200, 63612, 84024], "e": [20, 30, 10], "beam": 0,
+    "wind": {
+      "in_plane": {
+        "v": 12000, "arm": 2800, "m": 0, "n": 62240, "n_max": 84024, "offset": 0,
+        "service": {"v": 8000, "n": 62240}
+      },
+      "facing": {
+        "q": 0.0006, "width": 4000, "h": 2800, "n_top": 32000, "weight": 30240, "e_top": 20,
+        "top": "tied", "base": "pinned"
+      }
+    }
+  }}]
+}

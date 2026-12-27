@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Run the release checks in an isolated interpreter environment.
-# Requires the wasm32 target, Cargo and a JS runtime.
+# Requires the wasm32 target, Cargo and Node. A shell without login may not have npm in its path.
 set -euo pipefail
+command -v npm >/dev/null || { echo "npm is not in the path" >&2; exit 1; }
 git rev-parse HEAD
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$PWD/target}"
 export PATH="$CARGO_TARGET_DIR/binding-tools/bin:$PATH"
