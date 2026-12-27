@@ -18,6 +18,7 @@ if str(THIS_DIR) not in sys.path:
     sys.path.insert(0, str(THIS_DIR))
 
 from cli_runner import find_binary, run_cli
+from comparison import changed
 from parabola import compare_columns
 from ref_concrete import check_concrete
 from ref_steel import check_steel
@@ -1062,9 +1063,10 @@ def main() -> int:
         with open(args.json_out, "w", encoding="utf-8") as fh:
             json.dump(out_data, fh, indent=2)
 
+    differences_changed = changed(all_disagreements)
     protected = ("steel_height_", "steel_shell_")
     return int(bool(cli_errors) or any(not e["rejected"] for e in error_results)
-               or any(d["case"].startswith(protected) for d in all_disagreements))
+               or differences_changed or any(d["case"].startswith(protected) for d in all_disagreements))
 
 
 if __name__ == "__main__":

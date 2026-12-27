@@ -1,0 +1,131 @@
+case	station	name	clause	present	reason
+WE-C3	0	strain compatibility	EN1992-1-1 3.1.7 / 6.1	both	column
+WE-C4	0	strain compatibility	EN1992-1-1 3.1.7 / 6.1	both	column
+WE-C5	0	strain compatibility	EN1992-1-1 3.1.7 / 6.1	both	column
+WE-S1	0	lateral	EN1993-1-1 6.3.2	both	lateral
+conc_beam_nolinks_C20	1	strain compatibility	EN1992-1-1 3.1.7 / 6.1	both	curve
+conc_beam_nolinks_C25	1	strain compatibility	EN1992-1-1 3.1.7 / 6.1	both	curve
+conc_beam_nolinks_C30	1	strain compatibility	EN1992-1-1 3.1.7 / 6.1	both	curve
+conc_beam_nolinks_C35	1	strain compatibility	EN1992-1-1 3.1.7 / 6.1	both	curve
+conc_beam_nolinks_C40	1	strain compatibility	EN1992-1-1 3.1.7 / 6.1	both	curve
+conc_beam_nolinks_C45	1	strain compatibility	EN1992-1-1 3.1.7 / 6.1	both	curve
+conc_beam_nolinks_C50	0	strain compatibility	EN1992-1-1 3.1.7 / 6.1	both	crossing
+conc_beam_nolinks_C50	1	strain compatibility	EN1992-1-1 3.1.7 / 6.1	both	curve
+conc_col_double_curvature	0	strain compatibility	EN1992-1-1 3.1.7 / 6.1	both	column
+conc_col_height	0	strain compatibility	EN1992-1-1 3.1.7 / 6.1	both	column
+conc_col_high_n	0	strain compatibility	EN1992-1-1 3.1.7 / 6.1	both	column
+conc_col_slender_bi_q1	0	strain compatibility	EN1992-1-1 3.1.7 / 6.1	both	column
+conc_col_slender_bi_q3	0	strain compatibility	EN1992-1-1 3.1.7 / 6.1	both	column
+conc_col_slender_uni	0	strain compatibility	EN1992-1-1 3.1.7 / 6.1	both	column
+conc_col_stocky	0	strain compatibility	EN1992-1-1 3.1.7 / 6.1	both	column
+conc_col_stocky	1	strain compatibility	EN1992-1-1 3.1.7 / 6.1	both	column
+conc_col_very_slender_kphi_floor	0	strain compatibility	EN1992-1-1 3.1.7 / 6.1	both	column
+conc_linked_cot1.0	1	strain compatibility	EN1992-1-1 3.1.7 / 6.1	both	curve
+conc_linked_cot1.0	2	strain compatibility	EN1992-1-1 3.1.7 / 6.1	both	curve
+conc_linked_cot1.0	3	strain compatibility	EN1992-1-1 3.1.7 / 6.1	both	curve
+conc_linked_cot1.5	1	strain compatibility	EN1992-1-1 3.1.7 / 6.1	both	curve
+conc_linked_cot1.5	2	strain compatibility	EN1992-1-1 3.1.7 / 6.1	both	curve
+conc_linked_cot1.5	3	strain compatibility	EN1992-1-1 3.1.7 / 6.1	both	curve
+conc_linked_cot2.5	1	linked shear	EN1992-1-1 (6.8,6.9)	both	linked
+conc_linked_cot2.5	1	strain compatibility	EN1992-1-1 3.1.7 / 6.1	both	curve
+conc_linked_cot2.5	2	linked shear	EN1992-1-1 (6.8,6.9)	both	linked
+conc_linked_cot2.5	2	strain compatibility	EN1992-1-1 3.1.7 / 6.1	both	curve
+conc_linked_cot2.5	3	linked shear	EN1992-1-1 (6.8,6.9)	both	linked
+conc_linked_cot2.5	3	strain compatibility	EN1992-1-1 3.1.7 / 6.1	both	curve
+conc_pivot_c_full_comp	0	strain compatibility	EN1992-1-1 3.1.7 / 6.1	both	curve
+conc_shear_caps	0	strain compatibility	EN1992-1-1 3.1.7 / 6.1	both	curve
+steel_CHS_c1_torsion	0	combined	EN1993-1-1 6.2.9	both	torsion
+steel_CHS_c1_torsion	0	elastic stress	EN1993-1-1 (6.1)	cli	additional
+steel_CHS_c1_torsion	0	shear with torsion	EN1993-1-1 (6.28)	cli	additional
+steel_CHS_c2_torsion	0	combined	EN1993-1-1 6.2.9	both	torsion
+steel_CHS_c2_torsion	0	elastic stress	EN1993-1-1 (6.1)	cli	additional
+steel_CHS_c2_torsion	0	shear with torsion	EN1993-1-1 (6.28)	cli	additional
+steel_CHS_c3	1	combined	EN1993-1-1 6.2.9	both	torsion
+steel_CHS_c3	1	elastic stress	EN1993-1-1 (6.1)	cli	additional
+steel_CHS_c3	1	shear with torsion	EN1993-1-1 (6.28)	cli	additional
+steel_I_235_c1_highshear	0	axial and bending	EN1993-1-1 6.2.9	cli	additional
+steel_I_235_c3	4	axial and bending	EN1993-1-1 6.2.9	cli	additional
+steel_I_235_c4	3	combined	EN1993-1-1 6.2.9	both	modulus
+steel_I_235_c4	3	interaction y	EN1993-1-1 (6.61)	both	modulus
+steel_I_235_c4	3	interaction z	EN1993-1-1 (6.62)	both	modulus
+steel_I_235_c4	4	axial and bending	EN1993-1-1 6.2.9	cli	additional
+steel_I_355_c1_highshear	0	axial and bending	EN1993-1-1 6.2.9	cli	additional
+steel_I_355_c3	4	axial and bending	EN1993-1-1 6.2.9	cli	additional
+steel_I_355_c4	3	combined	EN1993-1-1 6.2.9	both	modulus
+steel_I_355_c4	3	interaction y	EN1993-1-1 (6.61)	both	modulus
+steel_I_355_c4	3	interaction z	EN1993-1-1 (6.62)	both	modulus
+steel_I_355_c4	4	axial and bending	EN1993-1-1 6.2.9	cli	additional
+steel_RHS_c1_torsion	0	combined	EN1993-1-1 6.2.9	both	torsion
+steel_RHS_c1_torsion	0	elastic stress	EN1993-1-1 (6.1)	cli	additional
+steel_RHS_c1_torsion	0	shear with torsion	EN1993-1-1 (6.28)	cli	additional
+steel_RHS_c1_torsion	1	axial and bending	EN1993-1-1 6.2.9	cli	additional
+steel_RHS_c1_torsion	1	combined	EN1993-1-1 6.2.10	both	torsion
+steel_RHS_c1_torsion	1	elastic stress	EN1993-1-1 (6.1)	cli	additional
+steel_RHS_c1_torsion	1	shear with torsion	EN1993-1-1 (6.28)	cli	additional
+steel_RHS_c2_torsion	0	combined	EN1993-1-1 6.2.9	both	torsion
+steel_RHS_c2_torsion	0	elastic stress	EN1993-1-1 (6.1)	cli	additional
+steel_RHS_c2_torsion	0	shear with torsion	EN1993-1-1 (6.28)	cli	additional
+steel_RHS_c2_torsion	1	axial and bending	EN1993-1-1 6.2.9	cli	additional
+steel_RHS_c2_torsion	1	combined	EN1993-1-1 6.2.10	both	torsion
+steel_RHS_c2_torsion	1	elastic stress	EN1993-1-1 (6.1)	cli	additional
+steel_RHS_c2_torsion	1	shear with torsion	EN1993-1-1 (6.28)	cli	additional
+steel_RHS_c3	1	combined	EN1993-1-1 6.2.9	both	torsion
+steel_RHS_c3	1	elastic stress	EN1993-1-1 (6.1)	cli	additional
+steel_RHS_c3	1	shear with torsion	EN1993-1-1 (6.28)	cli	additional
+steel_RHS_c4	1	combined	EN1993-1-1 6.2.9	both	torsion
+steel_RHS_c4	1	elastic stress	EN1993-1-1 (6.1)	cli	additional
+steel_RHS_c4	1	shear with torsion	EN1993-1-1 (6.28)	cli	additional
+steel_RHS_c4	2	axial and bending	EN1993-1-1 6.2.9	cli	additional
+steel_RHS_c4	2	combined	EN1993-1-1 6.2.10	both	torsion
+steel_RHS_c4	2	elastic stress	EN1993-1-1 (6.1)	cli	additional
+steel_RHS_c4	2	shear with torsion	EN1993-1-1 (6.28)	cli	additional
+steel_bnd_elastic_v051	0	axial and bending	EN1993-1-1 6.2.9	cli	additional
+steel_bnd_plastic_high_n_and_v05	0	combined	EN1993-1-1 6.2.9.1	both	boundary
+steel_ltb_gen_udl_bot_A	0	interaction y	EN1993-1-1 (6.61)	both	lateral
+steel_ltb_gen_udl_bot_A	0	interaction z	EN1993-1-1 (6.62)	both	lateral
+steel_ltb_gen_udl_bot_A	0	lateral	EN1993-1-1 6.3.2	both	lateral
+steel_ltb_gen_udl_bot_A	1	interaction y	EN1993-1-1 (6.61)	both	lateral
+steel_ltb_gen_udl_bot_A	1	interaction z	EN1993-1-1 (6.62)	both	lateral
+steel_ltb_gen_udl_bot_A	1	lateral	EN1993-1-1 6.3.2	both	lateral
+steel_ltb_gen_udl_bot_B	0	interaction y	EN1993-1-1 (6.61)	both	lateral
+steel_ltb_gen_udl_bot_B	0	interaction z	EN1993-1-1 (6.62)	both	lateral
+steel_ltb_gen_udl_bot_B	0	lateral	EN1993-1-1 6.3.2	both	lateral
+steel_ltb_gen_udl_bot_B	1	interaction y	EN1993-1-1 (6.61)	both	lateral
+steel_ltb_gen_udl_bot_B	1	interaction z	EN1993-1-1 (6.62)	both	lateral
+steel_ltb_gen_udl_bot_B	1	lateral	EN1993-1-1 6.3.2	both	lateral
+steel_ltb_gen_udl_top_A	0	interaction y	EN1993-1-1 (6.61)	both	lateral
+steel_ltb_gen_udl_top_A	0	interaction z	EN1993-1-1 (6.62)	both	lateral
+steel_ltb_gen_udl_top_A	0	lateral	EN1993-1-1 6.3.2	both	lateral
+steel_ltb_gen_udl_top_A	1	interaction y	EN1993-1-1 (6.61)	both	lateral
+steel_ltb_gen_udl_top_A	1	interaction z	EN1993-1-1 (6.62)	both	lateral
+steel_ltb_gen_udl_top_A	1	lateral	EN1993-1-1 6.3.2	both	lateral
+steel_ltb_gen_udl_top_B	0	interaction y	EN1993-1-1 (6.61)	both	lateral
+steel_ltb_gen_udl_top_B	0	interaction z	EN1993-1-1 (6.62)	both	lateral
+steel_ltb_gen_udl_top_B	0	lateral	EN1993-1-1 6.3.2	both	lateral
+steel_ltb_gen_udl_top_B	1	interaction y	EN1993-1-1 (6.61)	both	lateral
+steel_ltb_gen_udl_top_B	1	interaction z	EN1993-1-1 (6.62)	both	lateral
+steel_ltb_gen_udl_top_B	1	lateral	EN1993-1-1 6.3.2	both	lateral
+steel_ltb_rol_mid_0_A	0	interaction y	EN1993-1-1 (6.61)	both	lateral
+steel_ltb_rol_mid_0_A	0	interaction z	EN1993-1-1 (6.62)	both	lateral
+steel_ltb_rol_mid_0_A	0	lateral	EN1993-1-1 6.3.2	both	lateral
+steel_ltb_rol_mid_0_A	1	interaction y	EN1993-1-1 (6.61)	both	lateral
+steel_ltb_rol_mid_0_A	1	interaction z	EN1993-1-1 (6.62)	both	lateral
+steel_ltb_rol_mid_0_A	1	lateral	EN1993-1-1 6.3.2	both	lateral
+steel_ltb_rol_mid_0_B	0	interaction y	EN1993-1-1 (6.61)	both	lateral
+steel_ltb_rol_mid_0_B	0	interaction z	EN1993-1-1 (6.62)	both	lateral
+steel_ltb_rol_mid_0_B	0	lateral	EN1993-1-1 6.3.2	both	lateral
+steel_ltb_rol_mid_0_B	1	interaction y	EN1993-1-1 (6.61)	both	lateral
+steel_ltb_rol_mid_0_B	1	interaction z	EN1993-1-1 (6.62)	both	lateral
+steel_ltb_rol_mid_0_B	1	lateral	EN1993-1-1 6.3.2	both	lateral
+steel_ltb_rol_mid_top_A	0	interaction y	EN1993-1-1 (6.61)	both	lateral
+steel_ltb_rol_mid_top_A	0	interaction z	EN1993-1-1 (6.62)	both	lateral
+steel_ltb_rol_mid_top_A	0	lateral	EN1993-1-1 6.3.2	both	lateral
+steel_ltb_rol_mid_top_A	1	interaction y	EN1993-1-1 (6.61)	both	lateral
+steel_ltb_rol_mid_top_A	1	interaction z	EN1993-1-1 (6.62)	both	lateral
+steel_ltb_rol_mid_top_A	1	lateral	EN1993-1-1 6.3.2	both	lateral
+steel_ltb_rol_mid_top_B	0	interaction y	EN1993-1-1 (6.61)	both	lateral
+steel_ltb_rol_mid_top_B	0	interaction z	EN1993-1-1 (6.62)	both	lateral
+steel_ltb_rol_mid_top_B	0	lateral	EN1993-1-1 6.3.2	both	lateral
+steel_ltb_rol_mid_top_B	1	interaction y	EN1993-1-1 (6.61)	both	lateral
+steel_ltb_rol_mid_top_B	1	interaction z	EN1993-1-1 (6.62)	both	lateral
+steel_ltb_rol_mid_top_B	1	lateral	EN1993-1-1 6.3.2	both	lateral

@@ -3,8 +3,8 @@
 ## 1. Scope and reproduction
 
 Run `cargo build --release --locked` followed by `python3 tools/independent/validate.py`.
-The suite compares the release CLI with Python calculations. This update includes review of
-both implementations. The original independent review is recorded below for historical context.
+The [current baseline](comparison/README.md) explains each difference and the exit status.
+The original independent review below records earlier versions of both implementations.
 
 The 161 cases include 18 worked examples, two class 4 tubes, elevated C1 and Stations loads,
 a physical column height and a column in double curvature. All 10 invalid inputs were rejected,
